@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useGetCart } from "@workspace/api-client-react";
 import { getSessionId } from "@/lib/cart-session";
 import { motion, AnimatePresence } from "framer-motion";
@@ -325,6 +325,7 @@ export function Checkout() {
   const sessionId = getSessionId();
   const { data: cart } = useGetCart({ sessionId });
   const [step, setStep] = useState(1);
+  const [, navigate] = useLocation();
 
   const total = cart?.total ?? 0;
 
@@ -351,7 +352,7 @@ export function Checkout() {
             style={{ clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}>
             <AnimatePresence mode="wait">
               {step === 1 && <StepDelivery key="delivery" onNext={() => setStep(2)} />}
-              {step === 2 && <StepPayment key="payment" onNext={() => setStep(3)} onBack={() => setStep(1)} />}
+              {step === 2 && <StepPayment key="payment" onNext={() => { setStep(3); setTimeout(() => navigate("/order-success"), 1800); }} onBack={() => setStep(1)} />}
               {step === 3 && <StepConfirmation key="confirm" total={total} />}
             </AnimatePresence>
           </div>

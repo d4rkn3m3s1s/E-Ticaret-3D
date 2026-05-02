@@ -7,7 +7,8 @@ import { getSessionId } from "@/lib/cart-session";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Cpu, Zap, Box, HardDrive, Wind, ShoppingCart,
-  CheckCircle2, ChevronRight, RotateCcw, Layers
+  CheckCircle2, ChevronRight, RotateCcw, Layers,
+  AlertTriangle, Gauge, Thermometer, BatteryCharging
 } from "lucide-react";
 import { Product } from "@workspace/api-client-react";
 
@@ -19,16 +20,122 @@ interface BuildStep {
   required: boolean;
   tip: string;
   color: string;
+  wattage: number;
 }
 
 const STEPS: BuildStep[] = [
-  { id: "cpu",   label: "İşlemci",       icon: Cpu,       category: "islemciler",   required: true,  tip: "Oyun performansının kalbi. Ryzen 7 / i7 ile başlayın.", color: "#00ff41" },
-  { id: "gpu",   label: "Ekran Kartı",   icon: Zap,       category: "ekran-kartlari", required: true, tip: "FPS'in %70'ini belirler. RTX 4070 çoğu oyun için ideal.", color: "#ff2200" },
-  { id: "mb",    label: "Anakart",       icon: Layers,    category: "anakartlar",   required: true,  tip: "CPU soketiyle uyumlu olmasına dikkat edin.", color: "#00aaff" },
-  { id: "ram",   label: "RAM",           icon: Box,       category: "ram",          required: true,  tip: "Gaming için 32GB DDR5 önerilir.", color: "#aa00ff" },
-  { id: "ssd",   label: "Depolama",      icon: HardDrive, category: "",             required: true,  tip: "NVMe SSD, yükleme sürelerini dramatik şekilde düşürür.", color: "#ffaa00" },
-  { id: "cool",  label: "Soğutma",       icon: Wind,      category: "sogutma",      required: false, tip: "240mm AIO, yüksek performanslı CPU'lar için şarttır.", color: "#00ffaa" },
+  { id: "cpu",  label: "İşlemci",     icon: Cpu,       category: "islemciler",    required: true,  tip: "Oyun performansının kalbi. Ryzen 7 / i7 ile başlayın.", color: "#00ff41", wattage: 125 },
+  { id: "gpu",  label: "Ekran Kartı", icon: Zap,       category: "ekran-kartlari",required: true,  tip: "FPS'in %70'ini belirler. RTX 4070 çoğu oyun için ideal.", color: "#ff2200", wattage: 200 },
+  { id: "mb",   label: "Anakart",     icon: Layers,    category: "anakartlar",    required: true,  tip: "CPU soketiyle uyumlu olmasına dikkat edin.", color: "#00aaff", wattage: 50 },
+  { id: "ram",  label: "RAM",         icon: Box,       category: "ram",           required: true,  tip: "Gaming için 32GB DDR5 önerilir.", color: "#aa00ff", wattage: 10 },
+  { id: "ssd",  label: "Depolama",    icon: HardDrive, category: "",              required: true,  tip: "NVMe SSD, yükleme sürelerini dramatik şekilde düşürür.", color: "#ffaa00", wattage: 10 },
+  { id: "cool", label: "Soğutma",     icon: Wind,      category: "sogutma",       required: false, tip: "240mm AIO, yüksek performanslı CPU'lar için şarttır.", color: "#00ffaa", wattage: 15 },
 ];
+
+// Compatibility rules based on product name keywords
+function checkCompatibility(selections: Record<string, Product | null>): string[] {
+  const warnings: string[] = [];
+  const cpu = selections["cpu"];
+  const mb = selections["mb"];
+  const ram = selections["ram"];
+  const gpu = selections["gpu"];
+  const cool = selections["cool"];
+
+  if (cpu && mb) {
+    const cpuName = cpu.name.toLowerCase();
+    const mbName = mb.name.toLowerCase();
+    const isAMDCpu = cpuName.includes("ryzen") || cpuName.includes("amd");
+    const isIntelCpu = cpuName.includes("intel") || cpuName.includes("core i");
+    const isAMDMb = mbName.includes("b650") || mbName.includes("x670") || mbName.includes("b550") || mbName.includes("am5") || mbName.includes("am4");
+    const isIntelMb = mbName.includes("z790") || mbName.includes("z690") || mbName.includes("b760") || mbName.includes("lga");
+
+    if (isAMDCpu && isIntelMb) {
+      warnings.push("⚠ AMD işlemci + Intel anakart uyumsuz! AMD işlemci için AM4/AM5 soketli anakart seçin.");
+    }
+    if (isIntelCpu && isAMDMb) {
+      warnings.push("⚠ Intel işlemci + AMD anakart uyumsuz! Intel işlemci için LGA 1700 soketli anakart seçin.");
+    }
+  }
+
+  if (cpu && cool) {
+    const cpuName = cpu.name.toLowerCase();
+    const coolName = cool.name.toLowerCase();
+    const isHighEndCpu = cpuName.includes("9950x") || cpuName.includes("9900x") || cpuName.includes("i9") || cpuName.includes("threadripper");
+    const isBasicCool = coolName.includes("nh-d15") === false && coolName.includes("360") === false && coolName.includes("280") === false;
+
+    if (isHighEndCpu && isBasicCool) {
+      warnings.push("🌡 Yüksek TDP'li işlemci için 240mm+ AIO soğutucu önerilir.");
+    }
+  }
+
+  if (ram && mb) {
+    const ramName = ram.name.toLowerCase();
+    const mbName = mb.name.toLowerCase();
+    const isDDR5Ram = ramName.includes("ddr5");
+    const isDDR4Ram = ramName.includes("ddr4");
+    const isDDR5Mb = mbName.includes("b650") || mbName.includes("x670") || mbName.includes("z790");
+    const isDDR4Mb = mbName.includes("b550") || mbName.includes("b450") || mbName.includes("z690");
+
+    if (isDDR5Ram && isDDR4Mb) {
+      warnings.push("⚠ DDR5 RAM + DDR4 destekli anakart uyumsuz! Doğru nesil RAM seçin.");
+    }
+    if (isDDR4Ram && isDDR5Mb) {
+      warnings.push("⚠ DDR4 RAM + DDR5 destekli anakart uyumsuz! DDR5 RAM gerekiyor.");
+    }
+  }
+
+  if (gpu) {
+    const gpuName = gpu.name.toLowerCase();
+    if ((gpuName.includes("4090") || gpuName.includes("4080")) && !selections["cool"]) {
+      warnings.push("💡 RTX 4080/4090 çok ısı üretir — güçlü bir soğutma sistemi eklemeyi düşünün.");
+    }
+  }
+
+  return warnings;
+}
+
+// Gaming benchmark estimates based on GPU selection
+function getGamingEstimates(gpu: Product | null): { game: string; fps1080: number; fps1440: number; fps4k: number }[] {
+  if (!gpu) return [];
+  const name = gpu.name.toLowerCase();
+
+  if (name.includes("4090")) return [
+    { game: "Cyberpunk 2077", fps1080: 180, fps1440: 140, fps4k: 90 },
+    { game: "Call of Duty", fps1080: 280, fps1440: 220, fps4k: 140 },
+    { game: "Alan Wake 2", fps1080: 160, fps1440: 120, fps4k: 75 },
+  ];
+  if (name.includes("4080")) return [
+    { game: "Cyberpunk 2077", fps1080: 155, fps1440: 115, fps4k: 68 },
+    { game: "Call of Duty", fps1080: 240, fps1440: 185, fps4k: 115 },
+    { game: "Alan Wake 2", fps1080: 130, fps1440: 100, fps4k: 58 },
+  ];
+  if (name.includes("4070 ti") || name.includes("4070ti")) return [
+    { game: "Cyberpunk 2077", fps1080: 130, fps1440: 100, fps4k: 58 },
+    { game: "Call of Duty", fps1080: 200, fps1440: 155, fps4k: 90 },
+    { game: "Alan Wake 2", fps1080: 110, fps1440: 82, fps4k: 46 },
+  ];
+  if (name.includes("4070")) return [
+    { game: "Cyberpunk 2077", fps1080: 110, fps1440: 82, fps4k: 44 },
+    { game: "Call of Duty", fps1080: 175, fps1440: 130, fps4k: 72 },
+    { game: "Alan Wake 2", fps1080: 92, fps1440: 68, fps4k: 36 },
+  ];
+  if (name.includes("4060")) return [
+    { game: "Cyberpunk 2077", fps1080: 90, fps1440: 62, fps4k: 32 },
+    { game: "Call of Duty", fps1080: 145, fps1440: 105, fps4k: 55 },
+    { game: "Alan Wake 2", fps1080: 74, fps1440: 52, fps4k: 26 },
+  ];
+  return [
+    { game: "Cyberpunk 2077", fps1080: 70, fps1440: 48, fps4k: 22 },
+    { game: "Call of Duty", fps1080: 120, fps1440: 85, fps4k: 42 },
+    { game: "Alan Wake 2", fps1080: 58, fps1440: 38, fps4k: 18 },
+  ];
+}
+
+function fpsColor(fps: number) {
+  if (fps >= 144) return "#00ff41";
+  if (fps >= 60) return "#ffaa00";
+  return "#ff4400";
+}
 
 function PartSelector({
   step, selected, onSelect, products, isLoading,
@@ -83,6 +190,9 @@ function PartSelector({
                   {discount > 0 && (
                     <span className="text-[9px] font-black bg-secondary/80 text-white px-1">%{discount}</span>
                   )}
+                  <span className="text-[9px] text-white/20 font-mono border border-white/8 px-1">
+                    {step.wattage}W
+                  </span>
                 </div>
               </div>
               <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all`}
@@ -100,6 +210,7 @@ function PartSelector({
 export function Build() {
   const [activeStep, setActiveStep] = useState(0);
   const [selections, setSelections] = useState<Record<string, Product | null>>({});
+  const [activeTab, setActiveTab] = useState<"parts" | "benchmark" | "compat">("parts");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const addToCartMutation = useAddToCart();
@@ -121,6 +232,22 @@ export function Build() {
   const selectedCount = Object.values(selections).filter(Boolean).length;
   const requiredDone = STEPS.filter(s => s.required).every(s => selections[s.id]);
 
+  // PSU recommendation
+  const estimatedWattage = useMemo(() => {
+    return STEPS.reduce((sum, s) => {
+      return sum + (selections[s.id] ? s.wattage : 0);
+    }, 50); // 50W system overhead
+  }, [selections]);
+
+  const recommendedPsu = useMemo(() => {
+    const w = estimatedWattage;
+    if (w < 400) return 550;
+    if (w < 500) return 650;
+    if (w < 600) return 750;
+    if (w < 700) return 850;
+    return 1000;
+  }, [estimatedWattage]);
+
   // Build score (0-100)
   const buildScore = useMemo(() => {
     const reqCount = STEPS.filter(s => s.required).length;
@@ -132,6 +259,9 @@ export function Build() {
 
   const scoreLabel = buildScore === 100 ? "HAZIR!" : buildScore >= 80 ? "Neredeyse Tamam" : buildScore >= 40 ? "Devam Et" : "Başlangıç";
   const scoreColor = buildScore === 100 ? "#00ff41" : buildScore >= 80 ? "#00dd33" : buildScore >= 40 ? "#f59e0b" : "rgba(255,255,255,0.3)";
+
+  const compatWarnings = useMemo(() => checkCompatibility(selections), [selections]);
+  const benchmarks = useMemo(() => getGamingEstimates(selections["gpu"] ?? null), [selections]);
 
   const handleSelect = (p: Product | null) => {
     setSelections((prev) => ({ ...prev, [currentStep.id]: p }));
@@ -157,6 +287,12 @@ export function Build() {
     });
   };
 
+  const tabs = [
+    { id: "parts" as const, label: "Parça Seç", icon: Layers },
+    { id: "benchmark" as const, label: "Performans", icon: Gauge, badge: selections["gpu"] ? "●" : undefined },
+    { id: "compat" as const, label: "Uyumluluk", icon: AlertTriangle, badge: compatWarnings.length > 0 ? String(compatWarnings.length) : undefined },
+  ];
+
   return (
     <div className="container mx-auto px-4 py-8">
       {/* Header */}
@@ -166,11 +302,14 @@ export function Build() {
             style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
             <Layers className="h-5 w-5 text-primary" />
           </div>
-          <h1 className="font-mono font-black text-3xl tracking-wider glow-green text-primary">
-            PC YAPILANDIRICI
-          </h1>
+          <div>
+            <div className="text-[8px] font-mono text-primary/50 uppercase tracking-[0.3em]">/// KENDİN TOPLA</div>
+            <h1 className="font-mono font-black text-3xl tracking-wider glow-green text-primary">
+              PC YAPILANDIRICI
+            </h1>
+          </div>
         </div>
-        <p className="text-sm text-white/35 ml-14">Parça parça seç, uyumlu bir gaming sistemi oluştur.</p>
+        <p className="text-sm text-white/35 ml-14">Parça parça seç, uyumlu bir gaming sistemi oluştur. Uyumluluk otomatik kontrol edilir.</p>
       </div>
 
       <div className="grid grid-cols-12 gap-6">
@@ -183,7 +322,7 @@ export function Build() {
             return (
               <button
                 key={step.id}
-                onClick={() => setActiveStep(idx)}
+                onClick={() => { setActiveStep(idx); setActiveTab("parts"); }}
                 className="w-full flex items-center gap-3 p-3 text-left border transition-all"
                 style={{
                   clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))",
@@ -237,6 +376,21 @@ export function Build() {
               </div>
             </div>
 
+            {/* PSU recommendation */}
+            {selectedCount > 0 && (
+              <div className="border-t border-white/5 pt-3">
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center gap-1 text-[9px] text-white/30">
+                    <BatteryCharging className="h-3 w-3" /> Güç Tüketimi
+                  </div>
+                  <span className="text-[9px] font-mono font-black text-amber-400">~{estimatedWattage}W</span>
+                </div>
+                <div className="text-[9px] text-white/25">
+                  Öneri: <span className="font-mono font-black text-primary/70">{recommendedPsu}W PSU</span>
+                </div>
+              </div>
+            )}
+
             <div className="flex items-end justify-between">
               <div>
                 <div className="text-xs text-white/40">{selectedCount} / {STEPS.length} parça</div>
@@ -251,6 +405,14 @@ export function Build() {
                 <RotateCcw className="h-2.5 w-2.5" /> Sıfırla
               </button>
             </div>
+
+            {compatWarnings.length > 0 && (
+              <div className="flex items-start gap-2 p-2 bg-amber-500/8 border border-amber-500/20"
+                style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+                <AlertTriangle className="h-3 w-3 text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-[9px] text-amber-300/70">{compatWarnings.length} uyumluluk uyarısı</p>
+              </div>
+            )}
 
             <button
               onClick={handleAddAllToCart}
@@ -277,62 +439,249 @@ export function Build() {
           </div>
         </div>
 
-        {/* Part selection area */}
+        {/* Main content area */}
         <div className="col-span-9">
           <div className="border border-white/8 bg-[#090909] overflow-hidden"
             style={{ clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}>
-            {/* Step header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-white/6"
-              style={{ background: `linear-gradient(90deg, ${currentStep.color}08, transparent)` }}>
-              <div className="flex items-center gap-3">
-                <div className="p-2 border"
-                  style={{ borderColor: `${currentStep.color}40`, background: `${currentStep.color}10` }}>
-                  {(() => { const Icon = currentStep.icon; return <Icon className="h-4 w-4" style={{ color: currentStep.color }} />; })()}
-                </div>
-                <div>
-                  <div className="font-mono font-black text-sm tracking-widest" style={{ color: currentStep.color }}>
-                    {`0${activeStep + 1}`} — {currentStep.label.toUpperCase()}
+
+            {/* Tab bar */}
+            <div className="flex border-b border-white/6">
+              {tabs.map(tab => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                const isWarn = tab.id === "compat" && compatWarnings.length > 0;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className="flex items-center gap-2 px-5 py-3 text-[10px] font-black uppercase tracking-wider transition-all border-b-2 -mb-px relative"
+                    style={{
+                      borderBottomColor: isActive ? (isWarn ? "#f59e0b" : "#00ff41") : "transparent",
+                      color: isActive ? (isWarn ? "#f59e0b" : "#00ff41") : "rgba(255,255,255,0.3)",
+                      background: isActive ? (isWarn ? "rgba(245,158,11,0.04)" : "rgba(0,255,65,0.04)") : "transparent",
+                    }}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {tab.label}
+                    {tab.badge && (
+                      <span className="absolute top-2 right-2 text-[8px] font-black px-1 rounded-sm"
+                        style={{ background: isWarn ? "#f59e0b" : "#00ff41", color: "#000" }}>
+                        {tab.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <AnimatePresence mode="wait">
+              {activeTab === "parts" && (
+                <motion.div key="parts" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                  {/* Step header */}
+                  <div className="flex items-center justify-between px-5 py-4 border-b border-white/6"
+                    style={{ background: `linear-gradient(90deg, ${currentStep.color}08, transparent)` }}>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 border"
+                        style={{ borderColor: `${currentStep.color}40`, background: `${currentStep.color}10` }}>
+                        {(() => { const Icon = currentStep.icon; return <Icon className="h-4 w-4" style={{ color: currentStep.color }} />; })()}
+                      </div>
+                      <div>
+                        <div className="font-mono font-black text-sm tracking-widest" style={{ color: currentStep.color }}>
+                          {`0${activeStep + 1}`} — {currentStep.label.toUpperCase()}
+                        </div>
+                        <div className="text-[10px] text-white/30 mt-0.5">{currentStep.tip}</div>
+                      </div>
+                    </div>
+                    {selections[currentStep.id] && (
+                      <div className="flex items-center gap-2 text-xs text-primary/70">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
+                        Seçildi
+                      </div>
+                    )}
                   </div>
-                  <div className="text-[10px] text-white/30 mt-0.5">{currentStep.tip}</div>
-                </div>
-              </div>
-              {selections[currentStep.id] && (
-                <div className="flex items-center gap-2 text-xs text-primary/70">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
-                  Seçildi
-                </div>
+
+                  <div className="p-5 max-h-[520px] overflow-y-auto"
+                    style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(0,255,65,0.2) transparent" }}>
+                    <PartSelector
+                      step={currentStep}
+                      selected={selections[currentStep.id] ?? null}
+                      onSelect={handleSelect}
+                      products={products}
+                      isLoading={isLoading}
+                    />
+                  </div>
+
+                  {/* Nav */}
+                  <div className="flex items-center justify-between px-5 py-3 border-t border-white/6 bg-white/2">
+                    <button
+                      onClick={() => setActiveStep(Math.max(0, activeStep - 1))}
+                      disabled={activeStep === 0}
+                      className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-white/30 hover:text-white disabled:opacity-30 transition-colors"
+                    >
+                      ← Önceki
+                    </button>
+                    <span className="text-[9px] font-mono text-white/20">{activeStep + 1} / {STEPS.length}</span>
+                    <button
+                      onClick={() => setActiveStep(Math.min(STEPS.length - 1, activeStep + 1))}
+                      disabled={activeStep === STEPS.length - 1}
+                      className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-primary/70 hover:text-primary disabled:opacity-30 transition-colors"
+                    >
+                      Sonraki →
+                    </button>
+                  </div>
+                </motion.div>
               )}
-            </div>
 
-            <div className="p-5 max-h-[580px] overflow-y-auto"
-              style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(0,255,65,0.2) transparent" }}>
-              <PartSelector
-                step={currentStep}
-                selected={selections[currentStep.id] ?? null}
-                onSelect={handleSelect}
-                products={products}
-                isLoading={isLoading}
-              />
-            </div>
+              {activeTab === "benchmark" && (
+                <motion.div key="bench" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                  className="p-6 min-h-[400px]">
+                  {!selections["gpu"] ? (
+                    <div className="flex flex-col items-center justify-center py-16 text-center">
+                      <Gauge className="h-12 w-12 text-white/10 mb-4" />
+                      <p className="text-white/30 text-sm mb-2">Performans tahminleri için ekran kartı seçin</p>
+                      <button onClick={() => { setActiveStep(1); setActiveTab("parts"); }}
+                        className="text-[10px] font-black uppercase tracking-wider text-primary/60 border border-primary/20 px-4 py-2 hover:bg-primary/8 transition-colors mt-2"
+                        style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+                        Ekran Kartı Seç
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-5">
+                      <div className="flex items-center gap-3 mb-6">
+                        <Gauge className="h-4 w-4 text-primary" />
+                        <h3 className="font-mono font-black text-sm tracking-widest text-primary">
+                          {selections["gpu"]!.name} — TAHMİNİ FPS
+                        </h3>
+                      </div>
 
-            {/* Nav */}
-            <div className="flex items-center justify-between px-5 py-3 border-t border-white/6 bg-white/2">
-              <button
-                onClick={() => setActiveStep(Math.max(0, activeStep - 1))}
-                disabled={activeStep === 0}
-                className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-white/30 hover:text-white disabled:opacity-30 transition-colors"
-              >
-                ← Önceki
-              </button>
-              <span className="text-[9px] font-mono text-white/20">{activeStep + 1} / {STEPS.length}</span>
-              <button
-                onClick={() => setActiveStep(Math.min(STEPS.length - 1, activeStep + 1))}
-                disabled={activeStep === STEPS.length - 1}
-                className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-primary/70 hover:text-primary disabled:opacity-30 transition-colors"
-              >
-                Sonraki →
-              </button>
-            </div>
+                      {/* Resolution tabs */}
+                      <div className="grid grid-cols-3 gap-3 mb-6">
+                        {(["1080p", "1440p", "4K"] as const).map((res, ri) => (
+                          <div key={res} className="p-3 border border-white/8 bg-[#0d0d0d] text-center"
+                            style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+                            <div className="text-[9px] font-mono text-white/30 uppercase mb-1">{res}</div>
+                            <div className="font-mono font-black text-lg" style={{ color: fpsColor(ri === 0 ? benchmarks[0]?.fps1080 : ri === 1 ? benchmarks[0]?.fps1440 : benchmarks[0]?.fps4k) }}>
+                              {ri === 0 ? benchmarks[0]?.fps1080 : ri === 1 ? benchmarks[0]?.fps1440 : benchmarks[0]?.fps4k}
+                              <span className="text-[10px] text-white/30 ml-1">fps</span>
+                            </div>
+                            <div className="text-[8px] text-white/20 mt-0.5">Cyberpunk 2077</div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Game benchmarks table */}
+                      <div className="border border-white/8 overflow-hidden"
+                        style={{ clipPath: "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))" }}>
+                        <div className="grid grid-cols-4 px-4 py-2 bg-white/3 border-b border-white/6 text-[9px] font-mono text-white/25 uppercase tracking-widest">
+                          <span>Oyun</span><span className="text-center">1080p</span><span className="text-center">1440p</span><span className="text-center">4K</span>
+                        </div>
+                        {benchmarks.map((b, i) => (
+                          <div key={b.game} className={`grid grid-cols-4 px-4 py-3 border-b border-white/4 last:border-0 ${i % 2 === 0 ? "bg-white/1" : ""}`}>
+                            <span className="text-xs text-white/50 font-bold" style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>{b.game}</span>
+                            {([b.fps1080, b.fps1440, b.fps4k] as const).map((fps, fi) => (
+                              <div key={fi} className="text-center">
+                                <span className="font-mono font-black text-sm" style={{ color: fpsColor(fps) }}>{fps}</span>
+                                <div className="h-0.5 bg-white/5 mt-1 mx-2">
+                                  <div className="h-full transition-all" style={{ width: `${Math.min(100, fps / 2)}%`, background: fpsColor(fps) }} />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center gap-4 text-[9px] font-mono text-white/20 mt-3">
+                        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-primary inline-block" /> 144+ FPS (Ultra</span>
+                        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400 inline-block" /> 60+ FPS (Akıcı</span>
+                        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" /> 60 FPS altı</span>
+                      </div>
+                      <p className="text-[9px] text-white/15">* Tahmini değerler. Ultra ayarlar, DLSS/FSR kapalı.</p>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
+              {activeTab === "compat" && (
+                <motion.div key="compat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                  className="p-6 min-h-[400px]">
+                  <div className="flex items-center gap-3 mb-6">
+                    <AlertTriangle className="h-4 w-4 text-amber-400" />
+                    <h3 className="font-mono font-black text-sm tracking-widest text-white/70">UYUMLULUK KONTROLÜ</h3>
+                  </div>
+
+                  {compatWarnings.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                      <CheckCircle2 className="h-12 w-12 text-primary mb-4" style={{ filter: "drop-shadow(0 0 10px rgba(0,255,65,0.4))" }} />
+                      <p className="font-mono font-black text-primary mb-1">Uyumluluk Sorunsuz!</p>
+                      <p className="text-white/30 text-sm">Seçili parçalar birbirleriyle uyumludur.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {compatWarnings.map((w, i) => (
+                        <motion.div key={i}
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ delay: i * 0.1 }}
+                          className="p-4 border border-amber-500/25 bg-amber-500/5"
+                          style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+                          <p className="text-sm text-amber-300/80">{w}</p>
+                        </motion.div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Checklist */}
+                  <div className="mt-6 space-y-2">
+                    <div className="text-[9px] font-mono text-white/20 uppercase tracking-widest mb-3">Parça Durumu</div>
+                    {STEPS.map(step => {
+                      const sel = selections[step.id];
+                      return (
+                        <div key={step.id} className="flex items-center gap-3 text-xs">
+                          <div className="w-4 h-4 flex items-center justify-center shrink-0">
+                            {sel
+                              ? <CheckCircle2 className="h-4 w-4 text-primary" />
+                              : <div className="w-3 h-3 border border-white/15 rounded-full" />
+                            }
+                          </div>
+                          <span style={{ color: sel ? "rgba(255,255,255,0.6)" : "rgba(255,255,255,0.25)" }}>{step.label}</span>
+                          {sel && <span className="text-white/25 text-[9px] truncate max-w-[200px]">{sel.name}</span>}
+                          {!sel && step.required && <span className="text-[8px] font-black text-secondary/60 uppercase">Zorunlu</span>}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Thermal */}
+                  {selectedCount > 0 && (
+                    <div className="mt-6 p-4 border border-white/8 bg-[#0d0d0d]"
+                      style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Thermometer className="h-3.5 w-3.5 text-orange-400" />
+                        <span className="text-[9px] font-mono font-black text-white/40 uppercase tracking-widest">Isı Analizi</span>
+                      </div>
+                      <div className="space-y-2">
+                        {STEPS.filter(s => selections[s.id]).map(s => (
+                          <div key={s.id} className="flex items-center gap-3">
+                            <span className="text-[9px] text-white/30 w-20 shrink-0">{s.label}</span>
+                            <div className="flex-1 h-1 bg-white/5">
+                              <div className="h-full" style={{
+                                width: `${Math.min(100, (s.wattage / 250) * 100)}%`,
+                                background: s.wattage > 150 ? "#ff4400" : s.wattage > 80 ? "#ffaa00" : "#00ff41",
+                              }} />
+                            </div>
+                            <span className="text-[9px] font-mono text-white/30 w-10 text-right">{s.wattage}W</span>
+                          </div>
+                        ))}
+                        <div className="flex justify-between pt-2 border-t border-white/5">
+                          <span className="text-[9px] font-mono text-white/25">Toplam</span>
+                          <span className="text-[9px] font-mono font-black text-amber-400">~{estimatedWattage}W → {recommendedPsu}W PSU önerilir</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>

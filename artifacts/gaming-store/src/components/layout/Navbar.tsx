@@ -145,7 +145,7 @@ export function Navbar() {
             { label: "Hazır PC", href: "/products?category=hazir-sistemler", accent: false },
             { label: "Yeni", href: "/products?newArrival=true", accent: false },
             { label: "Kategoriler", href: "/categories", accent: false },
-            { label: "Fırsatlar", href: "/products?featured=true", accent: false },
+            { label: "Fırsatlar", href: "/deals", accent: false },
             { label: "⚙ PC Kur", href: "/build", accent: true },
           ].map((item) => (
             <Link key={item.label} href={item.href}
@@ -352,7 +352,7 @@ export function Navbar() {
                   { label: "Hazır PC", href: "/products?category=hazir-sistemler" },
                   { label: "Yeni Gelenler", href: "/products?newArrival=true" },
                   { label: "Kategoriler", href: "/categories" },
-                  { label: "Fırsatlar", href: "/products?featured=true" },
+                  { label: "Fırsatlar", href: "/deals" },
                   { label: "Favoriler", href: "/wishlist" },
                   { label: "Sepetim", href: "/cart" },
                 ].map((item) => (

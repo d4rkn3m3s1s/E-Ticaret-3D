@@ -369,6 +369,76 @@ export function ProductDetail() {
         </div>
       )}
 
+      {/* ── Bundle Offer ── */}
+      {relatedProducts && relatedProducts.products.filter(p => p.id !== product.id).length > 0 && (() => {
+        const bundleProduct = relatedProducts.products.find(p => p.id !== product.id);
+        if (!bundleProduct) return null;
+        const bundleTotal = product.price + bundleProduct.price;
+        const bundleSaving = Math.round(bundleTotal * 0.05);
+        return (
+          <div className="mb-12">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-1.5 border border-secondary/30 bg-secondary/8">
+                <Zap className="h-3.5 w-3.5 text-secondary" />
+              </div>
+              <h2 className="font-mono font-black text-lg tracking-wider text-white">BUNDLE İLE AL — %5 KAZAN</h2>
+              <div className="flex-1 h-px bg-white/5" />
+            </div>
+            <div className="border border-secondary/20 bg-[#0a0a0a] overflow-hidden"
+              style={{ clipPath: "polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))" }}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 p-5 items-center">
+                {/* Current product */}
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 bg-black/40 flex items-center justify-center border border-white/8">
+                    <img src={product.imageUrl} alt={product.name} className="max-h-full max-w-full object-contain p-1" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[8px] font-mono text-primary/50 uppercase">{product.brand}</div>
+                    <div className="text-xs font-bold text-white/70 line-clamp-2"
+                      style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>{product.name}</div>
+                    <div className="font-mono font-black text-sm text-primary">{product.price.toLocaleString("tr-TR")} ₺</div>
+                  </div>
+                </div>
+                {/* Plus */}
+                <div className="flex items-center justify-center">
+                  <div className="w-8 h-8 border border-white/15 flex items-center justify-center font-mono font-black text-white/40 text-lg">+</div>
+                  <Link href={`/products/${bundleProduct.id}`}>
+                    <div className="flex items-center gap-3 ml-4">
+                      <div className="w-14 h-14 bg-black/40 flex items-center justify-center border border-white/8">
+                        <img src={bundleProduct.imageUrl} alt={bundleProduct.name} className="max-h-full max-w-full object-contain p-1" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[8px] font-mono text-white/30 uppercase">{bundleProduct.brand}</div>
+                        <div className="text-xs font-bold text-white/60 hover:text-white transition-colors line-clamp-2 cursor-pointer"
+                          style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>{bundleProduct.name}</div>
+                        <div className="font-mono font-black text-sm text-white/60">{bundleProduct.price.toLocaleString("tr-TR")} ₺</div>
+                      </div>
+                    </div>
+                  </Link>
+                </div>
+                {/* Bundle CTA */}
+                <div className="text-center sm:text-right space-y-2">
+                  <div>
+                    <div className="text-[9px] font-mono text-white/25 uppercase tracking-widest">Bundle Fiyatı</div>
+                    <div className="font-mono font-black text-xl text-secondary">
+                      {(bundleTotal - bundleSaving).toLocaleString("tr-TR")} ₺
+                    </div>
+                    <div className="text-[9px] text-white/30">
+                      <span className="line-through">{bundleTotal.toLocaleString("tr-TR")} ₺</span>
+                      <span className="text-primary/70 ml-2 font-black">-{bundleSaving.toLocaleString("tr-TR")} ₺ tasarruf</span>
+                    </div>
+                  </div>
+                  <button className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white bg-secondary/80 hover:bg-secondary transition-colors w-full sm:w-auto"
+                    style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+                    Bundle Sepete Ekle
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* ── Reviews ── */}
       <ProductReviews productId={product.id} rating={product.rating} reviewCount={product.reviewCount} />
 

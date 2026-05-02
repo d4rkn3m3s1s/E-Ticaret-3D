@@ -13,6 +13,8 @@ import { Wishlist } from "@/pages/Wishlist";
 import { Build } from "@/pages/Build";
 import { Compare } from "@/pages/Compare";
 import { Checkout } from "@/pages/Checkout";
+import { OrderSuccess } from "@/pages/OrderSuccess";
+import { Deals } from "@/pages/Deals";
 import NotFound from "@/pages/not-found";
 
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -36,6 +38,8 @@ function StoreRouter() {
         <Route path="/build" component={Build} />
         <Route path="/compare" component={Compare} />
         <Route path="/checkout" component={Checkout} />
+        <Route path="/order-success" component={OrderSuccess} />
+        <Route path="/deals" component={Deals} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

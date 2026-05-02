@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { useGetCart, useRemoveFromCart, getGetCartQueryKey } from "@workspace/api-client-react";
+import { useGetCart, useRemoveFromCart, getGetCartQueryKey, useGetPopularProducts } from "@workspace/api-client-react";
 import { getSessionId } from "@/lib/cart-session";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ShoppingCart, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Truck, RotateCcw, Zap } from "lucide-react";
+import { ShoppingCart, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Truck, RotateCcw, Zap, TrendingUp } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { ProductCard } from "@/components/ProductCard";
 
 export function Cart() {
   const sessionId = getSessionId();
   const { data: cart, isLoading } = useGetCart({ sessionId });
+  const { data: popular } = useGetPopularProducts();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const removeFromCartMutation = useRemoveFromCart();
@@ -59,6 +61,10 @@ export function Cart() {
   const discount = couponApplied && cart ? Math.round(cart.total * 0.1) : 0;
   const finalTotal = cart ? cart.total - discount : 0;
 
+  // Cross-sell: popular products not already in cart
+  const cartProductIds = new Set(cart?.items.map(i => i.productId) ?? []);
+  const crossSell = popular?.filter(p => !cartProductIds.has(p.id)).slice(0, 4) ?? [];
+
   return (
     <div className="container mx-auto px-4 py-8 pb-24">
       {/* Header */}
@@ -72,7 +78,15 @@ export function Cart() {
             </div>
           )}
         </div>
-        <h1 className="font-mono font-black text-3xl tracking-wider text-white">SEPETİM</h1>
+        <div>
+          <div className="text-[8px] font-mono text-primary/40 uppercase tracking-[0.3em]">/// SATIN ALMA</div>
+          <h1 className="font-mono font-black text-3xl tracking-wider text-white">SEPETİM</h1>
+        </div>
+        {hasItems && (
+          <div className="ml-auto text-[9px] font-mono text-white/25">
+            {cart.itemCount} ürün • {cart.total.toLocaleString("tr-TR")} ₺
+          </div>
+        )}
       </div>
 
       {!hasItems ? (
@@ -93,61 +107,67 @@ export function Cart() {
           {/* ── Cart Items ── */}
           <div className="lg:col-span-2 space-y-3">
             <AnimatePresence>
-              {cart.items.map((item, idx) => (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 20, height: 0 }}
-                  transition={{ duration: 0.25, delay: idx * 0.05 }}
-                  className="flex items-center gap-4 p-4 bg-[#0d0d0d] border border-white/8 hover:border-primary/30 transition-colors group"
-                  style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))" }}
-                >
-                  {/* Corner accent */}
-                  <div className="absolute top-0 right-0 w-[10px] h-[10px] border-t-[1px] border-r-[1px] border-primary/20 group-hover:border-primary/50 transition-colors" />
+              {cart.items.map((item, idx) => {
+                const monthlyInstalment = Math.round(item.price / 12);
+                return (
+                  <motion.div
+                    key={item.id}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 20, height: 0 }}
+                    transition={{ duration: 0.25, delay: idx * 0.05 }}
+                    className="relative flex items-center gap-4 p-4 bg-[#0d0d0d] border border-white/8 hover:border-primary/30 transition-colors group"
+                    style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))" }}
+                  >
+                    {/* Corner accent */}
+                    <div className="absolute top-0 right-0 w-[10px] h-[10px] border-t-[1px] border-r-[1px] border-primary/20 group-hover:border-primary/50 transition-colors" />
 
-                  {/* Image */}
-                  <Link href={`/products/${item.productId}`}>
-                    <div className="w-20 h-20 bg-black/60 flex items-center justify-center shrink-0 cursor-pointer hover:border-primary/30 border border-white/5 transition-colors">
-                      <img src={item.productImageUrl} alt={item.productName} className="max-w-full max-h-full object-contain p-2" />
-                    </div>
-                  </Link>
-
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
+                    {/* Image */}
                     <Link href={`/products/${item.productId}`}>
-                      <h3 className="font-bold text-sm text-white/75 hover:text-white transition-colors line-clamp-2 cursor-pointer"
-                        style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: "0.95rem" }}>
-                        {item.productName}
-                      </h3>
+                      <div className="w-20 h-20 bg-black/60 flex items-center justify-center shrink-0 cursor-pointer hover:border-primary/30 border border-white/5 transition-colors">
+                        <img src={item.productImageUrl} alt={item.productName} className="max-w-full max-h-full object-contain p-2" />
+                      </div>
                     </Link>
-                    <div className="flex items-center gap-3 mt-1">
-                      <span className="font-mono font-black text-primary text-base" style={{ textShadow: "0 0 8px rgba(0,255,65,0.35)" }}>
-                        {item.price.toLocaleString("tr-TR")} ₺
-                      </span>
-                      <span className="text-[9px] text-white/20">× {item.quantity}</span>
-                    </div>
-                  </div>
 
-                  {/* Subtotal + Remove */}
-                  <div className="flex items-center gap-4 shrink-0">
-                    <div className="text-right hidden sm:block">
-                      <div className="text-[9px] font-mono text-white/20 uppercase tracking-wider mb-0.5">Toplam</div>
-                      <div className="font-mono font-black text-base text-white/80">
-                        {item.subtotal.toLocaleString("tr-TR")} ₺
+                    {/* Info */}
+                    <div className="flex-1 min-w-0">
+                      <Link href={`/products/${item.productId}`}>
+                        <h3 className="font-bold text-sm text-white/75 hover:text-white transition-colors line-clamp-2 cursor-pointer"
+                          style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: "0.95rem" }}>
+                          {item.productName}
+                        </h3>
+                      </Link>
+                      <div className="flex items-center gap-3 mt-1 flex-wrap">
+                        <span className="font-mono font-black text-primary text-base" style={{ textShadow: "0 0 8px rgba(0,255,65,0.35)" }}>
+                          {item.price.toLocaleString("tr-TR")} ₺
+                        </span>
+                        <span className="text-[9px] text-white/20">× {item.quantity}</span>
+                        <span className="text-[9px] font-mono text-white/20 border border-white/8 px-1.5 py-0.5">
+                          12 taksit: {monthlyInstalment.toLocaleString("tr-TR")} ₺/ay
+                        </span>
                       </div>
                     </div>
-                    <button
-                      onClick={() => handleRemove(item.productId, item.productName)}
-                      disabled={removeFromCartMutation.isPending}
-                      className="p-2 text-white/20 hover:text-secondary transition-colors border border-white/6 hover:border-secondary/40"
-                      style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </motion.div>
-              ))}
+
+                    {/* Subtotal + Remove */}
+                    <div className="flex items-center gap-4 shrink-0">
+                      <div className="text-right hidden sm:block">
+                        <div className="text-[9px] font-mono text-white/20 uppercase tracking-wider mb-0.5">Toplam</div>
+                        <div className="font-mono font-black text-base text-white/80">
+                          {item.subtotal.toLocaleString("tr-TR")} ₺
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleRemove(item.productId, item.productName)}
+                        disabled={removeFromCartMutation.isPending}
+                        className="p-2 text-white/20 hover:text-secondary transition-colors border border-white/6 hover:border-secondary/40"
+                        style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </motion.div>
+                );
+              })}
             </AnimatePresence>
 
             <Link href="/products">
@@ -155,6 +175,25 @@ export function Cart() {
                 <ArrowLeft className="h-3.5 w-3.5" /> Alışverişe Devam Et
               </button>
             </Link>
+
+            {/* ── Bundle Savings bar ── */}
+            {cart.itemCount >= 2 && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex items-center gap-3 px-4 py-3 border border-primary/20 bg-primary/4"
+                style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}
+              >
+                <Zap className="h-4 w-4 text-primary shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[10px] font-black text-primary/80 uppercase tracking-wider">Kombo Avantajı!</p>
+                  <p className="text-[9px] text-white/35">{cart.itemCount} ürün aldınız — ekstra %5 indirim için TEKDEN10 kullanın</p>
+                </div>
+                <div className="font-mono font-black text-sm text-primary/70">
+                  -{Math.round(cart.total * 0.05).toLocaleString("tr-TR")} ₺
+                </div>
+              </motion.div>
+            )}
           </div>
 
           {/* ── Order Summary ── */}
@@ -192,6 +231,16 @@ export function Cart() {
               </div>
 
               <div className="p-5 space-y-3">
+                {/* Item breakdown */}
+                <div className="space-y-2 pb-3 border-b border-white/5">
+                  {cart.items.map(item => (
+                    <div key={item.id} className="flex justify-between text-xs text-white/30">
+                      <span className="truncate max-w-[160px]">{item.productName}</span>
+                      <span className="font-mono shrink-0 ml-2">{item.subtotal.toLocaleString("tr-TR")} ₺</span>
+                    </div>
+                  ))}
+                </div>
+
                 <div className="flex justify-between text-sm text-white/40">
                   <span>Ara Toplam ({cart.itemCount} ürün)</span>
                   <span className="font-mono">{cart.total.toLocaleString("tr-TR")} ₺</span>
@@ -212,6 +261,12 @@ export function Cart() {
                   <div className="font-mono font-black text-2xl" style={{ color: "#00ff41", textShadow: "0 0 15px rgba(0,255,65,0.4)" }}>
                     {finalTotal.toLocaleString("tr-TR")} ₺
                   </div>
+                </div>
+
+                {/* 12-month instalments */}
+                <div className="flex justify-between text-[9px] font-mono text-white/20 border-t border-white/4 pt-2">
+                  <span>12 Taksit seçeneğiyle</span>
+                  <span className="text-secondary/60 font-black">{Math.round(finalTotal / 12).toLocaleString("tr-TR")} ₺/ay</span>
                 </div>
 
                 {/* Coupon */}
@@ -290,6 +345,32 @@ export function Cart() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── Cross-sell recommendations ── */}
+      {crossSell.length > 0 && (
+        <section className="mt-12">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="p-1.5 border border-primary/30 bg-primary/8">
+              <TrendingUp className="h-3.5 w-3.5 text-primary" />
+            </div>
+            <div>
+              <div className="text-[8px] font-mono text-primary/50 uppercase tracking-[0.3em]">/// ÖNERILER</div>
+              <h2 className="font-mono font-black text-xl tracking-wider">
+                {hasItems ? "BUNLARI DA BEĞENEBİLİRSİNİZ" : "POPÜLER ÜRÜNLER"}
+              </h2>
+            </div>
+            <div className="flex-1 h-px bg-white/5 ml-2" />
+            <Link href="/products">
+              <button className="text-[9px] font-mono text-primary/50 hover:text-primary transition-colors flex items-center gap-1">
+                Tümü <ArrowRight className="h-3 w-3" />
+              </button>
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            {crossSell.map(p => <ProductCard key={p.id} product={p} />)}
+          </div>
+        </section>
       )}
     </div>
   );
