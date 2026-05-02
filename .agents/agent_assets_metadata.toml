@@ -1,0 +1,62 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "vH5IvQsLu1S-Kjl5km4J1"
+uri = "file://artifacts/gaming-store/public/images/gpu.png"
+type = "image"
+title = "High end gaming GPU"
+
+[[generated]]
+id = "5_cnGfDf8FLVZr_mfGJA5"
+uri = "file://artifacts/gaming-store/public/images/cpu.png"
+type = "image"
+title = "Gaming CPU processor"
+
+[[generated]]
+id = "4BbWYUXG8wwA99jmUW_Ms"
+uri = "file://artifacts/gaming-store/public/images/pc.png"
+type = "image"
+title = "RGB Gaming PC Tower"
+
+[[generated]]
+id = "Dd9XJ4CaRER-BzN5XIVpl"
+uri = "file://artifacts/gaming-store/public/images/ram.png"
+type = "image"
+title = "RGB RAM sticks"
+
+[[generated]]
+id = "fIMdXsJ6psnwudrqg0WnI"
+uri = "file://artifacts/gaming-store/public/images/cooler.png"
+type = "image"
+title = "AIO Liquid Cooler"
+
+[[generated]]
+id = "9Emo1vP1uvIfI4cyHR2T1"
+uri = "file://artifacts/gaming-store/public/images/motherboard.png"
+type = "image"
+title = "Gaming Motherboard"
+
+[[generated]]
+id = "ofzKivpi5RFGsxwa17DUL"
+uri = "file://artifacts/gaming-store/public/images/monitor.png"
+type = "image"
+title = "Gaming Monitor"
+
+[[generated]]
+id = "4MKN20Vrfevt28nQogyqa"
+uri = "file://artifacts/gaming-store/public/images/mouse.png"
+type = "image"
+title = "Gaming Mouse"
+
+[[generated]]
+id = "O7hVtKCrGfFr_z-xwxvSP"
+uri = "file://artifacts/gaming-store/public/images/cat-hardware.png"
+type = "image"
+title = "Hardware Category"
+
+[[generated]]
+id = "9crAUreivwVpYK_2F0Ywp"
+uri = "file://artifacts/gaming-store/public/images/cat-peripherals.png"
+type = "image"
+title = "Peripherals Category"

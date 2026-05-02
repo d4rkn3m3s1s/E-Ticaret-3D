@@ -16,6 +16,21 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
+## Artifacts
+
+### Gaming Store (`artifacts/gaming-store`) — preview path: `/`
+Dark-themed Turkish gaming e-commerce store (YıldızGaming). Features:
+- Homepage with animated CSS hero (neon green/purple gaming aesthetic), featured products, categories, new arrivals, ready systems
+- Product listing page with filters (category, price, brand, sort)
+- Product detail page with specs table, add to cart
+- Categories page
+- Cart page with session-based cart (localStorage UUID)
+- Admin/store summary view
+- Framer Motion animations throughout
+
+### API Server (`artifacts/api-server`) — preview path: `/api`
+Express 5 REST API backed by PostgreSQL.
+
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages
@@ -23,5 +38,24 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
+
+## Database Schema
+
+- `categories` — product categories (id, name, slug, description, imageUrl)
+- `products` — gaming hardware products (id, name, slug, price, originalPrice, imageUrl, categoryId, brand, rating, reviewCount, stock, featured, newArrival, isReadySystem, specs jsonb)
+- `cart_items` — shopping cart items (id, sessionId, productId, quantity)
+
+## API Endpoints
+
+- `GET /api/categories` — list categories with product counts
+- `GET/POST /api/products` — list/create products (filters: category, featured, newArrival, search, minPrice, maxPrice, sort)
+- `GET/PUT/DELETE /api/products/:id` — product CRUD
+- `GET/POST /api/cart` — get/add to cart (session-based)
+- `DELETE /api/cart/:itemId` — remove cart item
+- `GET /api/store/summary` — store stats
+- `GET /api/store/featured` — featured products
+- `GET /api/store/new-arrivals` — new arrivals
+- `GET /api/store/popular` — popular products
+- `GET /api/store/ready-systems` — pre-built gaming PCs
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
