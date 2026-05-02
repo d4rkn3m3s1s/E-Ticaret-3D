@@ -23,6 +23,7 @@ import { motion } from "framer-motion";
 import { getRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import { BrandShowcase } from "@/components/BrandShowcase";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
+import { ScrollTicker } from "@/components/ScrollTicker";
 
 function RecentlyViewedCard({ id }: { id: number }) {
   const { data: product } = useGetProduct(id, { query: { enabled: !!id } });
@@ -183,6 +184,20 @@ export function Home() {
           </div>
         </Link>
       </section>
+
+      {/* ── Scrolling ticker ── */}
+      <ScrollTicker
+        prefix="⚡"
+        items={[
+          { label: "RTX 4090 — Son 3 Adet", value: "54.999 ₺", color: "rgba(0,255,65,0.7)" },
+          { label: "Ryzen 9 7950X3D — Stokta", value: "24.999 ₺", color: "rgba(255,255,255,0.4)" },
+          { label: "ASUS ROG Maximus Z790 — İndirimde", value: "17.999 ₺", color: "rgba(255,255,255,0.4)" },
+          { label: "Corsair H150i Elite 360mm — Yeni", value: "8.999 ₺", color: "rgba(0,200,255,0.6)" },
+          { label: "G.Skill Trident Z5 DDR5 64GB", value: "7.499 ₺", color: "rgba(255,255,255,0.4)" },
+          { label: "TEKDEN10 — %10 İndirim Kuponu", value: "AKTIF", color: "rgba(0,255,65,0.6)" },
+          { label: "Ücretsiz Kargo — 500₺ üzeri tüm siparişler", color: "rgba(255,255,255,0.3)" },
+        ]}
+      />
 
       {/* ── Categories Grid ── */}
       <section className="container mx-auto px-4 pb-10">

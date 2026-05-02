@@ -121,6 +121,18 @@ export function Build() {
   const selectedCount = Object.values(selections).filter(Boolean).length;
   const requiredDone = STEPS.filter(s => s.required).every(s => selections[s.id]);
 
+  // Build score (0-100)
+  const buildScore = useMemo(() => {
+    const reqCount = STEPS.filter(s => s.required).length;
+    const optCount = STEPS.filter(s => !s.required).length;
+    const reqDone = STEPS.filter(s => s.required && selections[s.id]).length;
+    const optDone = STEPS.filter(s => !s.required && selections[s.id]).length;
+    return Math.round((reqDone / reqCount) * 80 + (optCount > 0 ? (optDone / optCount) * 20 : 20));
+  }, [selections]);
+
+  const scoreLabel = buildScore === 100 ? "HAZIR!" : buildScore >= 80 ? "Neredeyse Tamam" : buildScore >= 40 ? "Devam Et" : "Başlangıç";
+  const scoreColor = buildScore === 100 ? "#00ff41" : buildScore >= 80 ? "#00dd33" : buildScore >= 40 ? "#f59e0b" : "rgba(255,255,255,0.3)";
+
   const handleSelect = (p: Product | null) => {
     setSelections((prev) => ({ ...prev, [currentStep.id]: p }));
   };
@@ -206,6 +218,25 @@ export function Build() {
           <div className="mt-4 p-4 border border-white/8 bg-[#0d0d0d] space-y-3"
             style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))" }}>
             <div className="text-[9px] font-mono font-black text-white/25 uppercase tracking-widest">/// ÖZET</div>
+
+            {/* Build score */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[9px] font-mono text-white/30 uppercase tracking-wider">Sistem Skoru</span>
+                <span className="text-[10px] font-mono font-black" style={{ color: scoreColor }}>{scoreLabel}</span>
+              </div>
+              <div className="h-1.5 bg-white/5 overflow-hidden"
+                style={{ clipPath: "polygon(0 0, calc(100% - 3px) 0, 100% 3px, 100% 100%, 3px 100%, 0 calc(100% - 3px))" }}>
+                <div className="h-full transition-all duration-700 ease-out"
+                  style={{ width: `${buildScore}%`, background: scoreColor, boxShadow: `0 0 8px ${scoreColor}80` }} />
+              </div>
+              <div className="flex items-center justify-between mt-1">
+                <span className="text-[8px] text-white/15 font-mono">0</span>
+                <span className="text-[9px] font-mono font-black" style={{ color: scoreColor }}>{buildScore}%</span>
+                <span className="text-[8px] text-white/15 font-mono">100</span>
+              </div>
+            </div>
+
             <div className="flex items-end justify-between">
               <div>
                 <div className="text-xs text-white/40">{selectedCount} / {STEPS.length} parça</div>

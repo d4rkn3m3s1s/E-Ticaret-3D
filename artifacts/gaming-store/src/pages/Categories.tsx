@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { useListCategories } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Cpu, Monitor, HardDrive, MemoryStick, Fan, Wifi, Briefcase, Code2, Package, ChevronRight } from "lucide-react";
-import { motion } from "framer-motion";
+import { Cpu, Monitor, HardDrive, Fan, Wifi, Briefcase, Code2, Package, ChevronRight, Search, LayoutGrid } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 const ICON_MAP: Record<string, React.ElementType> = {
   "bilgisayar-parcalari": Cpu,
@@ -32,11 +33,17 @@ const COLOR_MAP: Record<number, { from: string; accent: string }> = {
 
 export function Categories() {
   const { data: categories, isLoading } = useListCategories();
+  const [search, setSearch] = useState("");
+
+  const filtered = categories?.filter(c =>
+    c.name.toLowerCase().includes(search.toLowerCase())
+  ) ?? [];
+  const totalProducts = categories?.reduce((sum, c) => sum + c.productCount, 0) ?? 0;
 
   return (
     <div className="container mx-auto px-4 py-10">
       {/* Header */}
-      <div className="mb-10">
+      <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
           <div className="h-[1px] flex-1 bg-white/5" />
           <span className="text-[9px] font-mono font-black text-white/20 uppercase tracking-[0.3em]">/// KATALOG</span>
@@ -49,6 +56,42 @@ export function Categories() {
         <p className="text-sm text-white/30 text-center mt-2 max-w-xl mx-auto">
           Türkiye'nin en geniş gaming donanım kataloğu. CPU'dan GPU'ya, RAM'den depolamaya.
         </p>
+
+        {/* Stats row */}
+        <div className="flex items-center justify-center gap-6 mt-5">
+          {[
+            { label: "Kategori", value: categories?.length ?? 0 },
+            { label: "Toplam Ürün", value: totalProducts },
+          ].map(({ label, value }) => (
+            <div key={label} className="text-center">
+              <div className="font-mono font-black text-2xl text-primary" style={{ textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+                {value}+
+              </div>
+              <div className="text-[9px] text-white/25 uppercase tracking-widest">{label}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Search bar */}
+        <div className="flex items-center gap-3 mt-6 max-w-sm mx-auto">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/25 pointer-events-none" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Kategori ara..."
+              className="w-full pl-9 pr-3 py-2.5 text-[11px] font-mono bg-[#0d0d0d] border border-white/10 text-white/60 placeholder:text-white/20 outline-none focus:border-primary/40 transition-colors"
+              style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}
+            />
+          </div>
+          {search && (
+            <button onClick={() => setSearch("")}
+              className="px-3 py-2.5 text-[9px] font-mono text-secondary/70 border border-secondary/20 hover:border-secondary/50 transition-colors"
+              style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }}>
+              Temizle
+            </button>
+          )}
+        </div>
       </div>
 
       {isLoading ? (
@@ -57,9 +100,16 @@ export function Categories() {
             <Skeleton key={i} className="h-48 w-full bg-white/4" />
           ))}
         </div>
+      ) : filtered.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 py-20 text-center border border-dashed border-white/8">
+          <LayoutGrid className="h-12 w-12 text-white/10" />
+          <p className="text-sm text-white/25 font-mono">"{search}" için kategori bulunamadı.</p>
+          <button onClick={() => setSearch("")} className="text-[10px] text-primary/60 hover:text-primary font-mono">Filtreyi kaldır</button>
+        </div>
       ) : (
+        <AnimatePresence mode="popLayout">
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          {categories?.map((cat, idx) => {
+          {filtered.map((cat, idx) => {
             const Icon = ICON_MAP[cat.slug] ?? Cpu;
             const colors = COLOR_MAP[idx % 10];
             return (
@@ -132,6 +182,7 @@ export function Categories() {
             );
           })}
         </div>
+        </AnimatePresence>
       )}
 
       {/* Bottom CTA */}

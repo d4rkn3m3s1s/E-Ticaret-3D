@@ -4,19 +4,20 @@ import { useGetProduct, useAddToCart, getGetCartQueryKey } from "@workspace/api-
 import { getSessionId } from "@/lib/cart-session";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { ShoppingCart, GitCompare, ArrowLeft, Check, X as XIcon } from "lucide-react";
+import { ShoppingCart, GitCompare, ArrowLeft, X as XIcon, Trophy, TrendingUp } from "lucide-react";
 import { Product } from "@workspace/api-client-react";
+import { motion } from "framer-motion";
 
 function useProductData(id: number | undefined) {
   return useGetProduct(id!, { query: { enabled: !!id } });
 }
 
 const COMPARE_SPECS = [
-  { key: "Fiyat", render: (p: Product) => `${p.price.toLocaleString("tr-TR")} ₺`, highlight: true },
-  { key: "Marka", render: (p: Product) => p.brand },
-  { key: "Stok", render: (p: Product) => p.stock > 0 ? `${p.stock} adet` : "Stok Yok" },
-  { key: "Puan", render: (p: Product) => `${p.rating.toFixed(1)} / 5 (${p.reviewCount})` },
-  { key: "Yeni", render: (p: Product) => p.newArrival ? "Evet" : "Hayır" },
+  { key: "Fiyat", render: (p: Product) => `${p.price.toLocaleString("tr-TR")} ₺`, highlight: true, winLow: true },
+  { key: "Marka", render: (p: Product) => p.brand, highlight: false, winLow: false },
+  { key: "Stok", render: (p: Product) => p.stock > 0 ? `${p.stock} adet` : "Stok Yok", highlight: false, winLow: false },
+  { key: "Puan", render: (p: Product) => `${p.rating.toFixed(1)} / 5 (${p.reviewCount})`, highlight: false, winLow: false, winHigh: "rating" },
+  { key: "Yeni Ürün", render: (p: Product) => p.newArrival ? "✓ Evet" : "—", highlight: false, winLow: false },
 ];
 
 export function Compare() {
@@ -61,6 +62,15 @@ export function Compare() {
 
   const colWidth = ids.length === 2 ? "w-1/2" : "w-1/3";
 
+  // Determine best-value product (lowest price) and best-rated
+  const minPrice = Math.min(...products.map(p => p.price));
+  const maxRating = Math.max(...products.map(p => p.rating));
+  const bestValueId = products.find(p => p.price === minPrice)?.id;
+  const bestRatedId = products.find(p => p.rating === maxRating)?.id;
+  const savings = products.length >= 2
+    ? Math.max(...products.map(p => p.price)) - Math.min(...products.map(p => p.price))
+    : 0;
+
   return (
     <div className="container mx-auto px-4 py-8">
       {/* Header */}
@@ -79,10 +89,41 @@ export function Compare() {
             <h1 className="font-mono font-black text-2xl tracking-wider text-primary">ÜRÜN KARŞILAŞTIRMA</h1>
           </div>
         </div>
-        <button onClick={clear} className="text-xs text-white/30 hover:text-secondary transition-colors font-mono">
-          Listeyi Temizle
-        </button>
+        <div className="flex items-center gap-4">
+          {savings > 0 && (
+            <div className="text-[10px] font-mono text-white/30">
+              Fiyat farkı: <span className="text-secondary font-black">{savings.toLocaleString("tr-TR")} ₺</span>
+            </div>
+          )}
+          <button onClick={clear} className="text-xs text-white/30 hover:text-secondary transition-colors font-mono">
+            Listeyi Temizle
+          </button>
+        </div>
       </div>
+
+      {/* Winner badges */}
+      {products.length >= 2 && (
+        <div className="flex gap-3 mb-6 flex-wrap">
+          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+            className="flex items-center gap-2 px-3 py-1.5 border border-primary/30 bg-primary/6"
+            style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
+            <Trophy className="h-3 w-3 text-primary" />
+            <span className="text-[9px] font-mono font-black text-primary/70 uppercase tracking-widest">En İyi Değer:</span>
+            <span className="text-[10px] font-bold text-white/70">
+              {products.find(p => p.id === bestValueId)?.name.split(" ").slice(0, 3).join(" ")}
+            </span>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+            className="flex items-center gap-2 px-3 py-1.5 border border-amber-500/30 bg-amber-500/6"
+            style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
+            <TrendingUp className="h-3 w-3 text-amber-400" />
+            <span className="text-[9px] font-mono font-black text-amber-400/70 uppercase tracking-widest">En Yüksek Puan:</span>
+            <span className="text-[10px] font-bold text-white/70">
+              {products.find(p => p.id === bestRatedId)?.name.split(" ").slice(0, 3).join(" ")}
+            </span>
+          </motion.div>
+        </div>
+      )}
 
       <div className="border border-white/8 bg-[#090909] overflow-hidden"
         style={{ clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}>
@@ -93,7 +134,23 @@ export function Compare() {
             <span className="text-[9px] font-mono text-white/25 uppercase tracking-widest">/// ÜRÜN</span>
           </div>
           {products.map((p) => (
-            <div key={p.id} className={`${colWidth} flex-1 border-r border-white/6 last:border-0 p-6 flex flex-col items-center gap-3`}>
+            <div key={p.id} className={`${colWidth} flex-1 border-r border-white/6 last:border-0 p-6 flex flex-col items-center gap-3 relative`}
+              style={{ background: p.id === bestValueId ? "rgba(0,255,65,0.03)" : "transparent" }}>
+              {/* Winner crown */}
+              {p.id === bestValueId && (
+                <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 bg-primary/15 border border-primary/30"
+                  style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}>
+                  <Trophy className="h-2.5 w-2.5 text-primary" />
+                  <span className="text-[8px] font-mono font-black text-primary uppercase">En İyi Değer</span>
+                </div>
+              )}
+              {p.id === bestRatedId && p.id !== bestValueId && (
+                <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 bg-amber-500/15 border border-amber-500/30"
+                  style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}>
+                  <TrendingUp className="h-2.5 w-2.5 text-amber-400" />
+                  <span className="text-[8px] font-mono font-black text-amber-400 uppercase">En İyi Puan</span>
+                </div>
+              )}
               <div className="relative w-full aspect-square max-w-[160px] bg-black/50 flex items-center justify-center">
                 <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent,transparent_3px,rgba(0,0,0,0.04)_3px,rgba(0,0,0,0.04)_4px)]" />
                 <img src={p.imageUrl} alt={p.name} className="max-h-full max-w-full object-contain p-3 relative z-10" />
@@ -113,14 +170,25 @@ export function Compare() {
             <div className="w-40 shrink-0 border-r border-white/6 px-4 py-3 flex items-center">
               <span className="text-[10px] font-bold text-white/35 uppercase tracking-wider">{spec.key}</span>
             </div>
-            {products.map((p) => (
-              <div key={p.id} className={`${colWidth} flex-1 border-r border-white/5 last:border-0 px-6 py-3 flex items-center`}>
-                <span className={`text-sm font-bold ${spec.highlight ? "font-mono" : ""}`}
-                  style={{ color: spec.highlight ? "#00ff41" : "rgba(255,255,255,0.7)", textShadow: spec.highlight ? "0 0 8px rgba(0,255,65,0.4)" : "none" }}>
-                  {spec.render(p)}
-                </span>
-              </div>
-            ))}
+            {products.map((p) => {
+              const isBestValue = spec.winLow && p.id === bestValueId;
+              const isBestRated = (spec as any).winHigh === "rating" && p.id === bestRatedId;
+              const isWinner = isBestValue || isBestRated;
+              return (
+                <div key={p.id} className={`${colWidth} flex-1 border-r border-white/5 last:border-0 px-6 py-3 flex items-center gap-2`}
+                  style={{ background: isWinner ? "rgba(0,255,65,0.04)" : "transparent" }}>
+                  <span className={`text-sm font-bold ${spec.highlight ? "font-mono" : ""}`}
+                    style={{
+                      color: spec.highlight ? (isBestValue ? "#00ff41" : "rgba(255,255,255,0.5)") : "rgba(255,255,255,0.7)",
+                      textShadow: isBestValue && spec.highlight ? "0 0 8px rgba(0,255,65,0.4)" : "none",
+                    }}>
+                    {spec.render(p)}
+                  </span>
+                  {isBestValue && <Trophy className="h-3 w-3 text-primary/60 shrink-0" />}
+                  {isBestRated && <TrendingUp className="h-3 w-3 text-amber-400/60 shrink-0" />}
+                </div>
+              );
+            })}
           </div>
         ))}
 
