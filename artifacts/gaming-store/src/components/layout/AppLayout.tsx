@@ -3,6 +3,7 @@ import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
 import { AIAssistant } from "@/components/AIAssistant";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
+import { CompareBar } from "@/components/CompareBar";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -17,6 +18,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         {children}
       </main>
       <Footer />
+      <CompareBar />
       <AIAssistant />
     </div>
   );

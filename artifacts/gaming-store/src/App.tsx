@@ -11,17 +11,14 @@ import { Cart } from "@/pages/Cart";
 import { Admin } from "@/pages/Admin";
 import { Wishlist } from "@/pages/Wishlist";
 import { Build } from "@/pages/Build";
+import { Compare } from "@/pages/Compare";
 import NotFound from "@/pages/not-found";
 
 import { AppLayout } from "@/components/layout/AppLayout";
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      staleTime: 5 * 60 * 1000,
-      retry: 1,
-    },
+    queries: { refetchOnWindowFocus: false, staleTime: 5 * 60 * 1000, retry: 1 },
   },
 });
 
@@ -36,6 +33,7 @@ function Router() {
         <Route path="/cart" component={Cart} />
         <Route path="/wishlist" component={Wishlist} />
         <Route path="/build" component={Build} />
+        <Route path="/compare" component={Compare} />
         <Route path="/admin" component={Admin} />
         <Route component={NotFound} />
       </Switch>

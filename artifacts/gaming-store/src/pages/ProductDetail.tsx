@@ -1,27 +1,26 @@
+import { useState } from "react";
 import { useParams, Link } from "wouter";
 import { useGetProduct, useListProducts, useAddToCart, getGetCartQueryKey } from "@workspace/api-client-react";
 import { getSessionId } from "@/lib/cart-session";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { ProductCard } from "@/components/ProductCard";
-import { ShoppingCart, Star, ShieldCheck, Truck, RotateCcw, Cpu } from "lucide-react";
-import { useState } from "react";
+import { ShoppingCart, Star, ShieldCheck, Truck, RotateCcw, ChevronRight, Heart, GitCompare, Zap, Cpu } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTrackProduct } from "@/hooks/useRecentlyViewed";
+import { useWishlist } from "@/hooks/useWishlist";
+import { useCompare } from "@/hooks/useCompare";
 
 export function ProductDetail() {
   const params = useParams();
   const productId = parseInt(params.id || "0", 10);
   useTrackProduct(productId || undefined);
-  
+
   const { data: product, isLoading, error } = useGetProduct(productId, {
     query: { enabled: !!productId }
   });
-  
+
   const { data: relatedProducts } = useListProducts({
     category: product?.categoryName ? product.categoryName.toLowerCase().replace(/ /g, '-') : undefined,
     limit: 4
@@ -33,46 +32,35 @@ export function ProductDetail() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const addToCartMutation = useAddToCart();
+  const { toggle: wishToggle, has: wishHas } = useWishlist();
+  const { toggle: compareToggle, has: compareHas } = useCompare();
 
   const handleAddToCart = () => {
     if (!product) return;
-    
     const sessionId = getSessionId();
-    
-    addToCartMutation.mutate({
-      data: {
-        sessionId,
-        productId: product.id,
-        quantity,
+    addToCartMutation.mutate(
+      { data: { sessionId, productId: product.id, quantity } },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
+          toast({ title: "Sepete Eklendi", description: `${quantity} adet ${product.name} eklendi.` });
+        },
+        onError: () => {
+          toast({ title: "Hata", description: "Tekrar dene.", variant: "destructive" });
+        }
       }
-    }, {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
-        toast({
-          title: "Sepete Eklendi",
-          description: `${quantity} adet ${product.name} sepetinize eklendi.`,
-        });
-      },
-      onError: () => {
-        toast({
-          title: "Hata",
-          description: "Ürün sepete eklenirken bir hata oluştu.",
-          variant: "destructive",
-        });
-      }
-    });
+    );
   };
 
   if (isLoading) {
     return (
       <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-          <Skeleton className="aspect-square w-full rounded-xl bg-card" />
-          <div className="space-y-6">
-            <Skeleton className="h-10 w-2/3 bg-card" />
-            <Skeleton className="h-6 w-1/3 bg-card" />
-            <Skeleton className="h-32 w-full bg-card" />
-            <Skeleton className="h-12 w-full bg-card" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+          <Skeleton className="aspect-square w-full bg-white/5" />
+          <div className="space-y-4">
+            <Skeleton className="h-8 w-2/3 bg-white/5" />
+            <Skeleton className="h-12 w-1/3 bg-white/5" />
+            <Skeleton className="h-32 w-full bg-white/5" />
           </div>
         </div>
       </div>
@@ -82,190 +70,249 @@ export function ProductDetail() {
   if (error || !product) {
     return (
       <div className="container mx-auto px-4 py-20 text-center">
-        <h2 className="text-2xl font-bold mb-4">Ürün bulunamadı</h2>
+        <h2 className="text-2xl font-mono font-bold mb-4 text-white/40">Ürün Bulunamadı</h2>
         <Link href="/products">
-          <Button>Tüm Ürünlere Dön</Button>
+          <button className="px-6 py-2.5 text-xs font-black uppercase tracking-widest text-black bg-primary"
+            style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}>
+            Ürünlere Dön
+          </button>
         </Link>
       </div>
     );
   }
 
-  const discountPercentage = product.originalPrice 
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
-    : 0;
+  const discount = product.originalPrice
+    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0;
+  const isLowStock = product.stock > 0 && product.stock <= 5;
+  const inWishlist = wishHas(product.id);
+  const inCompare = compareHas(product.id);
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-6 pb-20">
       {/* Breadcrumb */}
-      <div className="flex items-center text-sm text-muted-foreground mb-8 font-mono">
+      <div className="flex items-center gap-1.5 text-[10px] font-mono text-white/25 mb-6">
         <Link href="/" className="hover:text-primary transition-colors">Anasayfa</Link>
-        <span className="mx-2">/</span>
+        <ChevronRight className="h-2.5 w-2.5" />
         <Link href="/products" className="hover:text-primary transition-colors">Ürünler</Link>
-        <span className="mx-2">/</span>
+        <ChevronRight className="h-2.5 w-2.5" />
         <Link href={`/products?category=${product.categoryId}`} className="hover:text-primary transition-colors">
           {product.categoryName}
         </Link>
-        <span className="mx-2">/</span>
-        <span className="text-foreground truncate max-w-[200px] md:max-w-none">{product.name}</span>
+        <ChevronRight className="h-2.5 w-2.5" />
+        <span className="text-white/40 truncate max-w-[200px]">{product.name}</span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
-        {/* Product Image */}
-        <div className="relative bg-card/30 border border-border/50 rounded-2xl p-8 flex items-center justify-center overflow-hidden group">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent opacity-50" />
-          
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+        {/* ── Image Panel ── */}
+        <div className="relative overflow-hidden bg-[#0a0a0a] border border-white/8"
+          style={{ clipPath: "polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px))" }}>
+          {/* Corner accents */}
+          <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-primary/50 z-20 pointer-events-none" />
+          <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-primary/30 z-20 pointer-events-none" />
+
+          {/* Scan lines */}
+          <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent,transparent_3px,rgba(0,0,0,0.04)_3px,rgba(0,0,0,0.04)_4px)] z-10 pointer-events-none" />
+
+          {/* Badges */}
           {product.newArrival && (
-            <Badge className="absolute top-4 left-4 bg-secondary text-secondary-foreground text-sm py-1 px-3 z-10 border-none">
-              YENİ
-            </Badge>
+            <div className="absolute top-0 left-0 z-20">
+              <div className="bg-secondary text-white text-[10px] font-black tracking-widest px-3 py-1.5 uppercase"
+                style={{ clipPath: "polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%)" }}>YENİ</div>
+            </div>
           )}
-          {discountPercentage > 0 && (
-            <Badge className="absolute top-4 right-4 bg-destructive text-destructive-foreground text-sm py-1 px-3 z-10 border-none">
-              -{discountPercentage}%
-            </Badge>
+          {discount > 0 && (
+            <div className="absolute top-0 right-0 z-20">
+              <div className="bg-secondary text-white font-black px-3 py-1.5 text-sm"
+                style={{ clipPath: "polygon(8px 0, 100% 0, 100% 100%, 0 100%)" }}>%{discount} İNDİRİM</div>
+            </div>
           )}
-          
-          <motion.img 
+
+          {/* Glow */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,255,65,0.05),transparent_70%)] z-0" />
+
+          <motion.img
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5 }}
-            src={product.imageUrl} 
-            alt={product.name} 
-            className="relative z-10 w-full max-w-[500px] h-auto object-contain drop-shadow-[0_0_30px_rgba(0,255,65,0.2)]"
+            src={product.imageUrl}
+            alt={product.name}
+            className="relative z-10 w-full aspect-square object-contain p-12"
+            whileHover={{ scale: 1.04 }}
           />
         </div>
 
-        {/* Product Info */}
-        <div className="flex flex-col">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-primary font-mono tracking-widest uppercase text-sm font-bold">{product.brand}</span>
-            <div className="flex items-center space-x-1">
-              <Star className="w-4 h-4 fill-primary text-primary" />
-              <span className="font-medium">{product.rating.toFixed(1)}</span>
-              <span className="text-muted-foreground text-sm">({product.reviewCount} Değerlendirme)</span>
+        {/* ── Info Panel ── */}
+        <div className="flex flex-col gap-4">
+          {/* Brand + Rating */}
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-mono font-black text-primary/70 uppercase tracking-[0.2em]">{product.brand}</span>
+            <div className="flex items-center gap-1.5">
+              <div className="flex gap-0.5">
+                {Array(5).fill(0).map((_, i) => (
+                  <Star key={i} className={`w-3.5 h-3.5 ${i < Math.round(product.rating) ? "fill-primary text-primary" : "fill-white/10 text-white/10"}`} />
+                ))}
+              </div>
+              <span className="text-xs text-white/40">{product.rating.toFixed(1)} ({product.reviewCount})</span>
             </div>
           </div>
-          
-          <h1 className="text-3xl md:text-4xl font-bold leading-tight mb-4 text-foreground">
+
+          {/* Name */}
+          <h1 className="font-black text-3xl leading-tight text-white"
+            style={{ fontFamily: "'Barlow Condensed',sans-serif", letterSpacing: "0.02em" }}>
             {product.name}
           </h1>
-          
-          <div className="flex flex-col mb-6 bg-card/50 p-6 rounded-xl border border-border/50">
+
+          {/* Price block */}
+          <div className="p-4 border border-primary/20 bg-primary/4 relative"
+            style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))" }}>
+            <div className="absolute top-0 right-0 w-[10px] h-[10px] border-t-[2px] border-r-[2px] border-primary/50" />
             {product.originalPrice && product.originalPrice > product.price && (
-              <span className="text-lg text-muted-foreground line-through font-mono mb-1">
-                {product.originalPrice.toLocaleString('tr-TR')} ₺
-              </span>
-            )}
-            <span className="text-4xl font-bold text-primary font-mono drop-shadow-[0_0_8px_rgba(0,255,65,0.4)]">
-              {product.price.toLocaleString('tr-TR')} ₺
-            </span>
-          </div>
-          
-          <p className="text-muted-foreground text-base leading-relaxed mb-8">
-            {product.description || "Bu ürün için henüz bir açıklama girilmemiştir."}
-          </p>
-          
-          <div className="space-y-4 mb-8">
-            <div className="flex items-center gap-4">
-              <div className="w-32 text-sm text-muted-foreground">Stok Durumu:</div>
-              <div className="flex-1">
-                {product.stock > 10 ? (
-                  <Badge variant="outline" className="text-primary border-primary bg-primary/10">Stokta Var</Badge>
-                ) : product.stock > 0 ? (
-                  <Badge variant="outline" className="text-amber-500 border-amber-500 bg-amber-500/10">Son {product.stock} Ürün</Badge>
-                ) : (
-                  <Badge variant="outline" className="text-destructive border-destructive bg-destructive/10">Stokta Yok</Badge>
-                )}
+              <div className="flex items-center gap-3 mb-1">
+                <span className="text-sm text-white/30 line-through font-mono">{product.originalPrice.toLocaleString("tr-TR")} ₺</span>
+                <span className="text-[10px] font-black text-white px-2 py-0.5 bg-secondary">%{discount} TASARRUF</span>
               </div>
+            )}
+            <div className="font-black font-mono" style={{ fontSize: "2.5rem", color: "#00ff41", textShadow: "0 0 20px rgba(0,255,65,0.5), 0 0 40px rgba(0,255,65,0.2)" }}>
+              {product.price.toLocaleString("tr-TR")} ₺
+            </div>
+
+            {/* Stock status */}
+            <div className="flex items-center gap-2 mt-2">
+              {product.stock === 0 ? (
+                <span className="text-[10px] font-bold text-secondary">⚠ STOK YOK</span>
+              ) : isLowStock ? (
+                <span className="text-[10px] font-bold text-orange-400 flex items-center gap-1">
+                  <Zap className="h-2.5 w-2.5" /> Son {product.stock} adet — hızlı ol!
+                </span>
+              ) : (
+                <span className="text-[10px] font-bold text-primary/70 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> Stokta Var
+                </span>
+              )}
             </div>
           </div>
 
-          <Separator className="my-6" />
+          {/* Description */}
+          {product.description && (
+            <p className="text-sm text-white/45 leading-relaxed">
+              {product.description}
+            </p>
+          )}
 
-          <div className="flex items-center gap-4 mt-auto">
-            <div className="flex items-center border border-border rounded-lg bg-card overflow-hidden h-12">
-              <button 
-                className="px-4 py-2 text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+          {/* Quantity + Add to cart */}
+          <div className="flex items-center gap-3">
+            {/* Qty selector */}
+            <div className="flex items-center border border-white/15 bg-black/30"
+              style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }}>
+              <button
+                className="px-3 py-2.5 text-white/50 hover:text-white hover:bg-white/5 transition-colors disabled:opacity-30 font-mono font-bold"
                 onClick={() => setQuantity(Math.max(1, quantity - 1))}
                 disabled={quantity <= 1}
-              >
-                -
-              </button>
-              <div className="w-12 text-center font-mono font-bold">{quantity}</div>
-              <button 
-                className="px-4 py-2 text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+              >−</button>
+              <div className="w-10 text-center font-mono font-black text-sm text-white">{quantity}</div>
+              <button
+                className="px-3 py-2.5 text-white/50 hover:text-white hover:bg-white/5 transition-colors disabled:opacity-30 font-mono font-bold"
                 onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
                 disabled={quantity >= product.stock}
-              >
-                +
-              </button>
+              >+</button>
             </div>
-            
-            <Button 
-              className="flex-1 h-12 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_15px_rgba(0,255,65,0.3)] transition-all"
+
+            {/* Add to cart */}
+            <button
               onClick={handleAddToCart}
               disabled={addToCartMutation.isPending || product.stock === 0}
+              className="flex-1 flex items-center justify-center gap-2 py-3 font-black text-sm uppercase tracking-widest text-black bg-primary hover:bg-primary/90 disabled:opacity-40 transition-all"
+              style={{
+                clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))",
+                boxShadow: "0 0 20px rgba(0,255,65,0.2)",
+              }}
             >
-              {addToCartMutation.isPending ? (
-                "Ekleniyor..."
-              ) : (
-                <>
-                  <ShoppingCart className="w-5 h-5 mr-2" />
-                  Sepete Ekle
-                </>
-              )}
-            </Button>
+              <ShoppingCart className="h-4 w-4" />
+              {addToCartMutation.isPending ? "Ekleniyor..." : "Sepete Ekle"}
+            </button>
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8 pt-8 border-t border-border">
-            <div className="flex flex-col items-center text-center p-4 rounded-lg bg-card/30 border border-border/30">
-              <ShieldCheck className="w-6 h-6 text-primary mb-2" />
-              <span className="text-sm font-medium">2 Yıl Garanti</span>
-            </div>
-            <div className="flex flex-col items-center text-center p-4 rounded-lg bg-card/30 border border-border/30">
-              <Truck className="w-6 h-6 text-primary mb-2" />
-              <span className="text-sm font-medium">Ücretsiz Kargo</span>
-            </div>
-            <div className="flex flex-col items-center text-center p-4 rounded-lg bg-card/30 border border-border/30">
-              <RotateCcw className="w-6 h-6 text-primary mb-2" />
-              <span className="text-sm font-medium">14 Gün İade</span>
-            </div>
+
+          {/* Wishlist + Compare */}
+          <div className="flex gap-2">
+            <button
+              onClick={() => wishToggle(product.id)}
+              className="flex-1 flex items-center justify-center gap-2 py-2 text-xs font-black uppercase tracking-wider border transition-all"
+              style={{
+                clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))",
+                background: inWishlist ? "rgba(255,34,0,0.08)" : "transparent",
+                borderColor: inWishlist ? "rgba(255,34,0,0.5)" : "rgba(255,255,255,0.12)",
+                color: inWishlist ? "rgb(255,80,60)" : "rgba(255,255,255,0.4)",
+              }}
+            >
+              <Heart className={`h-3.5 w-3.5 ${inWishlist ? "fill-current" : ""}`} />
+              {inWishlist ? "Favorilerde" : "Favorilere Ekle"}
+            </button>
+            <button
+              onClick={() => compareToggle(product.id)}
+              className="flex-1 flex items-center justify-center gap-2 py-2 text-xs font-black uppercase tracking-wider border transition-all"
+              style={{
+                clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))",
+                background: inCompare ? "rgba(0,170,255,0.08)" : "transparent",
+                borderColor: inCompare ? "rgba(0,170,255,0.5)" : "rgba(255,255,255,0.12)",
+                color: inCompare ? "rgb(0,170,255)" : "rgba(255,255,255,0.4)",
+              }}
+            >
+              <GitCompare className="h-3.5 w-3.5" />
+              {inCompare ? "Karşılaştırmada" : "Karşılaştır"}
+            </button>
+          </div>
+
+          {/* Trust badges */}
+          <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/5">
+            {[
+              { icon: ShieldCheck, label: "2 Yıl Garanti" },
+              { icon: Truck, label: "Ücretsiz Kargo" },
+              { icon: RotateCcw, label: "14 Gün İade" },
+            ].map(({ icon: Icon, label }) => (
+              <div key={label} className="flex flex-col items-center gap-1.5 p-3 border border-white/5 bg-white/2"
+                style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }}>
+                <Icon className="h-4 w-4 text-primary/70" />
+                <span className="text-[9px] font-bold text-white/35 text-center">{label}</span>
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* Specifications */}
+      {/* ── Specs ── */}
       {product.specs && Object.keys(product.specs).length > 0 && (
-        <div className="mb-16">
-          <h2 className="text-2xl font-mono font-bold mb-6 flex items-center">
-            <Cpu className="mr-2 text-primary w-6 h-6" /> TEKNİK ÖZELLİKLER
-          </h2>
-          <div className="bg-card/50 rounded-xl border border-border/50 overflow-hidden">
-            <table className="w-full text-sm text-left">
-              <tbody>
-                {Object.entries(product.specs).map(([key, value], index) => (
-                  <tr key={key} className={index % 2 === 0 ? "bg-muted/20" : "bg-transparent"}>
-                    <th className="px-6 py-4 font-medium text-foreground w-1/3 border-r border-border/30">{key}</th>
-                    <td className="px-6 py-4 text-muted-foreground">{value}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="mb-12">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="p-1.5 border border-primary/30 bg-primary/8">
+              <Cpu className="h-4 w-4 text-primary" />
+            </div>
+            <h2 className="font-mono font-black text-lg tracking-wider text-white">TEKNİK ÖZELLİKLER</h2>
+            <div className="flex-1 h-px bg-white/5" />
+          </div>
+          <div className="border border-white/8 overflow-hidden"
+            style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))" }}>
+            {Object.entries(product.specs as Record<string, string>).map(([k, v], i) => (
+              <div key={k} className={`flex text-sm border-b border-white/4 last:border-0 ${i % 2 === 0 ? "bg-white/2" : ""}`}>
+                <div className="w-48 px-5 py-3 font-bold text-white/35 border-r border-white/5 shrink-0">{k}</div>
+                <div className="px-5 py-3 text-white/65">{v}</div>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
-      {/* Related Products */}
-      {relatedProducts && relatedProducts.products.length > 0 && (
+      {/* ── Related products ── */}
+      {relatedProducts && relatedProducts.products.filter(p => p.id !== product.id).length > 0 && (
         <div>
-          <h2 className="text-2xl font-mono font-bold mb-6">BENZER ÜRÜNLER</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {relatedProducts.products
-              .filter(p => p.id !== product.id)
-              .slice(0, 4)
-              .map((relatedProduct) => (
-                <ProductCard key={relatedProduct.id} product={relatedProduct} />
-              ))}
+          <div className="flex items-center gap-3 mb-5">
+            <div className="flex-1 h-px bg-white/5" />
+            <span className="text-[9px] font-mono font-black text-white/25 uppercase tracking-widest">/// BENZER ÜRÜNLER</span>
+            <div className="flex-1 h-px bg-white/5" />
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            {relatedProducts.products.filter(p => p.id !== product.id).slice(0, 4).map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
           </div>
         </div>
       )}
