@@ -68,6 +68,26 @@ router.post("/cart", async (req, res): Promise<void> => {
   res.json(cart);
 });
 
+router.put("/cart/:productId/quantity", async (req, res): Promise<void> => {
+  const productId = parseInt(req.params.productId, 10);
+  const { sessionId, quantity } = req.body;
+  if (isNaN(productId) || !sessionId || typeof quantity !== "number") {
+    res.status(400).json({ error: "Invalid params" }); return;
+  }
+  if (quantity <= 0) {
+    await db.delete(cartItemsTable).where(and(eq(cartItemsTable.sessionId, sessionId), eq(cartItemsTable.productId, productId)));
+  } else {
+    const [existing] = await db.select().from(cartItemsTable).where(and(eq(cartItemsTable.sessionId, sessionId), eq(cartItemsTable.productId, productId)));
+    if (existing) {
+      await db.update(cartItemsTable).set({ quantity }).where(eq(cartItemsTable.id, existing.id));
+    } else {
+      await db.insert(cartItemsTable).values({ sessionId, productId, quantity });
+    }
+  }
+  const cart = await buildCart(sessionId);
+  res.json(cart);
+});
+
 router.delete("/cart/:itemId", async (req, res): Promise<void> => {
   const raw = Array.isArray(req.params.itemId) ? req.params.itemId[0] : req.params.itemId;
   const itemId = parseInt(raw, 10);

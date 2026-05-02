@@ -3,10 +3,31 @@ import { Link } from "wouter";
 import { motion } from "framer-motion";
 import {
   CheckCircle2, ShoppingBag, Home, Package, ArrowRight,
-  Truck, ShieldCheck, RotateCcw, Star, Copy, Check
+  Truck, ShieldCheck, RotateCcw, Star, Copy, Check, Share2
 } from "lucide-react";
+
 import { useGetPopularProducts } from "@workspace/api-client-react";
 import { ProductCard } from "@/components/ProductCard";
+
+function ShareButton() {
+  const [copied, setCopied] = useState(false);
+  const share = () => {
+    const url = "https://tekdengaming.com/deals";
+    if (navigator.share) {
+      navigator.share({ title: "Tekden Gaming", text: "En iyi gaming donanımları burada!", url }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+    }
+  };
+  return (
+    <button onClick={share}
+      className="flex items-center gap-2 px-4 py-2 border border-primary/30 hover:border-primary/60 hover:bg-primary/8 text-primary transition-all shrink-0"
+      style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+      {copied ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
+      <span className="text-[9px] font-mono font-black uppercase tracking-widest">{copied ? "Kopyalandı!" : "Paylaş"}</span>
+    </button>
+  );
+}
 
 function generateOrderId() {
   return "TG" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
@@ -218,6 +239,27 @@ export function OrderSuccess() {
           </div>
         </div>
       </div>
+
+      {/* Social share section */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.7 }}
+        className="mb-6 border border-primary/15 bg-[#0a0a0a] overflow-hidden"
+        style={{ clipPath: "polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))" }}
+      >
+        <div className="px-5 py-3 border-b border-white/6 bg-primary/3 flex items-center gap-2">
+          <ShoppingBag className="h-3.5 w-3.5 text-primary/60" />
+          <span className="text-[9px] font-mono font-black text-white/30 uppercase tracking-widest">Tekden Gaming'i Arkadaşlarınla Paylaş</span>
+        </div>
+        <div className="p-4 flex items-center gap-3">
+          <div className="flex-1 px-3 py-2 bg-black/40 border border-white/8 text-[10px] font-mono text-white/30 truncate"
+            style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
+            tekdengaming.com/deals
+          </div>
+          <ShareButton />
+        </div>
+      </motion.div>
 
       {/* Satisfaction gauge */}
       <motion.div

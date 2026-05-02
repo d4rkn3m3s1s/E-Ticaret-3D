@@ -285,6 +285,26 @@ export function ProductDetail() {
             </button>
           </div>
 
+          {/* Buy Now */}
+          <Link href="/checkout">
+            <button
+              onClick={() => {
+                if (!product) return;
+                const sessionId = getSessionId();
+                addToCartMutation.mutate({ data: { sessionId, productId: product.id, quantity } });
+              }}
+              disabled={product.stock === 0}
+              className="w-full flex items-center justify-center gap-2 py-2.5 font-black text-sm uppercase tracking-widest text-white disabled:opacity-40 transition-all"
+              style={{
+                clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))",
+                background: "linear-gradient(90deg, hsl(5 100% 40%), hsl(5 100% 55%))",
+                boxShadow: "0 0 16px rgba(255,34,0,0.2)",
+              }}
+            >
+              ⚡ Hızlı Satın Al — Direkt Ödemeye Git
+            </button>
+          </Link>
+
           {/* Wishlist + Compare */}
           <div className="flex gap-2">
             <button

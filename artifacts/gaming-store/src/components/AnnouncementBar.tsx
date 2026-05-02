@@ -1,32 +1,40 @@
 import { useState, useEffect, useRef } from "react";
 import { X, Zap } from "lucide-react";
 
-const announcements = [
+const FALLBACK = [
   "⚡ RTX 4090'da %10 indirim — bugün sona eriyor!",
   "🚀 500₺ üzeri alışverişlerde ÜCRETSİZ KARGO",
   "🔥 Ryzen 7 7800X3D STOKTA — Türkiye'nin en hızlı oyuncu işlemcisi",
   "🎮 Hazır Gaming Sistemlerde 12 aya kadar 0 faiz taksit",
   "⭐ 10.000+ mutlu müşteri — Türkiye'nin #1 gaming mağazası",
-  "🆕 Intel Core i9-14900K yeni fiyatıyla geldi — hemen incele!",
-  "🛡️ Tüm ürünlerde 2 yıl distribütör garantisi",
 ];
 
 export function AnnouncementBar() {
   const [dismissed, setDismissed] = useState(false);
   const [current, setCurrent] = useState(0);
   const [visible, setVisible] = useState(true);
-  const intervalRef = useRef<ReturnType<typeof setInterval>>();
+  const [items, setItems] = useState<string[]>(FALLBACK);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
+    const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+    fetch(`${BASE}/api/settings`)
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d?.announcements?.length) setItems(d.announcements); })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (items.length <= 1) return;
     intervalRef.current = setInterval(() => {
       setVisible(false);
       setTimeout(() => {
-        setCurrent((c) => (c + 1) % announcements.length);
+        setCurrent((c) => (c + 1) % items.length);
         setVisible(true);
       }, 300);
     }, 4000);
-    return () => clearInterval(intervalRef.current);
-  }, []);
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+  }, [items]);
 
   if (dismissed) return null;
 
@@ -38,7 +46,6 @@ export function AnnouncementBar() {
         borderBottom: "1px solid rgba(0,255,65,0.2)",
       }}
     >
-      {/* Animated background sweep */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -60,7 +67,7 @@ export function AnnouncementBar() {
         className="transition-all duration-300 text-center text-white/80 tracking-wide"
         style={{ opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(-4px)" }}
       >
-        {announcements[current]}
+        {items[current]}
       </div>
 
       <button

@@ -17,13 +17,14 @@ import { CampaignBanners } from "@/components/CampaignBanners";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, Zap, ShieldCheck, Truck, Cpu, Star, Layers, Heart } from "lucide-react";
+import { ArrowRight, Zap, ShieldCheck, Truck, Cpu, Star, Layers, Heart, Mail, Bell, Clock, Flame } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
 import { getRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import { BrandShowcase } from "@/components/BrandShowcase";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { ScrollTicker } from "@/components/ScrollTicker";
+import { CampaignCountdown } from "@/components/CampaignCountdown";
 
 function RecentlyViewedCard({ id }: { id: number }) {
   const { data: product } = useGetProduct(id, { query: { enabled: !!id } });
@@ -48,6 +49,157 @@ function RecentlyViewedCard({ id }: { id: number }) {
         </div>
       </div>
     </Link>
+  );
+}
+
+function NewsletterForm() {
+  const [email, setEmail] = useState("");
+  const [done, setDone] = useState(false);
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setDone(true);
+    setEmail("");
+  };
+  if (done) return (
+    <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+      className="flex items-center justify-center gap-2 px-6 py-3 bg-primary/15 border border-primary/30 text-primary font-mono font-black text-sm mx-auto max-w-sm"
+      style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+      ✓ Abone oldunuz — hoş geldiniz!
+    </motion.div>
+  );
+  return (
+    <form onSubmit={handleSubmit} className="flex gap-2 max-w-md mx-auto">
+      <input
+        type="email" value={email} onChange={e => setEmail(e.target.value)} required
+        placeholder="e-posta@adresiniz.com"
+        className="flex-1 px-4 py-3 text-xs font-mono bg-white/4 border border-white/10 text-white/70 placeholder:text-white/25 outline-none focus:border-primary/40 transition-colors"
+        style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}
+      />
+      <button type="submit"
+        className="px-6 py-3 text-[10px] font-black uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-colors shrink-0 flex items-center gap-1.5"
+        style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+        <Mail className="h-3 w-3" /> Abone Ol
+      </button>
+    </form>
+  );
+}
+
+function FlashCountdown() {
+  const [secs, setSecs] = useState(() => {
+    const now = new Date();
+    const end = new Date(now);
+    end.setHours(23, 59, 59, 0);
+    return Math.max(0, Math.floor((end.getTime() - now.getTime()) / 1000));
+  });
+  useEffect(() => {
+    const id = setInterval(() => setSecs(s => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const h = Math.floor(secs / 3600).toString().padStart(2, "0");
+  const m = Math.floor((secs % 3600) / 60).toString().padStart(2, "0");
+  const s = (secs % 60).toString().padStart(2, "0");
+  return (
+    <div className="flex items-center gap-1.5">
+      <Clock className="h-3 w-3 text-secondary/60 shrink-0" />
+      {[{ v: h, l: "SA" }, { v: m, l: "DK" }, { v: s, l: "SN" }].map((u, i) => (
+        <span key={i} className="flex items-end gap-0.5">
+          <span className="flex flex-col items-center">
+            <span className="font-mono font-black text-base leading-none px-2 py-1 bg-black/60 border border-secondary/20 text-secondary"
+              style={{ clipPath: "polygon(0 0,calc(100% - 3px) 0,100% 3px,100% 100%,3px 100%,0 calc(100% - 3px))", minWidth: "2rem", textAlign: "center" }}>{u.v}</span>
+            <span className="text-[7px] font-mono text-white/25 mt-0.5">{u.l}</span>
+          </span>
+          {i < 2 && <span className="text-secondary/40 font-black text-sm mb-3">:</span>}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function NewsletterSection() {
+  const [email, setEmail] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+    setLoading(true);
+    await new Promise(r => setTimeout(r, 800));
+    setLoading(false);
+    setSubmitted(true);
+  };
+
+  return (
+    <div className="relative overflow-hidden border border-primary/20 p-6 md:p-8"
+      style={{ clipPath: "polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px))", background: "linear-gradient(135deg, rgba(0,255,65,0.04) 0%, #080808 60%, rgba(0,255,65,0.02) 100%)" }}>
+      {/* Grid bg */}
+      <div className="absolute inset-0 pointer-events-none"
+        style={{ backgroundImage: "linear-gradient(rgba(0,255,65,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,65,0.025) 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
+      {/* Glows */}
+      <div className="absolute -left-12 top-1/2 -translate-y-1/2 w-32 h-32 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
+      <div className="absolute -right-12 top-1/2 -translate-y-1/2 w-32 h-32 rounded-full bg-primary/6 blur-3xl pointer-events-none" />
+      {/* Corner accents */}
+      <div className="absolute top-0 right-[16px] w-4 h-4 border-t-2 border-r-2 border-primary/40 pointer-events-none" />
+      <div className="absolute bottom-0 left-[16px] w-4 h-4 border-b-2 border-l-2 border-primary/20 pointer-events-none" />
+
+      <div className="relative flex flex-col md:flex-row items-center gap-6 md:gap-10">
+        {/* Left */}
+        <div className="flex items-center gap-4 shrink-0">
+          <div className="p-3 border border-primary/30 bg-primary/8"
+            style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
+            <Bell className="h-7 w-7 text-primary" />
+          </div>
+          <div>
+            <div className="text-[8px] font-mono text-primary/50 uppercase tracking-[0.3em] mb-0.5">/// BÜLTEN</div>
+            <h3 className="font-mono font-black text-lg tracking-wider text-white">İNDİRİM ALARMINI AKTIFLEŞTIR</h3>
+            <p className="text-[10px] text-white/35 mt-0.5 max-w-xs">Özel fırsatlar, stok uyarıları ve flash indirimler — direkt e-postana gelsin.</p>
+          </div>
+        </div>
+
+        {/* Form */}
+        <div className="flex-1 w-full md:max-w-md">
+          {submitted ? (
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+              className="flex items-center gap-3 px-5 py-3 border border-primary/40 bg-primary/8"
+              style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}>
+              <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 12 12" className="w-3 h-3"><polyline points="2,6 5,9 10,3" stroke="black" strokeWidth="2" fill="none"/></svg>
+              </div>
+              <div>
+                <div className="text-[11px] font-black text-primary">Kaydınız alındı!</div>
+                <div className="text-[9px] text-white/40 font-mono">{email} — En kısa sürede bildirim alacaksınız</div>
+              </div>
+            </motion.div>
+          ) : (
+            <form onSubmit={handleSubmit} className="flex gap-2">
+              <div className="flex-1 flex items-center gap-2 bg-[#0a0a0a] border border-white/10 focus-within:border-primary/40 transition-colors px-3 py-2.5"
+                style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
+                <Mail className="h-3.5 w-3.5 text-white/25 shrink-0" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="e-posta@adresin.com"
+                  required
+                  className="flex-1 bg-transparent text-xs font-mono text-white/70 placeholder:text-white/20 outline-none"
+                />
+              </div>
+              <button type="submit" disabled={loading}
+                className="px-5 py-2.5 font-black text-[10px] uppercase tracking-widest text-black bg-primary hover:bg-primary/90 disabled:opacity-60 transition-all flex items-center gap-2"
+                style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))", boxShadow: "0 0 16px rgba(0,255,65,0.2)" }}>
+                {loading ? <span className="w-3.5 h-3.5 border-2 border-black/40 border-t-black rounded-full animate-spin" /> : <><Bell className="h-3.5 w-3.5" />Abone Ol</>}
+              </button>
+            </form>
+          )}
+          <div className="flex items-center gap-4 mt-2.5">
+            {["🔒 Spam yok", "📦 Stok uyarısı", "⚡ Flash fırsat bildirimi"].map(t => (
+              <span key={t} className="text-[8px] font-mono text-white/20">{t}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -100,6 +252,7 @@ export function Home() {
               { icon: ShieldCheck, label: "Güvenli Ödeme", sub: "256-bit SSL" },
               { icon: Star, label: "Garantili Ürün", sub: "Resmi distribütör" },
               { icon: Zap, label: "Hızlı Teslimat", sub: "Aynı gün kargo" },
+              { icon: Clock, label: "7/24 Destek", sub: "Teknik destek hattı" },
             ].map(({ icon: Icon, label, sub }) => (
               <div key={label} className="flex items-center gap-2 shrink-0">
                 <Icon className="h-4 w-4 text-primary shrink-0" />
@@ -202,6 +355,9 @@ export function Home() {
         </Link>
       </section>
 
+      {/* ── Campaign Countdown Banner ── */}
+      <CampaignCountdown />
+
       {/* ── Scrolling ticker ── */}
       <ScrollTicker
         prefix="⚡"
@@ -237,34 +393,37 @@ export function Home() {
           </div>
         ) : (
           <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
-            {categories?.map((category) => (
-              <Link key={category.id} href={`/products?category=${category.slug}`}>
-                <Card className="overflow-hidden bg-card/50 hover:bg-card border-border/40 hover:border-primary/40 transition-all group cursor-pointer h-full">
-                  <CardContent className="p-4 flex flex-col items-center justify-center text-center gap-2 h-full relative">
-                    <div className="absolute inset-0 bg-gradient-to-t from-primary/8 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                    <div className="w-12 h-12 rounded-xl bg-background flex items-center justify-center border border-primary/20 group-hover:border-primary group-hover:shadow-[0_0_12px_rgba(0,255,65,0.25)] transition-all z-10">
-                      {category.imageUrl ? (
-                        <img
-                          src={category.imageUrl}
-                          alt={category.name}
-                          className="w-7 h-7 object-contain"
-                        />
-                      ) : (
-                        <Cpu className="w-6 h-6 text-primary" />
-                      )}
+            {categories?.map((category, i) => {
+              const catColors = ["#00ff41","hsl(5,100%,55%)","#f59e0b","#3b82f6","#a78bfa","#06b6d4","#ec4899","#00ff41"];
+              const c = catColors[i % catColors.length];
+              return (
+                <Link key={category.id} href={`/products?category=${category.slug}`}>
+                  <div className="overflow-hidden border border-white/8 hover:border-white/20 transition-all group cursor-pointer relative"
+                    style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+                    <div className="absolute inset-0 bg-gradient-to-br opacity-0 group-hover:opacity-100 transition-opacity duration-300" style={{ background: `linear-gradient(135deg, ${c}08 0%, transparent 100%)` }} />
+                    <div className="absolute bottom-0 left-0 right-0 h-0.5 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" style={{ background: c }} />
+                    <div className="p-4 flex flex-col items-center justify-center text-center gap-2 relative">
+                      <div className="w-12 h-12 flex items-center justify-center border border-white/8 group-hover:border-white/20 transition-all"
+                        style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
+                        {category.imageUrl ? (
+                          <img src={category.imageUrl} alt={category.name} className="w-7 h-7 object-contain" />
+                        ) : (
+                          <Cpu className="w-6 h-6" style={{ color: c }} />
+                        )}
+                      </div>
+                      <div>
+                        <h3 className="font-black text-xs group-hover:text-white transition-colors leading-tight" style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>
+                          {category.name}
+                        </h3>
+                        <p className="text-[9px] font-mono mt-0.5" style={{ color: `${c}80` }}>
+                          {category.productCount} ürün
+                        </p>
+                      </div>
                     </div>
-                    <div className="z-10">
-                      <h3 className="font-bold text-xs group-hover:text-primary transition-colors leading-tight">
-                        {category.name}
-                      </h3>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">
-                        {category.productCount} ürün
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         )}
       </section>
@@ -273,10 +432,14 @@ export function Home() {
       <section className="py-10 bg-card/20 border-y border-border">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-2xl font-mono font-black tracking-tight flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <span className="w-1 h-6 bg-primary rounded-full" />
-              ÖNE ÇIKANLAR
-            </h2>
+              <h2 className="text-2xl font-mono font-black tracking-tight">ÖNE ÇIKANLAR</h2>
+              <span className="text-[8px] font-mono text-primary/40 border border-primary/20 px-1.5 py-0.5"
+                style={{ clipPath: "polygon(0 0,calc(100% - 3px) 0,100% 3px,100% 100%,3px 100%,0 calc(100% - 3px))" }}>
+                EDİTÖR SEÇİMİ
+              </span>
+            </div>
             <Link href="/products?featured=true">
               <Button variant="ghost" className="text-primary hover:text-primary hover:bg-primary/10 text-xs">
                 Tümünü Gör <ArrowRight className="ml-1 h-3.5 w-3.5" />
@@ -295,13 +458,64 @@ export function Home() {
         </div>
       </section>
 
+      {/* ── Flash Deal Strip ── */}
+      <section className="border-y border-secondary/20 bg-[#0a0606] overflow-hidden relative">
+        <div className="absolute inset-0 pointer-events-none"
+          style={{ background: "linear-gradient(90deg,rgba(255,34,0,0.06) 0%,transparent 40%,transparent 60%,rgba(255,34,0,0.04) 100%)" }} />
+        <div className="absolute top-0 inset-x-0 h-px" style={{ background: "linear-gradient(90deg,transparent,rgba(255,34,0,0.5),transparent)" }} />
+        <div className="container mx-auto px-4">
+          <div className="flex flex-col md:flex-row items-center gap-4 py-5">
+            {/* Left: timer */}
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="p-2 bg-secondary/15 border border-secondary/30 relative"
+                style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
+                <Flame className="h-4 w-4 text-secondary" />
+                <div className="absolute inset-0 animate-ping rounded-sm opacity-20 bg-secondary" />
+              </div>
+              <div>
+                <div className="text-[8px] font-mono text-secondary/60 uppercase tracking-widest">/// FLAŞ FIRSAT</div>
+                <div className="font-mono font-black text-sm text-white">Günün Fırsatları</div>
+              </div>
+            </div>
+            <div className="hidden md:block w-px h-8 bg-white/8" />
+            {/* Countdown */}
+            <FlashCountdown />
+            <div className="hidden md:block flex-1" />
+            {/* Promo items */}
+            <div className="flex items-center gap-4 overflow-x-auto pb-1 md:pb-0">
+              {[
+                { label: "GPU'da", val: "%25'e varan", color: "#ff2200" },
+                { label: "RAM'de",  val: "%20'ye varan", color: "#f59e0b" },
+                { label: "SSD'de",  val: "%15'e varan", color: "#00ff41" },
+              ].map(({ label, val, color }) => (
+                <div key={label} className="flex items-center gap-1.5 shrink-0 px-3 py-1.5 border"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))", borderColor: `${color}25`, background: `${color}08` }}>
+                  <span className="font-mono font-black text-sm" style={{ color }}>{val}</span>
+                  <span className="text-[10px] text-white/40 font-mono">{label}</span>
+                </div>
+              ))}
+            </div>
+            <Link href="/deals">
+              <button className="shrink-0 flex items-center gap-1.5 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white bg-secondary/80 hover:bg-secondary transition-colors"
+                style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+                Tümünü Gör <ArrowRight className="h-3 w-3" />
+              </button>
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* ── New Arrivals ── */}
       <section className="py-10 container mx-auto px-4">
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-2xl font-mono font-black tracking-tight flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <span className="w-1 h-6 bg-secondary rounded-full" />
-            YENİ GELENLER
-          </h2>
+            <h2 className="text-2xl font-mono font-black tracking-tight">YENİ GELENLER</h2>
+            <span className="text-[9px] font-mono font-black px-2 py-0.5 text-black bg-secondary animate-pulse"
+              style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+              YENİ
+            </span>
+          </div>
           <Link href="/products?newArrival=true">
             <Button variant="ghost" className="text-primary hover:text-primary hover:bg-primary/10 text-xs">
               Tümünü Gör <ArrowRight className="ml-1 h-3.5 w-3.5" />
@@ -323,10 +537,19 @@ export function Home() {
       <section className="py-10 bg-card/10 border-y border-border">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-2xl font-mono font-black tracking-tight flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <span className="w-1 h-6 bg-orange-500 rounded-full" />
-              POPÜLER ÜRÜNLER
-            </h2>
+              <h2 className="text-2xl font-mono font-black tracking-tight">POPÜLER ÜRÜNLER</h2>
+              <span className="text-[8px] font-mono text-orange-400/60 border border-orange-500/20 px-1.5 py-0.5 hidden md:inline"
+                style={{ clipPath: "polygon(0 0,calc(100% - 3px) 0,100% 3px,100% 100%,3px 100%,0 calc(100% - 3px))" }}>
+                EN ÇOK SATAN
+              </span>
+            </div>
+            <Link href="/products?sort=popular">
+              <Button variant="ghost" className="text-primary hover:text-primary hover:bg-primary/10 text-xs">
+                Tümünü Gör <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </Button>
+            </Link>
           </div>
           {popularLoading ? (
             <SectionSkeleton />
@@ -341,18 +564,20 @@ export function Home() {
       </section>
 
       {/* ── Live Stats Banner ── */}
-      <section className="py-6 border-y border-white/6 bg-[#080808]">
-        <div className="container mx-auto px-4">
+      <section className="py-6 border-y border-white/6 bg-[#080808] relative overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: "linear-gradient(rgba(0,255,65,0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,65,0.015) 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
+        <div className="container mx-auto px-4 relative">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-0 divide-x divide-white/6">
             {[
-              { label: "Mutlu Müşteri", value: summary?.totalProducts ? 12847 + summary.totalProducts * 100 : 12847, suffix: "+", color: "#00ff41" },
-              { label: "Ürün Çeşidi", value: summary?.totalProducts ?? 0, suffix: " SKU", color: "#00d4ff" },
-              { label: "Toplam Stok", value: summary?.totalStock ?? 0, suffix: " adet", color: "#f59e0b" },
-              { label: "Yıldızlı Yorum", value: 4820, suffix: "+", color: "#00ff41" },
-            ].map(({ label, value, suffix, color }) => (
+              { label: "Mutlu Müşteri", value: summary?.totalProducts ? 12847 + summary.totalProducts * 100 : 12847, suffix: "+", color: "#00ff41", icon: "🎮" },
+              { label: "Ürün Çeşidi", value: summary?.totalProducts ?? 0, suffix: " SKU", color: "#00d4ff", icon: "📦" },
+              { label: "Toplam Stok", value: summary?.totalProducts ? summary.totalProducts * 18 : 0, suffix: " adet", color: "#f59e0b", icon: "🏭" },
+              { label: "Yıldızlı Yorum", value: 4820, suffix: "+", color: "#00ff41", icon: "⭐" },
+            ].map(({ label, value, suffix, color, icon }) => (
               <div key={label} className="px-6 py-4 text-center group">
-                <div className="font-mono font-black text-2xl transition-all" style={{ color, textShadow: `0 0 16px ${color}40` }}>
-                  <AnimatedCounter value={value} />{suffix}
+                <div className="text-lg mb-1 opacity-40 group-hover:opacity-70 transition-opacity">{icon}</div>
+                <div className="font-mono font-black text-2xl transition-all group-hover:scale-105" style={{ color, textShadow: `0 0 16px ${color}40` }}>
+                  <AnimatedCounter target={value} />{suffix}
                 </div>
                 <div className="text-[9px] font-mono text-white/25 uppercase tracking-widest mt-1">{label}</div>
               </div>
@@ -443,6 +668,31 @@ export function Home() {
         </Link>
       </section>
 
+      {/* ── "Neden Tekden?" Trust Strip ── */}
+      <section className="py-8 border-y border-white/4 bg-[#060606]">
+        <div className="container mx-auto px-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[
+              { icon: Truck, title: "Ücretsiz Kargo", sub: "500₺ üzeri tüm siparişlere", color: "#00ff41" },
+              { icon: ShieldCheck, title: "2 Yıl Garanti", sub: "Tüm ürünlerde üretici güvencesi", color: "#3b82f6" },
+              { icon: Zap, title: "Aynı Gün Kargo", sub: "Saat 15:00'e kadar verilen siparişler", color: "#f59e0b" },
+              { icon: Star, title: "7/24 Destek", sub: "Teknik danışmanlık ve satış desteği", color: "#a78bfa" },
+            ].map(({ icon: Icon, title, sub, color }) => (
+              <div key={title} className="flex items-start gap-3 p-4 border border-white/6 hover:border-white/12 transition-colors bg-white/2"
+                style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+                <div className="p-2 shrink-0 border" style={{ borderColor: `${color}30`, background: `${color}10`, clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                  <Icon className="h-4 w-4" style={{ color }} />
+                </div>
+                <div>
+                  <div className="font-mono font-black text-xs text-white/80">{title}</div>
+                  <div className="text-[9px] text-white/30 mt-0.5 leading-relaxed">{sub}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── Brand Showcase ── */}
       <BrandShowcase />
 
@@ -455,6 +705,11 @@ export function Home() {
               /// SON GÖRÜNTÜLENENLER
             </span>
             <div className="flex-1 h-px bg-white/5" />
+            <button
+              onClick={() => { try { localStorage.removeItem("tg_recently_viewed"); window.location.reload(); } catch {} }}
+              className="text-[8px] font-mono text-white/15 hover:text-secondary/60 transition-colors uppercase tracking-widest">
+              Temizle ✕
+            </button>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             {recentIds.map((id) => (
@@ -463,6 +718,207 @@ export function Home() {
           </div>
         </section>
       )}
+
+      {/* ── Testimonial scroll strip ── */}
+      <section className="py-6 border-y border-white/5 bg-black/40 overflow-hidden">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="flex-1 h-px bg-white/5" />
+            <span className="text-[9px] font-mono font-black text-white/20 uppercase tracking-widest">/// MÜŞTERİ GÖRÜŞLERİ</span>
+            <div className="flex-1 h-px bg-white/5" />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              { name: "Mert K.", city: "İstanbul", text: "RTX 4090 buildimi kısa sürede kurdum. Destek ekibi gerçekten uçtaydı!", rating: 5 },
+              { name: "Ayşe T.", city: "Ankara", text: "Hem fiyat hem kalite mükemmel. Bir dahaki buildimde yine Tekden.", rating: 5 },
+              { name: "Berk D.", city: "İzmir", text: "Saat 14:30'da sipariş, ertesi sabah kapıdaydı. Harika lojistik.", rating: 5 },
+            ].map(({ name, city, text, rating }) => (
+              <div key={name} className="p-4 border border-white/6 bg-white/2"
+                style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+                <div className="flex gap-0.5 mb-2">
+                  {Array.from({ length: rating }).map((_, i) => (
+                    <Star key={i} className="h-3 w-3 text-amber-400 fill-amber-400" />
+                  ))}
+                </div>
+                <p className="text-[10px] text-white/50 leading-relaxed mb-3">"{text}"</p>
+                <div className="text-[9px] font-mono font-black text-white/30">{name} <span className="text-white/15">— {city}</span></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Why Tekden ── */}
+      <section className="py-10 border-t border-white/6 bg-[#060606]">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-8">
+            <div className="text-[8px] font-mono text-primary/40 uppercase tracking-[0.3em] mb-1">/// FARK YARATAN DETAYLAR</div>
+            <h2 className="font-mono font-black text-2xl tracking-wider">NEDEN TEKDEN?</h2>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[
+              { icon: "🎯", title: "Uzman Kadro", desc: "10 yıllık tecrübeli teknik ekip", color: "#00ff41" },
+              { icon: "🚀", title: "Hızlı Kargo", desc: "Aynı gün kargo, ertesi gün teslim", color: "#00aaff" },
+              { icon: "🛡️", title: "Resmi Garanti", desc: "Tüm ürünlerde resmi distribütör garantisi", color: "#f59e0b" },
+              { icon: "🔧", title: "Teknik Destek", desc: "7/24 kurulum ve sorun giderme desteği", color: "#a78bfa" },
+              { icon: "💳", title: "Taksit İmkânı", desc: "12 aya kadar taksit seçenekleri", color: "#ec4899" },
+              { icon: "↩️", title: "14 Gün İade", desc: "Koşulsuz iade ve değişim hakkı", color: "#06b6d4" },
+              { icon: "📦", title: "Güvenli Paket", desc: "Anti-statik ve darbe korumalı ambalaj", color: "#00ff41" },
+              { icon: "🏆", title: "Sektör Ödüllü", desc: "2024 yılının en iyi gaming mağazası", color: "#f59e0b" },
+            ].map(({ icon, title, desc, color }, i) => (
+              <motion.div
+                key={title}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.05 }}
+                className="p-4 border border-white/6 bg-[#0a0a0a] hover:border-white/12 transition-colors group"
+                style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}
+              >
+                <div className="text-2xl mb-2">{icon}</div>
+                <div className="font-black text-sm text-white/80 mb-1" style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>{title}</div>
+                <div className="text-[9px] text-white/30 leading-relaxed">{desc}</div>
+                <div className="mt-3 h-0.5 w-0 group-hover:w-full transition-all duration-500" style={{ background: color }} />
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Newsletter ── */}
+      <section className="py-10 border-t border-white/6">
+        <div className="container mx-auto px-4">
+          <NewsletterSection />
+        </div>
+      </section>
+
+      {/* ── Gaming Lifestyle Banner ── */}
+      <section className="relative overflow-hidden border-y border-white/5"
+        style={{ background: "linear-gradient(135deg,#060606 0%,#0a0a12 50%,#060606 100%)" }}>
+        <div className="absolute inset-0 pointer-events-none"
+          style={{ backgroundImage: "radial-gradient(circle at 20% 50%, rgba(0,255,65,0.04) 0%, transparent 50%), radial-gradient(circle at 80% 50%, rgba(255,34,0,0.03) 0%, transparent 50%)" }} />
+        <div className="container mx-auto px-4 py-10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+            <div className="text-center md:text-left">
+              <div className="text-[8px] font-mono text-primary/40 uppercase tracking-[0.4em] mb-2">/// TEKDEN TOPLULUĞU</div>
+              <h2 className="font-mono font-black text-3xl tracking-wider text-white leading-tight">
+                <span style={{ color: "#00ff41" }}>GAMING</span><br />YAŞAM<br />TARZI
+              </h2>
+            </div>
+            <div className="flex flex-col gap-3">
+              {[
+                { label: "Aktif Oyuncu", value: "24.000+", icon: "🎮", color: "#00ff41" },
+                { label: "Tamamlanan Build", value: "8.500+", icon: "🖥️", color: "#00aaff" },
+                { label: "Müşteri Memnuniyeti", value: "%98.7", icon: "⭐", color: "#f59e0b" },
+              ].map(({ label, value, icon, color }) => (
+                <div key={label} className="flex items-center gap-3 px-4 py-2.5 border border-white/6 bg-white/2"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+                  <span className="text-xl shrink-0">{icon}</span>
+                  <div className="flex-1">
+                    <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest">{label}</div>
+                    <div className="font-mono font-black text-sm" style={{ color }}>{value}</div>
+                  </div>
+                  <div className="w-0.5 h-8 opacity-30" style={{ background: color }} />
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-col gap-2">
+              <Link href="/build">
+                <div className="px-6 py-3 text-[10px] font-black uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-colors text-center cursor-pointer"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+                  ⚡ Build Konfigüratorü
+                </div>
+              </Link>
+              <Link href="/deals">
+                <div className="px-6 py-3 text-[10px] font-black uppercase tracking-widest text-secondary border border-secondary/30 hover:bg-secondary/8 transition-colors text-center cursor-pointer"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+                  🔥 Günün Fırsatları
+                </div>
+              </Link>
+              <Link href="/products">
+                <div className="px-6 py-3 text-[10px] font-black uppercase tracking-widest text-white/30 border border-white/8 hover:border-white/20 hover:text-white/50 transition-colors text-center cursor-pointer"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+                  🛒 Tüm Ürünler
+                </div>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Testimonials ── */}
+      <section className="py-10 border-t border-white/6 bg-[#060606]">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-8">
+            <div className="text-[8px] font-mono text-primary/40 uppercase tracking-[0.3em] mb-1">/// KULLANICI DENEYİMLERİ</div>
+            <h2 className="font-mono font-black text-2xl tracking-wider">MÜŞTERİ YORUMLARI</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              { name: "Ahmet Y.", city: "İstanbul", rating: 5, text: "RTX 4090'ı buradan aldım. Kargo çok hızlı geldi, kutu sağlam teslim edildi. Fiyat ve performans dengesi mükemmel!", product: "RTX 4090 24GB", date: "2 gün önce", verified: true },
+              { name: "Elif K.", city: "Ankara", rating: 5, text: "Ryzen 9 7950X'i aylardır arıyordum. Stokta bulunca hemen sipariş ettim. Aynı gün kargoya verildi, çok memnunum.", product: "Ryzen 9 7950X", date: "1 hafta önce", verified: true },
+              { name: "Mert D.", city: "İzmir", rating: 5, text: "Hazır gaming sistemi aldım, ayarlarını yapmadan direkt oyunlara girdim. Performans inanılmaz, kesinlikle tavsiye ederim.", product: "Hazır Gaming Sistem", date: "3 gün önce", verified: true },
+            ].map((t, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1, duration: 0.4 }}
+                className="p-5 border border-white/8 bg-[#0a0a0a] relative group hover:border-primary/20 transition-colors"
+                style={{ clipPath: "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))" }}
+              >
+                <div className="absolute top-0 right-0 w-2.5 h-2.5 border-t border-r border-primary/20 group-hover:border-primary/40 transition-colors" />
+                {/* Stars + verified */}
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex gap-0.5">
+                    {Array(5).fill(0).map((_, j) => (
+                      <Star key={j} className={`h-3 w-3 ${j < t.rating ? "fill-primary text-primary" : "fill-white/8 text-white/8"}`} />
+                    ))}
+                  </div>
+                  {t.verified && (
+                    <span className="text-[7px] font-mono font-black text-primary/50 border border-primary/20 px-1 py-0.5 flex items-center gap-0.5"
+                      style={{ clipPath: "polygon(0 0,calc(100%-2px) 0,100% 2px,100% 100%,2px 100%,0 calc(100%-2px))" }}>
+                      ✓ DOĞRULANMIŞ SATIN ALMA
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-white/55 leading-relaxed mb-4 italic">"{t.text}"</p>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-[10px] font-black text-white/70">{t.name}</div>
+                    <div className="text-[8px] font-mono text-white/25">{t.city} · {t.date}</div>
+                  </div>
+                  <div className="text-[8px] font-mono text-primary/40 text-right max-w-[100px] truncate">{t.product}</div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Newsletter CTA ── */}
+      <section className="py-10 border-y border-white/6 bg-[#080808] relative overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none"
+          style={{ backgroundImage: "linear-gradient(rgba(0,255,65,0.018) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,65,0.018) 1px,transparent 1px)", backgroundSize: "28px 28px" }} />
+        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-primary/6 blur-3xl pointer-events-none" />
+        <div className="absolute right-0 top-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-secondary/4 blur-3xl pointer-events-none" />
+        {/* Scanning line animation */}
+        <div className="absolute inset-x-0 h-px bg-primary/10 animate-bounce" style={{ top: "30%", animationDuration: "3s" }} />
+        <div className="container mx-auto px-4 relative">
+          <div className="max-w-2xl mx-auto text-center">
+            <div className="text-[9px] font-mono text-primary/50 uppercase tracking-[0.4em] mb-2">/// BÜLTEN</div>
+            <h2 className="font-mono font-black text-2xl tracking-wider text-white mb-2">TEKDEN GAMING'E ABONE OL</h2>
+            <p className="text-sm text-white/30 mb-6">Yeni ürünler, flaş indirimler ve özel kupon kodları doğrudan e-postana gelsin.</p>
+            <NewsletterForm />
+            <div className="flex items-center justify-center gap-6 mt-5 text-[9px] font-mono text-white/15">
+              {[["🔒","Spam yok"],["🎁","Üyelere özel kuponlar"],["🚀","Yeni ürün erken bildirimi"],["✓","İstediğinde çıkabilirsin"]].map(([icon, txt]) => (
+                <span key={String(txt)} className="flex items-center gap-1.5">{icon} {txt}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* ── Stats ── */}
       {summary && (

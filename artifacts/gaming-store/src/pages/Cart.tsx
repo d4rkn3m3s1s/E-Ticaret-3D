@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { useGetCart, useRemoveFromCart, getGetCartQueryKey, useGetPopularProducts } from "@workspace/api-client-react";
+import { useGetCart, useRemoveFromCart, useAddToCart, getGetCartQueryKey, useGetPopularProducts } from "@workspace/api-client-react";
 import { getSessionId } from "@/lib/cart-session";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ShoppingCart, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Truck, RotateCcw, Zap, TrendingUp } from "lucide-react";
+import { ShoppingCart, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Truck, RotateCcw, Zap, TrendingUp, Plus, Minus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ProductCard } from "@/components/ProductCard";
 
@@ -17,7 +17,10 @@ export function Cart() {
   const { toast } = useToast();
   const removeFromCartMutation = useRemoveFromCart();
   const [coupon, setCoupon] = useState("");
-  const [couponApplied, setCouponApplied] = useState(false);
+  const [couponApplied, setCouponApplied] = useState<null | {
+    code: string; discount: number; type: "percent" | "fixed"; discountAmount: number; description: string;
+  }>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
 
   const handleRemove = (productId: number, productName: string) => {
     removeFromCartMutation.mutate(
@@ -31,12 +34,44 @@ export function Cart() {
     );
   };
 
-  const handleCoupon = () => {
-    if (coupon.toLowerCase() === "tekden10") {
-      setCouponApplied(true);
-      toast({ title: "Kupon Uygulandı!", description: "%10 indirim sepetine eklendi." });
+  const handleCoupon = async () => {
+    if (!coupon || !cart) return;
+    setCouponLoading(true);
+    try {
+      const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+      const r = await fetch(`${BASE}/api/coupons/validate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: coupon, cartTotal: cart.total }),
+      });
+      const data = await r.json();
+      if (!r.ok) { toast({ title: "Geçersiz Kupon", description: data.error ?? "Kupon kodu bulunamadı.", variant: "destructive" }); return; }
+      setCouponApplied(data);
+      const label = data.type === "percent" ? `%${data.discount} indirim` : `${data.discountAmount.toLocaleString("tr-TR")} ₺ indirim`;
+      toast({ title: `✓ ${data.code} uygulandı!`, description: `${label} sepetine eklendi.` });
+    } finally { setCouponLoading(false); }
+  };
+
+  const addToCartMutation = useAddToCart();
+  const removeCoupon = () => { setCouponApplied(null); setCoupon(""); };
+  const [showTip, setShowTip] = useState(true);
+
+  const handleQuantityChange = async (productId: number, currentQty: number, delta: number) => {
+    const newQty = currentQty + delta;
+    if (newQty < 1) { handleRemove(productId, ""); return; }
+    if (delta > 0) {
+      addToCartMutation.mutate(
+        { data: { sessionId, productId, quantity: 1 } },
+        { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) }) }
+      );
     } else {
-      toast({ title: "Geçersiz Kupon", description: "Bu kupon kodu bulunamadı.", variant: "destructive" });
+      const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+      await fetch(`${BASE}/api/cart/${productId}/quantity`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId, quantity: newQty }),
+      });
+      queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
     }
   };
 
@@ -58,7 +93,7 @@ export function Cart() {
   }
 
   const hasItems = cart && cart.items.length > 0;
-  const discount = couponApplied && cart ? Math.round(cart.total * 0.1) : 0;
+  const discount = couponApplied ? couponApplied.discountAmount : 0;
   const finalTotal = cart ? cart.total - discount : 0;
 
   // Cross-sell: popular products not already in cart
@@ -83,24 +118,62 @@ export function Cart() {
           <h1 className="font-mono font-black text-3xl tracking-wider text-white">SEPETİM</h1>
         </div>
         {hasItems && (
-          <div className="ml-auto text-[9px] font-mono text-white/25">
-            {cart.itemCount} ürün • {cart.total.toLocaleString("tr-TR")} ₺
+          <div className="ml-auto flex items-center gap-3">
+            <div className="text-[9px] font-mono text-white/25">
+              {cart.itemCount} ürün
+            </div>
+            <div className="h-3 w-px bg-white/10" />
+            <div className="text-[9px] font-mono font-black text-primary/70">
+              {cart.total.toLocaleString("tr-TR")} ₺
+            </div>
+            {/* progress toward free shipping */}
+            {cart.total < 500 && (
+              <div className="hidden md:flex items-center gap-2 text-[8px] font-mono text-white/25">
+                <div className="w-20 h-1 bg-white/6 overflow-hidden" style={{ clipPath: "polygon(0 0,calc(100% - 2px) 0,100% 2px,100% 100%,2px 100%,0 calc(100% - 2px))" }}>
+                  <div className="h-full bg-primary/40 transition-all" style={{ width: `${Math.min(100, (cart.total / 500) * 100)}%` }} />
+                </div>
+                Ücretsiz kargoya <span className="text-primary/60">{(500 - cart.total).toLocaleString("tr-TR")} ₺</span> kaldı
+              </div>
+            )}
+            {cart.total >= 500 && (
+              <span className="hidden md:flex items-center gap-1 text-[8px] font-mono text-primary/60">
+                <Truck className="h-2.5 w-2.5" /> Ücretsiz Kargo Kazandın!
+              </span>
+            )}
           </div>
         )}
       </div>
 
       {!hasItems ? (
-        <div className="flex flex-col items-center justify-center py-24 text-center border border-dashed border-white/8"
+        <div className="flex flex-col items-center justify-center py-20 text-center border border-dashed border-white/8"
           style={{ clipPath: "polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px))" }}>
-          <ShoppingCart className="h-16 w-16 text-white/8 mb-5" />
+          <div className="relative mb-6">
+            <ShoppingCart className="h-16 w-16 text-white/8" />
+            <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center">
+              <span className="text-[9px] font-black text-primary">0</span>
+            </div>
+          </div>
           <h2 className="font-mono font-black text-xl text-white/25 mb-2">Sepetiniz Boş</h2>
-          <p className="text-sm text-white/20 mb-8 max-w-sm">Yeni nesil gaming donanımlarını keşfetmek için ürünlere göz atın.</p>
-          <Link href="/products">
-            <button className="px-8 py-3 text-xs font-black uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-colors"
-              style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}>
-              Alışverişe Başla →
-            </button>
-          </Link>
+          <p className="text-sm text-white/15 mb-6 max-w-sm">Yeni nesil gaming donanımlarını keşfetmek için ürünlere göz atın.</p>
+          <div className="flex flex-col sm:flex-row gap-3 mb-8">
+            <Link href="/products">
+              <button className="px-8 py-3 text-xs font-black uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-colors"
+                style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}>
+                Ürünleri İncele →
+              </button>
+            </Link>
+            <Link href="/build">
+              <button className="px-8 py-3 text-xs font-black uppercase tracking-widest text-primary/70 border border-primary/25 hover:border-primary/50 hover:text-primary transition-colors"
+                style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}>
+                PC Yapilandirici
+              </button>
+            </Link>
+          </div>
+          <div className="flex items-center gap-6 text-[9px] font-mono text-white/15">
+            {[["🚀","Aynı gün kargo"],["🛡️","Resmi garanti"],["↩️","14 gün iade"]].map(([icon, txt]) => (
+              <span key={String(txt)} className="flex items-center gap-1">{icon} {txt}</span>
+            ))}
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -141,10 +214,35 @@ export function Cart() {
                         <span className="font-mono font-black text-primary text-base" style={{ textShadow: "0 0 8px rgba(0,255,65,0.35)" }}>
                           {item.price.toLocaleString("tr-TR")} ₺
                         </span>
-                        <span className="text-[9px] text-white/20">× {item.quantity}</span>
                         <span className="text-[9px] font-mono text-white/20 border border-white/8 px-1.5 py-0.5">
                           12 taksit: {monthlyInstalment.toLocaleString("tr-TR")} ₺/ay
                         </span>
+                        {item.quantity > 1 && (
+                          <span className="text-[9px] font-mono text-white/15 border border-white/5 px-1.5 py-0.5"
+                            style={{ clipPath: "polygon(0 0,calc(100% - 3px) 0,100% 3px,100% 100%,3px 100%,0 calc(100% - 3px))" }}>
+                            ara: {item.subtotal.toLocaleString("tr-TR")} ₺
+                          </span>
+                        )}
+                      </div>
+                      {/* Quantity controls */}
+                      <div className="flex items-center gap-2 mt-2">
+                        <div className="flex items-center border border-white/10 bg-black/30"
+                          style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}>
+                          <button
+                            onClick={() => handleQuantityChange(item.productId, item.quantity, -1)}
+                            disabled={removeFromCartMutation.isPending || addToCartMutation.isPending}
+                            className="w-7 h-7 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/5 transition-colors disabled:opacity-30">
+                            <Minus className="h-2.5 w-2.5" />
+                          </button>
+                          <div className="w-8 text-center font-mono font-black text-xs text-white/80">{item.quantity}</div>
+                          <button
+                            onClick={() => handleQuantityChange(item.productId, item.quantity, 1)}
+                            disabled={removeFromCartMutation.isPending || addToCartMutation.isPending}
+                            className="w-7 h-7 flex items-center justify-center text-white/40 hover:text-primary hover:bg-primary/5 transition-colors disabled:opacity-30">
+                            <Plus className="h-2.5 w-2.5" />
+                          </button>
+                        </div>
+                        <span className="text-[9px] font-mono text-white/20">× {item.price.toLocaleString("tr-TR")} ₺</span>
                       </div>
                     </div>
 
@@ -175,6 +273,39 @@ export function Cart() {
                 <ArrowLeft className="h-3.5 w-3.5" /> Alışverişe Devam Et
               </button>
             </Link>
+
+            {/* ── Estimated Delivery ── */}
+            <div className="flex items-center gap-3 px-4 py-2.5 border border-white/6 bg-white/2"
+              style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+              <Truck className="h-4 w-4 text-primary/50 shrink-0" />
+              <div className="flex-1">
+                <p className="text-[9px] font-black text-white/50 uppercase tracking-wider">Tahmini Teslim Tarihi</p>
+                <p className="text-[10px] text-white/30 mt-0.5">
+                  {(() => {
+                    const d = new Date();
+                    d.setDate(d.getDate() + (d.getDay() >= 4 ? 4 : 2));
+                    return d.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+                  })()}
+                </p>
+              </div>
+              <span className="text-[8px] font-black text-primary/50 bg-primary/8 border border-primary/20 px-2 py-0.5"
+                style={{ clipPath: "polygon(0 0,calc(100%-3px) 0,100% 3px,100% 100%,3px 100%,0 calc(100%-3px))" }}>
+                ÜCRETSİZ KARGO
+              </span>
+            </div>
+
+            {/* ── Quick tip ── */}
+            {showTip && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                className="flex items-center gap-3 px-4 py-2.5 border border-amber-500/15 bg-amber-500/4"
+                style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+                <Zap className="h-3.5 w-3.5 text-amber-400/60 shrink-0" />
+                <p className="text-[9px] text-amber-300/50 flex-1">
+                  Sepetindeki ürünleri <span className="font-black">TEKDEN10</span> kodu ile %10 indirimli alabilirsin!
+                </p>
+                <button onClick={() => setShowTip(false)} className="text-white/15 hover:text-white/40 transition-colors text-xs">✕</button>
+              </motion.div>
+            )}
 
             {/* ── Bundle Savings bar ── */}
             {cart.itemCount >= 2 && (
@@ -251,7 +382,10 @@ export function Cart() {
                 </div>
                 {couponApplied && (
                   <div className="flex justify-between text-sm text-primary">
-                    <span className="flex items-center gap-1"><Tag className="h-3 w-3" /> TEKDEN10</span>
+                    <span className="flex items-center gap-2">
+                      <Tag className="h-3 w-3" /> {couponApplied.code}
+                      <button onClick={removeCoupon} className="text-[9px] text-white/30 hover:text-red-400 transition-colors border border-white/10 px-1 py-0.5" style={{ clipPath: "polygon(0 0,calc(100%-3px) 0,100% 3px,100% 100%,3px 100%,0 calc(100%-3px))" }}>✕</button>
+                    </span>
                     <span className="font-mono font-bold">-{discount.toLocaleString("tr-TR")} ₺</span>
                   </div>
                 )}
@@ -262,6 +396,17 @@ export function Cart() {
                     {finalTotal.toLocaleString("tr-TR")} ₺
                   </div>
                 </div>
+
+                {/* Savings callout */}
+                {(discount > 0 || cart.total >= 500) && (
+                  <div className="flex items-center gap-2 px-3 py-2 bg-primary/8 border border-primary/20 text-[9px] font-mono"
+                    style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
+                    <span className="text-primary shrink-0">🎉</span>
+                    <span className="text-primary/70">
+                      Bu siparişte toplam <span className="font-black text-primary">{(discount + (cart.total >= 500 ? Math.round(cart.total * 0.05) : 0)).toLocaleString("tr-TR")} ₺</span> tasarruf ettiniz!
+                    </span>
+                  </div>
+                )}
 
                 {/* 12-month instalments */}
                 <div className="flex justify-between text-[9px] font-mono text-white/20 border-t border-white/4 pt-2">
@@ -278,20 +423,29 @@ export function Cart() {
                       value={coupon}
                       onChange={(e) => setCoupon(e.target.value.toUpperCase())}
                       placeholder="Kupon kodu"
-                      disabled={couponApplied}
+                      disabled={!!couponApplied}
                       className="bg-transparent text-xs text-white/70 placeholder:text-white/20 outline-none w-full uppercase"
                     />
                   </div>
                   <button
                     onClick={handleCoupon}
-                    disabled={!coupon || couponApplied}
-                    className="px-3 py-2 text-[10px] font-black uppercase tracking-wider disabled:opacity-40 transition-colors border border-primary/30 text-primary hover:bg-primary/10"
+                    disabled={!coupon || !!couponApplied || couponLoading}
+                    className="px-3 py-2 text-[10px] font-black uppercase tracking-wider disabled:opacity-40 transition-colors border border-primary/30 text-primary hover:bg-primary/10 min-w-[60px]"
                     style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }}
                   >
-                    Uygula
+                    {couponLoading ? "..." : "Uygula"}
                   </button>
                 </div>
                 {!couponApplied && <p className="text-[9px] text-white/15 text-center">TEKDEN10 kodunu dene (%10 indirim)</p>}
+                {couponApplied && discount > 0 && (
+                  <div className="flex items-center justify-center gap-1.5 py-1.5 border border-primary/20 bg-primary/6"
+                    style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
+                    <TrendingUp className="h-3 w-3 text-primary shrink-0" />
+                    <span className="text-[9px] font-mono font-black text-primary">
+                      {discount.toLocaleString("tr-TR")} ₺ tasarruf ettiniz!
+                    </span>
+                  </div>
+                )}
 
                 {/* Checkout button */}
                 <Link href="/checkout">
@@ -308,10 +462,17 @@ export function Cart() {
 
                 {/* Trust badges */}
                 <div className="flex items-center justify-center gap-3 pt-2">
-                  {["SSL", "3D Secure", "PCI DSS"].map((t) => (
+                  {["🔒 SSL", "🏦 3D Secure", "🛡️ PCI DSS"].map((t) => (
                     <span key={t} className="text-[8px] font-mono font-black text-white/20 border border-white/8 px-2 py-0.5 tracking-wider">{t}</span>
                   ))}
                 </div>
+
+                {/* Back to shopping link */}
+                <Link href="/products">
+                  <div className="flex items-center justify-center gap-1.5 text-[9px] font-mono text-white/20 hover:text-primary/60 transition-colors pt-1 cursor-pointer">
+                    ← Alışverişe Devam Et
+                  </div>
+                </Link>
               </div>
             </div>
 

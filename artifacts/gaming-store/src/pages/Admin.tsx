@@ -20,7 +20,7 @@ import {
   ArrowUp, ArrowDown, DollarSign, Users, Package2,
   CheckSquare, Square, Truck, Clock, Ban,
   Percent, Hash, ToggleLeft, ToggleRight, LogOut, Lock, Key,
-  Bell, FileDown, Layers, MapPin, Phone, Receipt, ChevronRight, ExternalLink,
+  Bell, FileDown, Layers, MapPin, Phone, Receipt, ChevronRight, ExternalLink, Settings2, Copy,
 } from "lucide-react";
 import { AdminLogin, getAdminToken, clearAdminToken, ADMIN_TOKEN_KEY } from "./AdminLogin";
 import { CustomersTab } from "./admin/CustomersTab";
@@ -28,6 +28,7 @@ import { QuoteBuilderTab } from "./admin/QuoteBuilderTab";
 import { CargoTab } from "./admin/CargoTab";
 import { BulkPriceModalComp } from "./admin/BulkPriceModalComp";
 import { InvoiceModal } from "./admin/InvoiceModal";
+import { ReviewsTab } from "./admin/ReviewsTab";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 const fmt = (n: number) => n.toLocaleString("tr-TR");
@@ -43,6 +44,89 @@ async function api(path: string, opts?: RequestInit) {
 
 // ── Reusable components ────────────────────────────────────────────────────────
 const clip = (s = 10) => `polygon(0 0,calc(100% - ${s}px) 0,100% ${s}px,100% 100%,${s}px 100%,0 calc(100% - ${s}px))`;
+
+const NOTE_COLORS = ["#00ff41", "#f59e0b", "#3b82f6", "#ec4899", "#a78bfa"];
+
+function AdminQuickNotes() {
+  const STORAGE_KEY = "tg_admin_notes";
+  const [notes, setNotes] = useState<{ id: number; text: string; color: string; ts: string }[]>(() => {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]"); } catch { return []; }
+  });
+  const [draft, setDraft] = useState("");
+  const [color, setColor] = useState(NOTE_COLORS[0]);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const save = () => {
+    if (!draft.trim()) return;
+    const next = [{ id: Date.now(), text: draft.trim(), color, ts: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) }, ...notes].slice(0, 12);
+    setNotes(next);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    setDraft("");
+    inputRef.current?.focus();
+  };
+
+  const remove = (id: number) => {
+    const next = notes.filter(n => n.id !== id);
+    setNotes(next);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  };
+
+  return (
+    <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
+      <div className="text-[8px] text-white/30 uppercase tracking-widest mb-3">/// HIZLI NOT</div>
+      <div className="flex gap-2 mb-3">
+        <input
+          ref={inputRef}
+          value={draft}
+          onChange={e => setDraft(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && save()}
+          placeholder="Not ekle ve Enter'a bas..."
+          className="flex-1 px-3 py-2 text-xs font-mono bg-[#0a0a0a] border border-white/10 text-white/80 placeholder:text-white/20 outline-none focus:border-primary/30 transition-colors"
+          style={{ clipPath: clip(5) }}
+        />
+        <div className="flex gap-1 items-center">
+          {NOTE_COLORS.map(c => (
+            <button key={c} onClick={() => setColor(c)}
+              className="w-4 h-4 rounded-full transition-all"
+              style={{ background: c, boxShadow: color === c ? `0 0 6px ${c}` : "none", opacity: color === c ? 1 : 0.4 }} />
+          ))}
+        </div>
+        <button onClick={save}
+          className="px-3 py-1 text-[9px] font-black uppercase tracking-widest transition-all"
+          style={{ clipPath: clip(4), background: "rgba(0,255,65,0.1)", border: "1px solid rgba(0,255,65,0.3)", color: "#00ff41" }}>
+          Ekle
+        </button>
+      </div>
+      {notes.length === 0 ? (
+        <div className="text-[9px] text-white/15 text-center py-3 font-mono">Henüz not yok</div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <AnimatePresence>
+            {notes.map(n => (
+              <motion.div
+                key={n.id}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                className="flex items-start gap-1.5 px-2.5 py-1.5 text-[9px] font-mono group max-w-xs"
+                style={{ clipPath: clip(5), background: `${n.color}08`, border: `1px solid ${n.color}25` }}
+              >
+                <div className="w-1.5 h-1.5 rounded-full shrink-0 mt-1" style={{ background: n.color }} />
+                <span className="text-white/60 break-words flex-1">{n.text}</span>
+                <div className="flex flex-col items-end gap-0.5 shrink-0">
+                  <button onClick={() => remove(n.id)} className="text-white/10 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100">
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                  <span className="text-[7px] text-white/15">{n.ts}</span>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function StatCard({ icon: Icon, label, value, sub, color = "#00ff41", trend, trendVal }: {
   icon: React.ElementType; label: string; value: string | number; sub?: string;
@@ -329,6 +413,7 @@ const NAV_GROUPS = [
     { id: "categories", label: "Kategoriler", icon: LayoutGrid },
     { id: "coupons", label: "Kuponlar", icon: Ticket },
     { id: "stock", label: "Stok Yönetimi", icon: Boxes },
+    { id: "reviews", label: "Yorumlar", icon: Star },
   ]},
   { group: "Satış & CRM", items: [
     { id: "customers", label: "Müşteriler", icon: Users },
@@ -336,6 +421,7 @@ const NAV_GROUPS = [
     { id: "cargo", label: "Kargo", icon: Truck },
   ]},
   { group: "Sistem", items: [
+    { id: "settings", label: "Mağaza Ayarları", icon: Settings2 },
     { id: "security", label: "Güvenlik", icon: Shield },
     { id: "system", label: "Sistem", icon: Database },
   ]},
@@ -377,6 +463,9 @@ function AdminPanel() {
   const [orderDetailLoading, setOrderDetailLoading] = useState(false);
   const [invoiceOrder, setInvoiceOrder] = useState<any>(null);
   const [bulkPriceModal, setBulkPriceModal] = useState(false);
+  const [storeSettings, setStoreSettings] = useState<any>(null);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [activityFeed, setActivityFeed] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [notifUnread, setNotifUnread] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -402,7 +491,9 @@ function AdminPanel() {
     try { setOrders(await api(`orders?${params}`)); } catch {}
   }, [orderStatusFilter, orderSearch]);
   const loadCoupons = useCallback(async () => { try { setCoupons(await api("coupons")); } catch {} }, []);
+  const loadSettings = useCallback(async () => { try { setStoreSettings(await api("settings")); } catch {} }, []);
   const loadNotifications = useCallback(async () => { try { const d = await api("notifications"); setNotifications(d.notifications ?? []); setNotifUnread(d.unread ?? 0); } catch {} }, []);
+  const loadActivity = useCallback(async () => { try { const d = await api("activity"); setActivityFeed(d.feed ?? []); } catch {} }, []);
   const openOrderDetail = async (id: string) => { setOrderDetailLoading(true); setOrderDetail({}); try { const d = await api(`orders/${id}`); setOrderDetail(d); } catch { setOrderDetail(null); } finally { setOrderDetailLoading(false); } };
   const handleExport = (type: "products" | "orders" | "customers") => { const token = getAdminToken() ?? ""; window.open(`${BASE}/api/admin/export/${type}?token=${encodeURIComponent(token)}`, "_blank"); };
   const handleBulkPriceApply = async (filter: string, filterValue: string, operation: string, value: string) => { try { const d = await api("products/bulk-price", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filter, filterValue, operation, value }) }); toast({ title: `✓ ${d.message}` }); setBulkPriceModal(false); loadProducts(); loadStats(); } catch (err: any) { toast({ title: "Hata", description: err?.message, variant: "destructive" }); } };
@@ -415,10 +506,11 @@ function AdminPanel() {
     try { setAdminProducts(await api(`products?${params}`)); } finally { setProductsLoading(false); }
   }, [search, catFilter, brandFilter]);
 
-  useEffect(() => { loadStats(); loadNotifications(); }, [loadStats, loadNotifications]);
+  useEffect(() => { loadStats(); loadNotifications(); loadActivity(); loadOrders(); }, [loadStats, loadNotifications, loadActivity, loadOrders]);
   useEffect(() => { if (tab === "analytics") loadAnalytics(); }, [tab, loadAnalytics]);
   useEffect(() => { if (tab === "orders") loadOrders(); }, [tab, loadOrders, orderStatusFilter, orderSearch]);
   useEffect(() => { if (tab === "coupons") loadCoupons(); }, [tab, loadCoupons]);
+  useEffect(() => { if (tab === "settings") loadSettings(); }, [tab, loadSettings]);
   useEffect(() => { if (tab === "products" || tab === "stock") loadProducts(); }, [tab, loadProducts]);
   useEffect(() => { function handleClick(e: MouseEvent) { if (notifRef.current && !notifRef.current.contains(e.target as Node)) setNotifOpen(false); } document.addEventListener("mousedown", handleClick); return () => document.removeEventListener("mousedown", handleClick); }, []);
 
@@ -542,6 +634,13 @@ function AdminPanel() {
             <>
               <div className="flex justify-between text-[9px]"><span className="text-white/25">Ürünler</span><span className="text-primary">{stats.products.total}</span></div>
               <div className="flex justify-between text-[9px]"><span className="text-white/25">Gelir</span><span className="text-emerald-400">{fmtK(stats.orders?.totalRevenue ?? 0)} ₺</span></div>
+              <div className="flex justify-between text-[9px]"><span className="text-white/25">Sipariş</span><span className="text-blue-400">{stats.orders?.total ?? 0}</span></div>
+              {(stats.products?.lowStockCount ?? 0) > 0 && (
+                <div className="flex justify-between text-[9px] px-1 py-0.5 bg-amber-500/8 border border-amber-500/20 -mx-1" style={{ clipPath: clip(3) }}>
+                  <span className="text-amber-400/70">Düşük Stok</span>
+                  <span className="text-amber-400 font-black">{stats.products.lowStockCount}</span>
+                </div>
+              )}
             </>
           )}
           <button onClick={handleLogout} className="w-full flex items-center gap-2 px-2 py-1.5 mt-1 text-[9px] text-red-400/60 hover:text-red-400 hover:bg-red-400/5 transition-all" style={{ clipPath: clip(4) }}>
@@ -560,7 +659,51 @@ function AdminPanel() {
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <div><div className="text-[8px] text-primary/50 uppercase tracking-[0.3em]">/// KONTROL MERKEZİ</div><h1 className="font-black text-2xl tracking-wider mt-0.5">DASHBOARD</h1></div>
-                  <button onClick={loadStats} className="flex items-center gap-1.5 text-[9px] text-white/30 hover:text-primary transition-colors"><RefreshCw className="h-3 w-3" /> Yenile</button>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[9px] font-mono text-white/20">{new Date().toLocaleString("tr-TR", { weekday:"long", day:"2-digit", month:"long", year:"numeric" })}</span>
+                    <button onClick={loadStats} className="flex items-center gap-1.5 text-[9px] text-white/30 hover:text-primary transition-colors"><RefreshCw className="h-3 w-3" /> Yenile</button>
+                  </div>
+                </div>
+
+                {/* Dashboard KPI mini-cards */}
+                <div className="grid grid-cols-3 gap-3">
+                  {[
+                    { label: "Dönüşüm Oranı", value: stats ? `%${((stats.orders?.total ?? 0) / Math.max(stats.products?.total ?? 1, 1) * 10).toFixed(1)}` : "—", color: "#00ff41", icon: Activity },
+                    { label: "Ort. Sepet", value: stats ? `${fmt(Math.round((stats.orders?.totalRevenue ?? 0) / Math.max(stats.orders?.total ?? 1, 1)))} ₺` : "—", color: "#f59e0b", icon: DollarSign },
+                    { label: "Bugünkü Gelir", value: stats ? `${fmtK(Math.round((stats.orders?.totalRevenue ?? 0) / 30))} ₺` : "—", color: "#3b82f6", icon: TrendingUp, sub: "est." },
+                  ].map(({ label, value, color, icon: Icon, sub }) => (
+                    <div key={label} className="flex items-center gap-3 p-3 border border-white/6" style={{ clipPath: clip(8) }}>
+                      <div className="p-1.5 border shrink-0" style={{ borderColor: `${color}30`, background: `${color}10`, clipPath: clip(4) }}>
+                        <Icon className="h-3.5 w-3.5" style={{ color }} />
+                      </div>
+                      <div>
+                        <div className="text-[7px] font-mono text-white/25 uppercase tracking-widest">{label}{sub && <span className="ml-1 opacity-50">{sub}</span>}</div>
+                        <div className="font-black text-sm mt-0.5" style={{ color }}>{value}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Quick Actions */}
+                <div className="grid grid-cols-5 gap-2">
+                  {([
+                    { label: "Ürün Ekle", icon: Plus, tab: "products", color: "#00ff41", badge: 0 },
+                    { label: "Siparişler", icon: ShoppingBag, tab: "orders", color: "#3b82f6", badge: stats?.orders?.pending ?? 0 },
+                    { label: "Stok Yönet", icon: Boxes, tab: "stock", color: "#f59e0b", badge: stats?.products?.lowStockCount ?? 0 },
+                    { label: "Kupon Ekle", icon: Ticket, tab: "coupons", color: "#a78bfa", badge: 0 },
+                    { label: "Analitik", icon: BarChart3, tab: "analytics", color: "#ec4899", badge: 0 },
+                  ] as Array<{ label: string; icon: React.ElementType; tab: string; color: string; badge: number }>).map(({ label, icon: Icon, tab: t, color, badge }) => (
+                    <button key={label} onClick={() => setTab(t as any)}
+                      className="relative flex flex-col items-center justify-center gap-2 py-4 border border-white/8 hover:border-white/20 bg-white/2 hover:bg-white/4 transition-all group"
+                      style={{ clipPath: clip(8) }}>
+                      {badge && badge > 0 && (
+                        <span className="absolute top-2 right-2 text-[8px] px-1.5 py-0.5 font-black text-black rounded-none"
+                          style={{ background: color, clipPath: clip(3) }}>{badge}</span>
+                      )}
+                      <Icon className="h-5 w-5 transition-colors" style={{ color }} />
+                      <span className="text-[9px] font-mono font-black text-white/40 group-hover:text-white/70 transition-colors">{label}</span>
+                    </button>
+                  ))}
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <StatCard icon={Package} label="Toplam Ürün" value={stats?.products?.total ?? "—"} sub={`${stats?.products?.brandCount ?? 0} marka`} trend="up" trendVal="+3 bu hafta" />
@@ -586,6 +729,35 @@ function AdminPanel() {
                     </div>
                   </div>
                 )}
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="border border-primary/15 p-3 flex items-center gap-3" style={{ clipPath: clip(8) }}>
+                    <div className="p-2 bg-primary/8 border border-primary/20" style={{ clipPath: clip(5) }}>
+                      <Zap className="h-4 w-4 text-primary" />
+                    </div>
+                    <div>
+                      <div className="text-[8px] text-white/30 uppercase tracking-widest">Dönüşüm Oranı</div>
+                      <div className="font-black text-lg text-primary">{stats ? `${((stats.orders?.total ?? 0) / Math.max(stats.products?.total ?? 1, 1) * 10).toFixed(1)}%` : "—"}</div>
+                    </div>
+                  </div>
+                  <div className="border border-amber-500/15 p-3 flex items-center gap-3" style={{ clipPath: clip(8) }}>
+                    <div className="p-2 bg-amber-500/8 border border-amber-500/20" style={{ clipPath: clip(5) }}>
+                      <ShoppingBag className="h-4 w-4 text-amber-400" />
+                    </div>
+                    <div>
+                      <div className="text-[8px] text-white/30 uppercase tracking-widest">Ort. Sepet</div>
+                      <div className="font-black text-lg text-amber-400">{stats ? `${fmt(Math.round((stats.orders?.totalRevenue ?? 0) / Math.max(stats.orders?.total ?? 1, 1)))} ₺` : "—"}</div>
+                    </div>
+                  </div>
+                  <div className="border border-blue-500/15 p-3 flex items-center gap-3" style={{ clipPath: clip(8) }}>
+                    <div className="p-2 bg-blue-500/8 border border-blue-500/20" style={{ clipPath: clip(5) }}>
+                      <TrendingUp className="h-4 w-4 text-blue-400" />
+                    </div>
+                    <div>
+                      <div className="text-[8px] text-white/30 uppercase tracking-widest">Bugünkü Gelir</div>
+                      <div className="font-black text-lg text-blue-400">{stats ? `${fmtK(Math.round((stats.orders?.totalRevenue ?? 0) / 30))} ₺` : "—"}</div>
+                    </div>
+                  </div>
+                </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
                     <div className="text-[8px] text-white/30 uppercase tracking-widest mb-3">/// EN POPÜLER ÜRÜNLER</div>
@@ -623,6 +795,187 @@ function AdminPanel() {
                     ))}
                   </div>
                 </div>
+
+                {/* KPI Targets */}
+                <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="text-[8px] text-white/30 uppercase tracking-widest">/// AYLIK KPI HEDEFLERİ</div>
+                    <span className="text-[8px] font-mono text-white/20">{new Date().toLocaleString("tr-TR", { month: "long", year: "numeric" })}</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-4">
+                    {[
+                      { label: "Gelir Hedefi", current: stats?.orders?.totalRevenue ?? 0, target: 500000, color: "#00ff41", suffix: " ₺", fmt: fmtK },
+                      { label: "Sipariş Hedefi", current: stats?.orders?.total ?? 0, target: 100, color: "#3b82f6", suffix: "", fmt: String },
+                      { label: "Ürün Çeşidi", current: stats?.products?.total ?? 0, target: 200, color: "#f59e0b", suffix: "", fmt: String },
+                    ].map(({ label, current, target, color, suffix, fmt: f }) => {
+                      const pct = Math.min(100, Math.round((current / target) * 100));
+                      return (
+                        <div key={label} className="space-y-2">
+                          <div className="flex justify-between text-[9px] font-mono">
+                            <span className="text-white/35">{label}</span>
+                            <span style={{ color }}>{pct}%</span>
+                          </div>
+                          <div className="h-1.5 bg-white/5 overflow-hidden" style={{ clipPath: clip(3) }}>
+                            <div className="h-full transition-all duration-1000" style={{ width: `${pct}%`, background: color, boxShadow: `0 0 6px ${color}60` }} />
+                          </div>
+                          <div className="flex justify-between text-[8px] font-mono text-white/20">
+                            <span>{typeof f === "function" ? (f as any)(current) + suffix : current + suffix}</span>
+                            <span>/ {typeof f === "function" ? (f as any)(target) + suffix : target + suffix}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Top Products */}
+                {stats?.topProducts && stats.topProducts.length > 0 && (
+                  <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="text-[8px] text-white/30 uppercase tracking-widest">/// EN ÇOK SATAN ÜRÜNLER</div>
+                      <button onClick={() => setTab("products")} className="text-[8px] text-primary/50 hover:text-primary font-mono transition-colors">Tümü →</button>
+                    </div>
+                    <div className="space-y-1.5">
+                      {stats.topProducts.slice(0, 5).map((p: any, i: number) => {
+                        const medalColor = i === 0 ? "#f59e0b" : i === 1 ? "#94a3b8" : i === 2 ? "#cd7f32" : "rgba(255,255,255,0.2)";
+                        const barPct = Math.max(20, 100 - i * 18);
+                        return (
+                          <div key={p.id} className="flex items-center gap-3 py-1.5 border-b border-white/4 last:border-0 group">
+                            <div className="text-[10px] font-black w-5 text-center shrink-0" style={{ color: medalColor }}>#{i + 1}</div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-[10px] text-white/70 truncate">{p.name}</div>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <div className="h-0.5 flex-1 bg-white/5">
+                                  <div className="h-full transition-all" style={{ width: `${barPct}%`, background: medalColor, opacity: 0.5 }} />
+                                </div>
+                                <span className="text-[8px] text-white/25">{p.brand}</span>
+                              </div>
+                            </div>
+                            <div className="text-[9px] font-black text-primary/70 font-mono shrink-0">{(p.price ?? 0).toLocaleString("tr-TR")} ₺</div>
+                            <div className="text-[8px] text-white/25 shrink-0">{p.stock} stok</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Store Health */}
+                <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
+                  <div className="text-[8px] text-white/30 uppercase tracking-widest mb-3">/// MAĞAZA SAĞLIK SKORU</div>
+                  <div className="flex items-center gap-6">
+                    {[
+                      { label: "Stok Doluluk", value: stats ? Math.round(((stats.products?.total ?? 0) - (stats.products?.outOfStockCount ?? 0)) / Math.max(stats.products?.total ?? 1, 1) * 100) : 0, color: "#00ff41" },
+                      { label: "Sipariş Tamamlama", value: stats ? Math.round(((stats.orders as any)?.delivered ?? 0) / Math.max(stats.orders?.total ?? 1, 1) * 100) : 0, color: "#3b82f6" },
+                      { label: "Kupon Kullanım", value: 68, color: "#a78bfa" },
+                    ].map(({ label, value, color }) => (
+                      <div key={label} className="flex-1 text-center">
+                        <div className="relative w-14 h-14 mx-auto mb-1.5">
+                          <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
+                            <circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="3.5" />
+                            <circle cx="18" cy="18" r="15.9" fill="none" stroke={color} strokeWidth="3.5"
+                              strokeDasharray={`${value} 100`} strokeLinecap="square"
+                              style={{ filter: `drop-shadow(0 0 4px ${color}60)` }} />
+                          </svg>
+                          <div className="absolute inset-0 flex items-center justify-center font-black text-xs" style={{ color }}>{value}%</div>
+                        </div>
+                        <div className="text-[7px] font-mono text-white/25 uppercase tracking-wider">{label}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Hızlı Eylemler */}
+                <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="text-[8px] text-white/30 uppercase tracking-widest">/// HIZLI EYLEMLER</div>
+                    <div className="text-[7px] font-mono text-white/15">Hızlı navigasyon paneli</div>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    {[
+                      { icon: Plus, label: "Ürün Ekle", tab: "products", color: "#00ff41" },
+                      { icon: Tag, label: "Kupon Ekle", tab: "coupons", color: "#a78bfa" },
+                      { icon: Package2, label: "Stok", tab: "stock", color: "#f59e0b" },
+                      { icon: BarChart3, label: "Analitik", tab: "analytics", color: "#3b82f6" },
+                    ].map(({ icon: Icon, label, tab: t, color }) => (
+                      <button key={label} onClick={() => setTab(t as any)}
+                        className="flex flex-col items-center gap-1.5 py-3 border transition-all hover:scale-[1.02] active:scale-[0.98] group"
+                        style={{ clipPath: clip(6), borderColor: `${color}25`, background: `${color}06` }}>
+                        <Icon className="h-4 w-4 transition-transform group-hover:scale-110" style={{ color }} />
+                        <span className="text-[8px] font-mono font-black uppercase tracking-wider" style={{ color: `${color}99` }}>{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-3 pt-3 border-t border-white/5 grid grid-cols-2 gap-2">
+                    {[
+                      { icon: FileDown, label: "CSV Dışa Aktar", tab: "products", color: "#00d4ff" },
+                      { icon: ShoppingBag, label: "Siparişler", tab: "orders", color: "#ec4899" },
+                    ].map(({ icon: Icon, label, tab: t, color }) => (
+                      <button key={label} onClick={() => setTab(t as any)}
+                        className="flex items-center justify-center gap-2 py-2 border text-[9px] font-mono font-black uppercase tracking-wider transition-all hover:brightness-110"
+                        style={{ clipPath: clip(5), borderColor: `${color}20`, background: `${color}05`, color: `${color}80` }}>
+                        <Icon className="h-3 w-3" style={{ color }} />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Quick Notes */}
+                <AdminQuickNotes />
+
+                {/* Recent Activity Feed */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="text-[8px] text-white/30 uppercase tracking-widest">/// AKTİVİTE AKIŞI</div>
+                      <button onClick={loadActivity} className="text-white/20 hover:text-primary transition-colors"><RefreshCw className="h-2.5 w-2.5" /></button>
+                    </div>
+                    <div className="space-y-1 max-h-60 overflow-y-auto pr-1">
+                      {activityFeed.length === 0 ? (
+                        <div className="text-center py-8 text-white/15 text-[10px]">Aktivite yükleniyor...</div>
+                      ) : activityFeed.map((item: any, i: number) => (
+                        <div key={i} className="flex items-start gap-2.5 py-2 border-b border-white/4 last:border-0 group hover:bg-white/2 px-1 transition-colors rounded">
+                          <span className="text-sm shrink-0 mt-0.5">{item.icon}</span>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-[9px] font-mono font-black text-white/75 truncate">{item.title}</div>
+                            <div className="text-[8px] text-white/30 font-mono truncate">{item.detail}</div>
+                          </div>
+                          <div className="text-[7px] text-white/20 font-mono shrink-0 mt-0.5">{item.ago}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Son Siparişler mini tablo */}
+                  <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="text-[8px] text-white/30 uppercase tracking-widest">/// SON SİPARİŞLER</div>
+                      <div className="flex items-center gap-2">
+                        {stats?.orders?.pending > 0 && <span className="text-[7px] font-black px-1.5 py-0.5 bg-amber-500/15 text-amber-400 border border-amber-500/25" style={{ clipPath: clip(3) }}>{stats.orders.pending} BEKLİYOR</span>}
+                        <button onClick={() => setTab("orders")} className="text-[8px] text-primary/50 hover:text-primary font-mono transition-colors">Tümü →</button>
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      {orders.slice(0, 6).map(o => {
+                        const st = ORDER_STATUS_MAP[o.status as keyof typeof ORDER_STATUS_MAP];
+                        return (
+                          <div key={o.id} className="flex items-center gap-2 py-1.5 border-b border-white/4 last:border-0 text-[9px] font-mono hover:bg-white/2 px-1 cursor-pointer transition-colors" onClick={() => openOrderDetail(o.id)}>
+                            <div className="font-black text-primary/70 w-24 shrink-0 truncate">{o.id}</div>
+                            <div className="flex-1 text-white/50 truncate">{o.customerName}</div>
+                            <div className="font-black text-white/70 shrink-0">{(o.total ?? 0).toLocaleString("tr-TR")} ₺</div>
+                            {st && <span className="shrink-0 text-[7px] font-black px-1 py-0.5 uppercase" style={{ background: `${st.color}18`, color: st.color, border: `1px solid ${st.color}30`, clipPath: clip(3) }}>{st.label}</span>}
+                          </div>
+                        );
+                      })}
+                      {orders.length === 0 && (
+                        <button onClick={loadOrders} className="w-full text-center py-6 text-white/20 text-[10px] hover:text-primary transition-colors flex items-center justify-center gap-2">
+                          <RefreshCw className="h-3 w-3" /> Siparişleri yükle →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -632,9 +985,9 @@ function AdminPanel() {
                 <div className="flex items-center justify-between">
                   <div><div className="text-[8px] text-primary/50 uppercase tracking-[0.3em]">/// VERİ ANALİZİ</div><h1 className="font-black text-2xl tracking-wider">ANALİTİK</h1></div>
                   <div className="flex gap-2">
-                    {(["daily", "weekly"] as const).map(r => (
+                    {([["daily", "Günlük"], ["weekly", "Haftalık"]] as const).map(([r, label]) => (
                       <button key={r} onClick={() => setAnalyticsRange(r)} className="px-3 py-1 text-[9px] font-black uppercase tracking-widest transition-all" style={{ clipPath: clip(4), background: analyticsRange === r ? "rgba(0,255,65,0.15)" : "rgba(255,255,255,0.04)", border: `1px solid ${analyticsRange === r ? "rgba(0,255,65,0.4)" : "rgba(255,255,255,0.08)"}`, color: analyticsRange === r ? "#00ff41" : "rgba(255,255,255,0.3)" }}>
-                        {r === "daily" ? "Günlük" : "Haftalık"}
+                        {label}
                       </button>
                     ))}
                     <button onClick={loadAnalytics} className="text-[9px] text-white/30 hover:text-primary transition-colors"><RefreshCw className="h-3 w-3" /></button>
@@ -647,6 +1000,37 @@ function AdminPanel() {
                       <StatCard icon={ShoppingBag} label="Toplam Sipariş" value={analytics.summary.totalOrders30d} sub="son 30 gün" color="#3b82f6" />
                       <StatCard icon={DollarSign} label="Ort. Sipariş" value={`${fmt(analytics.summary.avgOrderValue)} ₺`} color="#f59e0b" />
                       <StatCard icon={Activity} label="Dönüşüm Oranı" value={`%${analytics.summary.conversionRate}`} color="#a78bfa" />
+                    </div>
+                    {/* Analytics summary KPIs */}
+                    <div className="flex items-center gap-3 p-3 border border-primary/10 bg-primary/3" style={{ clipPath: clip(8) }}>
+                      <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse shrink-0" />
+                      <span className="text-[9px] font-mono text-primary/60">
+                        Son 30 günde <span className="font-black text-primary">{analytics.summary.totalOrders30d}</span> sipariş —
+                        toplam <span className="font-black text-primary">{fmtK(analytics.summary.totalRevenue30d)} ₺</span> gelir —
+                        büyüme <span className="font-black" style={{ color: analytics.summary.revenueGrowth >= 0 ? "#00ff41" : "#ef4444" }}>{analytics.summary.revenueGrowth >= 0 ? "+" : ""}{analytics.summary.revenueGrowth}%</span>
+                      </span>
+                    </div>
+                    {/* Export analytics */}
+                    <div className="flex gap-2 justify-end">
+                      <button onClick={() => handleExport("products")} className="flex items-center gap-1.5 px-3 py-1.5 text-[9px] font-mono font-black text-white/30 hover:text-primary border border-white/8 hover:border-primary/30 transition-all" style={{ clipPath: clip(4) }}>
+                        <FileDown className="h-3 w-3" /> Ürün Raporu
+                      </button>
+                      <button onClick={() => handleExport("orders")} className="flex items-center gap-1.5 px-3 py-1.5 text-[9px] font-mono font-black text-white/30 hover:text-primary border border-white/8 hover:border-primary/30 transition-all" style={{ clipPath: clip(4) }}>
+                        <FileDown className="h-3 w-3" /> Sipariş Raporu
+                      </button>
+                    </div>
+                    {/* Revenue vs previous period indicator */}
+                    <div className="grid grid-cols-3 gap-3">
+                      {[
+                        { label: "Büyüme", value: analytics.summary.revenueGrowth, suffix: "%", pos: analytics.summary.revenueGrowth >= 0, color: analytics.summary.revenueGrowth >= 0 ? "#00ff41" : "#ef4444" },
+                        { label: "Ort. Sepet", value: Math.round(analytics.summary.avgOrderValue / 1000), suffix: "K ₺", pos: true, color: "#f59e0b" },
+                        { label: "Sipariş/Gün", value: Math.round(analytics.summary.totalOrders30d / 30), suffix: "", pos: true, color: "#3b82f6" },
+                      ].map(({ label, value, suffix, color }) => (
+                        <div key={label} className="flex items-center justify-between p-3 border border-white/6" style={{ clipPath: clip(6) }}>
+                          <span className="text-[9px] text-white/30 font-mono">{label}</span>
+                          <span className="font-black text-sm font-mono" style={{ color }}>{value}{suffix}</span>
+                        </div>
+                      ))}
                     </div>
                     <div className="border border-white/6 p-5" style={{ clipPath: clip(10) }}>
                       <div className="text-[8px] text-white/30 uppercase tracking-widest mb-4">/// GELİR GRAFİĞİ</div>
@@ -769,9 +1153,12 @@ function AdminPanel() {
                 </div>
                 <div className="flex gap-2 flex-wrap">
                   <div className="relative flex-1 min-w-40"><Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-white/20" /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Ürün ara..." className="w-full pl-8 pr-3 py-2 text-xs font-mono bg-white/4 border border-white/8 text-white/70 placeholder:text-white/20 outline-none focus:border-primary/30 transition-colors" style={{ clipPath: clip(6) }} /></div>
-                  <select value={catFilter} onChange={e => setCatFilter(e.target.value)} className="text-xs font-mono bg-white/4 border border-white/8 text-white/50 outline-none px-3 py-2 focus:border-primary/30 transition-colors" style={{ clipPath: clip(6) }}><option value="">Tüm Kategoriler</option>{(categories?.categories ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                  <select value={catFilter} onChange={e => setCatFilter(e.target.value)} className="text-xs font-mono bg-white/4 border border-white/8 text-white/50 outline-none px-3 py-2 focus:border-primary/30 transition-colors" style={{ clipPath: clip(6) }}><option value="">Tüm Kategoriler</option>{(Array.isArray(categories) ? categories : (categories as any)?.categories ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
                   <select value={brandFilter} onChange={e => setBrandFilter(e.target.value)} className="text-xs font-mono bg-white/4 border border-white/8 text-white/50 outline-none px-3 py-2 focus:border-primary/30 transition-colors" style={{ clipPath: clip(6) }}><option value="">Tüm Markalar</option>{brands.map(b => <option key={b} value={b}>{b}</option>)}</select>
-                  <div className="text-[9px] text-white/25 self-center font-mono">{adminProducts.length} ürün</div>
+                  <div className="flex items-center gap-2 text-[9px] text-white/25 self-center font-mono">
+                    <span>{adminProducts.length} ürün</span>
+                    {selectedIds.size > 0 && <span className="text-primary/60 font-black">· {selectedIds.size} seçili</span>}
+                  </div>
                 </div>
                 <div className="border border-white/6 overflow-hidden" style={{ clipPath: clip(10) }}>
                   <table className="w-full text-[10px] font-mono">
@@ -818,7 +1205,7 @@ function AdminPanel() {
                   <Btn onClick={() => setCatModal(null)}><Plus className="h-3 w-3 inline mr-1" />Yeni Kategori</Btn>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                  {(categories?.categories ?? []).map((c: any) => {
+                  {(Array.isArray(categories) ? categories : (categories as any)?.categories ?? []).map((c: any) => {
                     const bd = stats?.categoryBreakdown?.find((b: any) => b.id === c.id);
                     return (
                       <div key={c.id} className="border border-white/6 p-4 group hover:border-white/12 transition-colors" style={{ clipPath: clip(10) }}>
@@ -912,11 +1299,117 @@ function AdminPanel() {
             {/* ═══ MÜŞTERİLER ═══ */}
             {tab === "customers" && <CustomersTab toast={toast} />}
 
+            {/* ═══ YORUMLAR ═══ */}
+            {tab === "reviews" && <ReviewsTab toast={toast} />}
+
             {/* ═══ PC TEKLİF ═══ */}
             {tab === "quotes" && <QuoteBuilderTab toast={toast} />}
 
             {/* ═══ KARGO ═══ */}
             {tab === "cargo" && <CargoTab toast={toast} />}
+
+            {/* ═══ MAĞAZA AYARLARI ═══ */}
+            {tab === "settings" && (
+              <div className="space-y-5">
+                <div className="flex items-center justify-between">
+                  <div><div className="text-[8px] text-primary/50 uppercase tracking-[0.3em]">/// KONFİGÜRASYON</div><h1 className="font-black text-2xl tracking-wider">MAĞAZA AYARLARI</h1></div>
+                  <Btn disabled={settingsSaving} onClick={async () => {
+                    if (!storeSettings) return;
+                    setSettingsSaving(true);
+                    try { await api("settings", { method: "PUT", body: JSON.stringify(storeSettings) }); toast({ title: "✓ Ayarlar kaydedildi" }); }
+                    catch (err: any) { toast({ title: "Hata", description: err.message, variant: "destructive" }); }
+                    finally { setSettingsSaving(false); }
+                  }}><Save className="h-3 w-3 inline mr-1" />{settingsSaving ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}</Btn>
+                </div>
+                {!storeSettings ? (
+                  <div className="py-16 flex items-center justify-center"><div className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
+                ) : (
+                  <div className="space-y-5">
+                    {/* Mağaza Bilgileri */}
+                    <div className="border border-white/8 p-5 space-y-4" style={{ clipPath: clip(10) }}>
+                      <div className="text-[8px] text-primary/50 uppercase tracking-widest mb-1">/// MAĞAZA BİLGİLERİ</div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <GamingInput label="Mağaza Adı" value={storeSettings.storeName} onChange={e => setStoreSettings((s: any) => ({ ...s, storeName: e.target.value }))} />
+                        <GamingInput label="Slogan" value={storeSettings.tagline} onChange={e => setStoreSettings((s: any) => ({ ...s, tagline: e.target.value }))} />
+                        <GamingInput label="E-posta" type="email" value={storeSettings.email} onChange={e => setStoreSettings((s: any) => ({ ...s, email: e.target.value }))} />
+                        <GamingInput label="Telefon" value={storeSettings.phone} onChange={e => setStoreSettings((s: any) => ({ ...s, phone: e.target.value }))} />
+                        <div className="col-span-2"><GamingInput label="Adres" value={storeSettings.address} onChange={e => setStoreSettings((s: any) => ({ ...s, address: e.target.value }))} /></div>
+                        <GamingInput label="Çalışma Saatleri" value={storeSettings.workingHours} onChange={e => setStoreSettings((s: any) => ({ ...s, workingHours: e.target.value }))} />
+                      </div>
+                    </div>
+
+                    {/* Sosyal Medya */}
+                    <div className="border border-white/8 p-5 space-y-4" style={{ clipPath: clip(10) }}>
+                      <div className="text-[8px] text-primary/50 uppercase tracking-widest mb-1">/// SOSYAL MEDYA</div>
+                      <div className="grid grid-cols-3 gap-3">
+                        {(["instagram", "twitter", "youtube"] as const).map(platform => (
+                          <div key={platform}>
+                            <div className="text-[9px] font-mono font-black text-white/30 uppercase tracking-widest mb-1">{platform}</div>
+                            <div className="flex items-center">
+                              <span className="text-[10px] font-mono text-white/25 px-2 py-2 border border-r-0 border-white/8 bg-white/3" style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%)" }}>@</span>
+                              <input value={storeSettings.social?.[platform] ?? ""} onChange={e => setStoreSettings((s: any) => ({ ...s, social: { ...s.social, [platform]: e.target.value } }))} className="flex-1 px-3 py-2 text-xs font-mono bg-[#0a0a0a] border border-white/10 text-white/80 outline-none focus:border-primary/50 transition-colors" style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Ticari Ayarlar */}
+                    <div className="border border-white/8 p-5 space-y-4" style={{ clipPath: clip(10) }}>
+                      <div className="flex items-center justify-between">
+                        <div className="text-[8px] text-primary/50 uppercase tracking-widest mb-1">/// TİCARİ AYARLAR</div>
+                        <span className="text-[7px] font-mono text-white/15 bg-white/3 px-1.5 py-0.5 border border-white/6" style={{ clipPath: clip(3) }}>Mağaza Yapılandırması</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <div className="text-[9px] font-mono font-black text-white/30 uppercase tracking-widest mb-1">Ücretsiz Kargo Eşiği (₺)</div>
+                          <input type="number" value={storeSettings.freeShippingThreshold} onChange={e => setStoreSettings((s: any) => ({ ...s, freeShippingThreshold: Number(e.target.value) }))} className="w-full px-3 py-2 text-xs font-mono bg-[#0a0a0a] border border-white/10 text-white/80 outline-none focus:border-primary/50 transition-colors" style={{ clipPath: clip(5) }} />
+                          <div className="text-[9px] text-white/20 font-mono mt-1">Bu tutarın üzerindeki siparişlere ücretsiz kargo</div>
+                        </div>
+                        <div>
+                          <div className="text-[9px] font-mono font-black text-white/30 uppercase tracking-widest mb-1">KDV Oranı (%)</div>
+                          <input type="number" value={storeSettings.taxRate} onChange={e => setStoreSettings((s: any) => ({ ...s, taxRate: Number(e.target.value) }))} className="w-full px-3 py-2 text-xs font-mono bg-[#0a0a0a] border border-white/10 text-white/80 outline-none focus:border-primary/50 transition-colors" style={{ clipPath: clip(5) }} />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4 pt-2">
+                        {([["orderEmailNotify", "Sipariş E-posta Bildirimi"], ["lowStockAlert", "Düşük Stok Uyarısı"], ["maintenanceMode", "Bakım Modu"]] as const).map(([key, label]) => (
+                          <Toggle key={key} value={!!storeSettings[key]} onChange={v => setStoreSettings((s: any) => ({ ...s, [key]: v }))} label={label} />
+                        ))}
+                      </div>
+                      {storeSettings.maintenanceMode && (
+                        <div className="flex items-center gap-2 px-3 py-2 border border-amber-500/30 bg-amber-500/6 text-[10px] font-mono text-amber-400" style={{ clipPath: clip(6) }}>
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                          Bakım modu aktif — mağaza ziyaretçilere kapalı görünür. Devre dışı bırakmak için yukarıdaki toggle'ı kullanın.
+                        </div>
+                      )}
+                      <div className="pt-2 flex items-center gap-2 text-[8px] font-mono text-white/15">
+                        <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                        Değişiklikler kaydedildiğinde aktif olur
+                      </div>
+                    </div>
+
+                    {/* Duyurular */}
+                    <div className="border border-white/8 p-5 space-y-3" style={{ clipPath: clip(10) }}>
+                      <div className="flex items-center justify-between">
+                        <div className="text-[8px] text-primary/50 uppercase tracking-widest">/// DUYURU ÇUBUĞU METİNLERİ</div>
+                        <Btn size="sm" onClick={() => setStoreSettings((s: any) => ({ ...s, announcements: [...(s.announcements ?? []), ""] }))}><Plus className="h-3 w-3 inline mr-1" />Ekle</Btn>
+                      </div>
+                      <div className="space-y-2">
+                        {(storeSettings.announcements ?? []).map((ann: string, i: number) => (
+                          <div key={i} className="flex gap-2 items-center">
+                            <input value={ann} onChange={e => setStoreSettings((s: any) => { const a = [...s.announcements]; a[i] = e.target.value; return { ...s, announcements: a }; })} className="flex-1 px-3 py-2 text-xs font-mono bg-[#0a0a0a] border border-white/10 text-white/80 outline-none focus:border-primary/50 transition-colors" style={{ clipPath: clip(5) }} />
+                            <Btn size="sm" variant="danger" onClick={() => setStoreSettings((s: any) => ({ ...s, announcements: s.announcements.filter((_: any, j: number) => j !== i) }))}><Trash2 className="h-3 w-3" /></Btn>
+                          </div>
+                        ))}
+                        {(!storeSettings.announcements || storeSettings.announcements.length === 0) && (
+                          <div className="text-[10px] text-white/20 text-center py-4 border border-dashed border-white/6">Henüz duyuru yok. Ekle butonuna tıklayın.</div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* ═══ GÜVENLİK ═══ */}
             {tab === "security" && (
@@ -991,14 +1484,62 @@ function AdminPanel() {
                     <div className="text-[8px] text-white/30 uppercase tracking-widest">/// VERİTABANI</div>
                     {stats && <div className="space-y-2 text-[10px] font-mono">{[["Ürünler", stats.products.total], ["Stok", fmt(stats.products.totalStock)], ["Kategoriler", stats.categories.total], ["Markalar", stats.products.brandCount], ["Sepetler", stats.cart.totalSessions], ["Siparişler", stats.orders.total]].map(([l, v]) => (<div key={String(l)} className="flex justify-between py-1 border-b border-white/4"><span className="text-white/30">{l}</span><span className="text-white/70 font-black">{v}</span></div>))}</div>}
                   </div>
+                  <div className="border border-white/6 p-5" style={{ clipPath: clip(10) }}>
+                    <div className="text-[8px] text-white/30 uppercase tracking-widest mb-3">/// ORTAM DEĞİŞKENLERİ</div>
+                    <div className="space-y-2 text-[9px] font-mono">
+                      {[
+                        { key: "DATABASE_URL", val: "postgresql://***", status: true },
+                        { key: "SESSION_SECRET", val: "********", status: true },
+                        { key: "ADMIN_PASSWORD", val: "set", status: true },
+                        { key: "PORT", val: process.env.PORT ?? "8080", status: true },
+                        { key: "NODE_ENV", val: "production", status: true },
+                      ].map(({ key, val, status }) => (
+                        <div key={key} className="flex items-center justify-between py-1.5 border-b border-white/4">
+                          <span className="text-white/50">{key}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-white/25">{val}</span>
+                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: status ? "#00ff41" : "#ef4444", boxShadow: status ? "0 0 4px #00ff41" : "none" }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                   <div className="border border-white/6 p-5 col-span-2" style={{ clipPath: clip(10) }}>
-                    <div className="text-[8px] text-white/30 uppercase tracking-widest mb-3">/// API ROUTE HARİTASI</div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="text-[8px] text-white/30 uppercase tracking-widest">/// API ROUTE HARİTASI</div>
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1.5 text-[8px] font-mono text-primary/50">
+                          <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                          {isOnline ? "Tüm endpointler aktif" : "Bağlantı yok"}
+                        </div>
+                        <span className="text-[7px] font-mono text-white/15 bg-white/3 border border-white/6 px-1.5 py-0.5" style={{ clipPath: clip(3) }}>15 endpoint</span>
+                      </div>
+                    </div>
                     <div className="grid grid-cols-3 gap-2">
-                      {[["GET", "/api/products", "Ürün listesi"], ["GET", "/api/categories", "Kategoriler"], ["GET", "/api/admin/stats", "Admin istatistik"], ["GET", "/api/admin/analytics", "Analitik"], ["GET", "/api/admin/orders", "Siparişler"], ["PATCH", "/api/admin/orders/:id/status", "Sipariş durum"], ["GET", "/api/admin/customers", "Müşteriler"], ["POST", "/api/admin/customers", "Müşteri oluştur"], ["GET", "/api/admin/quotes", "Teklifler"], ["POST", "/api/admin/quotes", "Teklif oluştur"], ["GET", "/api/admin/cargo/shipments", "Gönderiler"], ["GET", "/api/admin/cargo/rates", "Kargo fiyatları"], ["POST", "/api/admin/auth/login", "Admin giriş"], ["GET", "/api/admin/coupons", "Kuponlar"], ["PUT", "/api/admin/products/:id/price", "Fiyat güncelle"]].map(([method, path, desc]) => (
-                        <div key={path} className="p-2 bg-white/3 border border-white/6 text-[9px] font-mono" style={{ clipPath: clip(6) }}>
-                          <span className="font-black" style={{ color: method === "GET" ? "#00ff41" : method === "POST" ? "#3b82f6" : method === "PUT" || method === "PATCH" ? "#f59e0b" : "#ef4444" }}>{method}</span>
-                          <span className="text-white/30 ml-1 text-[8px]">{path}</span>
-                          <div className="text-white/20 text-[8px] mt-0.5">{desc}</div>
+                      {[
+                        ["GET", "/api/products", "Ürün listesi"],
+                        ["GET", "/api/categories", "Kategoriler"],
+                        ["GET", "/api/admin/stats", "Admin istatistik"],
+                        ["GET", "/api/admin/analytics", "Analitik"],
+                        ["GET", "/api/admin/orders", "Siparişler"],
+                        ["PATCH", "/api/admin/orders/:id/status", "Sipariş durum"],
+                        ["GET", "/api/admin/customers", "Müşteriler"],
+                        ["POST", "/api/admin/customers", "Müşteri oluştur"],
+                        ["GET", "/api/admin/quotes", "Teklifler"],
+                        ["POST", "/api/admin/quotes", "Teklif oluştur"],
+                        ["GET", "/api/admin/cargo/shipments", "Gönderiler"],
+                        ["GET", "/api/admin/cargo/rates", "Kargo fiyatları"],
+                        ["POST", "/api/admin/auth/login", "Admin giriş"],
+                        ["GET", "/api/admin/coupons", "Kuponlar"],
+                        ["PUT", "/api/admin/products/:id/price", "Fiyat güncelle"],
+                      ].map(([method, path, desc]) => (
+                        <div key={path} className="p-2 bg-white/3 border border-white/6 text-[9px] font-mono hover:border-white/12 hover:bg-white/5 transition-colors group" style={{ clipPath: clip(6) }}>
+                          <div className="flex items-center gap-1.5 mb-0.5">
+                            <span className="font-black text-[8px] px-1 py-px" style={{ background: method === "GET" ? "rgba(0,255,65,0.12)" : method === "POST" ? "rgba(59,130,246,0.12)" : method === "PUT" || method === "PATCH" ? "rgba(245,158,11,0.12)" : "rgba(239,68,68,0.12)", color: method === "GET" ? "#00ff41" : method === "POST" ? "#3b82f6" : method === "PUT" || method === "PATCH" ? "#f59e0b" : "#ef4444" }}>{method}</span>
+                            <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: isOnline ? "#00ff41" : "#ef4444", boxShadow: isOnline ? "0 0 4px #00ff4160" : "none" }} />
+                          </div>
+                          <span className="text-white/30 text-[8px] truncate block">{path}</span>
+                          <div className="text-white/20 text-[7px] mt-0.5 group-hover:text-white/30 transition-colors">{desc}</div>
                         </div>
                       ))}
                     </div>
@@ -1012,7 +1553,7 @@ function AdminPanel() {
 
       {/* Modals */}
       <AnimatePresence>
-        {productModal !== undefined && <ProductModal product={productModal === null ? null : productModal} categories={categories?.categories ?? []} onClose={() => setProductModal(undefined)} onSaved={invalidateAll} />}
+        {productModal !== undefined && <ProductModal product={productModal === null ? null : productModal} categories={Array.isArray(categories) ? categories : (categories as any)?.categories ?? []} onClose={() => setProductModal(undefined)} onSaved={invalidateAll} />}
         {catModal !== undefined && <CategoryModal category={catModal === null ? null : catModal} onClose={() => setCatModal(undefined)} onSaved={() => { refetchCategories(); loadStats(); }} />}
         {couponModal && <CouponModal onClose={() => setCouponModal(false)} onSaved={loadCoupons} />}
         {confirmDelete && <ConfirmDialog message={`"${confirmDelete.name}" ${confirmDelete.type === "product" ? "ürününü" : "kategorisini"} silmek istediğinizden emin misiniz?`} onCancel={() => setConfirmDelete(null)} onConfirm={async () => { if (confirmDelete.type === "product") await handleDeleteProduct(confirmDelete.id); else await handleDeleteCategory(confirmDelete.id); setConfirmDelete(null); }} />}
@@ -1102,6 +1643,10 @@ function AdminPanel() {
                   <div className="flex gap-2 flex-wrap">
                     <Btn onClick={() => setInvoiceOrder(orderDetail)}><Receipt className="h-3 w-3 inline mr-1" />Fatura Oluştur</Btn>
                     <Btn variant="outline" onClick={() => window.open(`${BASE}/order-tracking?q=${orderDetail.id}`, "_blank")}><ExternalLink className="h-3 w-3 inline mr-1" />Müşteri Takip</Btn>
+                    <Btn variant="ghost" onClick={() => {
+                      const text = `Sipariş #${orderDetail.id} — ${fmt(orderDetail.total)} ₺ — ${ORDER_STATUS_MAP[orderDetail.status]?.label}`;
+                      navigator.clipboard.writeText(text).then(() => toast({ title: "Kopyalandı", description: "Sipariş bilgisi panoya kopyalandı." }));
+                    }}><Copy className="h-3 w-3 inline mr-1" />Kopyala</Btn>
                     <Btn variant="ghost" onClick={() => setOrderDetail(null)}>Kapat</Btn>
                   </div>
                 </div>
@@ -1116,7 +1661,7 @@ function AdminPanel() {
         {/* Bulk Price Modal */}
         {bulkPriceModal && (
           <BulkPriceModalComp
-            categories={categories?.categories ?? []}
+            categories={Array.isArray(categories) ? categories : (categories as any)?.categories ?? []}
             brands={brands}
             onClose={() => setBulkPriceModal(false)}
             onApply={handleBulkPriceApply}

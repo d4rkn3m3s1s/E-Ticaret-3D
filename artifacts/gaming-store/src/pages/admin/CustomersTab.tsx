@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Users, Plus, Edit, Trash2, Search, X, Save, Building2, User,
   Phone, Mail, MapPin, CreditCard, Wallet, FileText,
-  ArrowUpRight, ArrowDownRight, Check,
+  ArrowUpRight, ArrowDownRight, Check, AlertTriangle,
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
