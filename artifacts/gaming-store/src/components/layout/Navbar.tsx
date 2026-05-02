@@ -5,7 +5,7 @@ import { getSessionId } from "@/lib/cart-session";
 import {
   ShoppingCart, Monitor, Cpu, Zap, HardDrive, Wind, Box,
   Keyboard, Mouse, Headphones, MonitorPlay, Wifi, Package,
-  ChevronDown, Bot, ArrowRight, Wrench, Star, Search, Heart, Layers, X
+  ChevronDown, Bot, ArrowRight, Wrench, Star, Search, Heart, Layers, X, Shield
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
@@ -261,6 +261,15 @@ export function Navbar() {
             )}
           </AnimatePresence>
         </div>
+
+        {/* Admin shortcut */}
+        <Link href="/admin">
+          <button className="flex items-center gap-1.5 px-2 py-1.5 border border-white/8 hover:border-primary/40 transition-all group"
+            style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }}
+            title="Admin Paneli">
+            <Shield className="h-3.5 w-3.5 text-white/25 group-hover:text-primary transition-colors" />
+          </button>
+        </Link>
 
         {/* Wishlist */}
         <Link href="/wishlist">

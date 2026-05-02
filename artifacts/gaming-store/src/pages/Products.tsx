@@ -26,8 +26,11 @@ export function Products() {
   const [sort, setSort] = useState<any>(searchParams.get("sort") || "popular");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
-  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [selectedBrands, setSelectedBrands] = useState<string[]>(
+    searchParams.get("brand") ? [searchParams.get("brand")!] : []
+  );
   const [minRating, setMinRating] = useState(0);
+  const [inStockOnly, setInStockOnly] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [visibleCount, setVisibleCount] = useState(12);
@@ -52,7 +55,7 @@ export function Products() {
     return Array.from(new Set(productData.products.map((p) => p.brand))).sort();
   }, [productData]);
 
-  // Client-side brand + price + rating filter
+  // Client-side brand + price + rating + stock filter
   const filtered = useMemo(() => {
     if (!productData?.products) return [];
     return productData.products.filter((p) => {
@@ -60,16 +63,17 @@ export function Products() {
       if (minPrice && p.price < Number(minPrice.replace(/\D/g, ""))) return false;
       if (maxPrice && p.price > Number(maxPrice.replace(/\D/g, ""))) return false;
       if (minRating > 0 && p.rating < minRating) return false;
+      if (inStockOnly && p.stock === 0) return false;
       return true;
     });
-  }, [productData, selectedBrands, minPrice, maxPrice, minRating]);
+  }, [productData, selectedBrands, minPrice, maxPrice, minRating, inStockOnly]);
 
-  const activeCount = [category, isReadySystem, newArrival, featured, selectedBrands.length > 0, minPrice, maxPrice, minRating > 0].filter(Boolean).length;
+  const activeCount = [category, isReadySystem, newArrival, featured, selectedBrands.length > 0, minPrice, maxPrice, minRating > 0, inStockOnly].filter(Boolean).length;
 
   const clearAll = () => {
     setSearch(""); setCategory(""); setIsReadySystem(false);
     setNewArrival(false); setFeatured(false); setSort("popular");
-    setMinPrice(""); setMaxPrice(""); setSelectedBrands([]); setMinRating(0);
+    setMinPrice(""); setMaxPrice(""); setSelectedBrands([]); setMinRating(0); setInStockOnly(false);
   };
 
   const toggleBrand = (b: string) =>
@@ -136,21 +140,27 @@ export function Products() {
       <div className="flex items-center gap-2 mb-4 flex-wrap">
         <span className="text-[8px] font-mono font-black text-white/20 uppercase tracking-widest shrink-0">Hızlı:</span>
         {[
-          { label: "⚡ RTX 4090", filter: () => setSearch("RTX 4090") },
-          { label: "🔥 Ryzen 9", filter: () => setSearch("Ryzen 9") },
-          { label: "💾 DDR5 RAM", filter: () => setSearch("DDR5") },
-          { label: "🖥 Hazır PC", filter: () => { setCategory("hazir-sistemler"); setSearch(""); } },
-          { label: "❄ Soğutma", filter: () => setCategory("sogutma") },
-          { label: "🎮 Yeni Gelenler", filter: () => { setNewArrival(true); setSearch(""); } },
-          { label: "🏷 İndirimli", filter: () => setFeatured(true) },
-        ].map(({ label, filter }) => (
+          { label: "⚡ RTX 4090", filter: () => { clearAll(); setSearch("RTX 4090"); } },
+          { label: "🔥 Ryzen 9", filter: () => { clearAll(); setSearch("Ryzen 9"); } },
+          { label: "💾 DDR5 RAM", filter: () => { clearAll(); setSearch("DDR5"); } },
+          { label: "🖥 Hazır PC", filter: () => { clearAll(); setCategory("hazir-sistemler"); } },
+          { label: "❄ Soğutma", filter: () => { clearAll(); setCategory("sogutma"); } },
+          { label: "🎮 Yeni Gelenler", filter: () => { clearAll(); setNewArrival(true); } },
+          { label: "🏷 İndirimli", filter: () => { clearAll(); setFeatured(true); } },
+          { label: "✅ Stokta Var", filter: () => setInStockOnly(v => !v), active: inStockOnly },
+        ].map(({ label, filter, active }) => (
           <motion.button
             key={label}
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.97 }}
             onClick={filter}
-            className="px-2.5 py-1 text-[9px] font-mono font-black uppercase tracking-wider border border-white/8 text-white/30 hover:border-primary/40 hover:text-primary/70 transition-all"
-            style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}
+            className="px-2.5 py-1 text-[9px] font-mono font-black uppercase tracking-wider border transition-all"
+            style={{
+              clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))",
+              borderColor: active ? "rgba(0,255,65,0.5)" : "rgba(255,255,255,0.08)",
+              color: active ? "#00ff41" : "rgba(255,255,255,0.3)",
+              background: active ? "rgba(0,255,65,0.08)" : "transparent",
+            }}
           >
             {label}
           </motion.button>
@@ -300,6 +310,25 @@ export function Products() {
                     </button>
                   ))}
                 </div>
+              </div>
+
+              {/* Stock filter */}
+              <div>
+                <p className="text-[9px] font-mono font-black text-white/25 uppercase tracking-widest mb-2">/// STOK</p>
+                <button onClick={() => setInStockOnly(v => !v)}
+                  className="w-full flex items-center gap-2 px-2.5 py-2 text-[10px] font-bold transition-all border"
+                  style={{
+                    background: inStockOnly ? "rgba(0,255,65,0.08)" : "transparent",
+                    borderColor: inStockOnly ? "rgba(0,255,65,0.4)" : "rgba(255,255,255,0.08)",
+                    color: inStockOnly ? "#00ff41" : "rgba(255,255,255,0.4)",
+                    clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))",
+                  }}>
+                  <div className="w-3 h-3 border flex items-center justify-center shrink-0"
+                    style={{ borderColor: inStockOnly ? "#00ff41" : "rgba(255,255,255,0.2)", background: inStockOnly ? "rgba(0,255,65,0.2)" : "transparent" }}>
+                    {inStockOnly && <div className="w-1.5 h-1.5 bg-primary" />}
+                  </div>
+                  Yalnızca Stokta Olanlar
+                </button>
               </div>
 
               {/* Quick filters */}

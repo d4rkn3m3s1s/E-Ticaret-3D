@@ -162,23 +162,40 @@ export function Home() {
       {/* ── OEM Packages banner ── */}
       <section className="container mx-auto px-4 pb-8">
         <Link href="/products">
-          <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-indigo-900/40 via-card to-purple-900/30 border border-secondary/20 p-6 cursor-pointer hover:border-secondary/40 transition-colors group">
-            <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgxNzAsMCwyNTUsMC4wNSkiIHN0cm9rZS13aWR0aD0iMSIvPjwvcGF0dGVybj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0idXJsKCNncmlkKSIvPjwvc3ZnPg==')] opacity-50" />
-            <div className="relative flex items-center justify-between">
-              <div className="space-y-1">
-                <Badge className="bg-secondary/20 text-secondary border-secondary/30 text-[10px] font-mono">
-                  OEM PAKETLER
-                </Badge>
-                <h3 className="text-xl font-mono font-black text-foreground">
-                  Kurumsal Donanım Kitleri
-                </h3>
-                <p className="text-sm text-muted-foreground max-w-lg">
-                  Şirketiniz veya kurumunuz için toplu sipariş avantajlarından yararlanın. Özel fiyat ve öncelikli teslimat.
+          <div className="relative overflow-hidden border border-primary/15 hover:border-primary/35 transition-colors group cursor-pointer"
+            style={{
+              clipPath: "polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))",
+              background: "linear-gradient(135deg, #090909 0%, #0d130d 50%, #080808 100%)",
+            }}>
+            {/* Grid overlay */}
+            <div className="absolute inset-0 pointer-events-none"
+              style={{
+                backgroundImage: "linear-gradient(rgba(0,255,65,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,65,0.025) 1px, transparent 1px)",
+                backgroundSize: "30px 30px",
+              }}
+            />
+            <div className="absolute top-0 right-[14px] w-[14px] h-[14px] border-t-2 border-r-2 border-primary/30 pointer-events-none" />
+            <div className="absolute bottom-0 left-[14px] w-[14px] h-[14px] border-b-2 border-l-2 border-primary/15 pointer-events-none" />
+            <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-gradient-to-b from-transparent via-primary/30 to-transparent" />
+            <div className="relative flex items-center justify-between p-6">
+              <div className="space-y-1.5">
+                <div className="text-[8px] font-mono font-black text-primary/50 uppercase tracking-[0.3em]">/// KURUMSAL ÇÖZÜMLER</div>
+                <h3 className="text-xl font-mono font-black text-white">Toplu Sipariş & OEM Paketler</h3>
+                <p className="text-sm text-white/30 max-w-lg leading-relaxed">
+                  Şirketiniz için donanım altyapısı kurun — özel fiyat, öncelikli teslimat ve 3 yıl garanti.
                 </p>
+                <div className="flex items-center gap-4 pt-1">
+                  {["Özel Fiyat", "Öncelikli Teslimat", "3 Yıl Garanti", "Teknik Destek"].map(f => (
+                    <div key={f} className="flex items-center gap-1 text-[9px] font-mono text-primary/50">
+                      <span className="text-primary">✓</span> {f}
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="shrink-0 flex items-center gap-2 text-secondary group-hover:translate-x-1 transition-transform">
-                <span className="text-sm font-bold hidden md:block">Teklif Al</span>
-                <ArrowRight className="h-5 w-5" />
+              <div className="shrink-0 flex items-center gap-2 px-4 py-2 border border-primary/30 bg-primary/6 group-hover:bg-primary/12 transition-colors"
+                style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+                <span className="font-mono font-black text-sm text-primary hidden md:block">Teklif Al</span>
+                <ArrowRight className="h-4 w-4 text-primary group-hover:translate-x-1 transition-transform" />
               </div>
             </div>
           </div>
@@ -320,6 +337,27 @@ export function Home() {
               ))}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* ── Live Stats Banner ── */}
+      <section className="py-6 border-y border-white/6 bg-[#080808]">
+        <div className="container mx-auto px-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-0 divide-x divide-white/6">
+            {[
+              { label: "Mutlu Müşteri", value: summary?.totalProducts ? 12847 + summary.totalProducts * 100 : 12847, suffix: "+", color: "#00ff41" },
+              { label: "Ürün Çeşidi", value: summary?.totalProducts ?? 0, suffix: " SKU", color: "#00d4ff" },
+              { label: "Toplam Stok", value: summary?.totalStock ?? 0, suffix: " adet", color: "#f59e0b" },
+              { label: "Yıldızlı Yorum", value: 4820, suffix: "+", color: "#00ff41" },
+            ].map(({ label, value, suffix, color }) => (
+              <div key={label} className="px-6 py-4 text-center group">
+                <div className="font-mono font-black text-2xl transition-all" style={{ color, textShadow: `0 0 16px ${color}40` }}>
+                  <AnimatedCounter value={value} />{suffix}
+                </div>
+                <div className="text-[9px] font-mono text-white/25 uppercase tracking-widest mt-1">{label}</div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

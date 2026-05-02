@@ -23,7 +23,7 @@ const queryClient = new QueryClient({
   },
 });
 
-function Router() {
+function StoreRouter() {
   return (
     <AppLayout>
       <Switch>
@@ -36,10 +36,18 @@ function Router() {
         <Route path="/build" component={Build} />
         <Route path="/compare" component={Compare} />
         <Route path="/checkout" component={Checkout} />
-        <Route path="/admin" component={Admin} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
+  );
+}
+
+function Router() {
+  return (
+    <Switch>
+      <Route path="/admin" component={Admin} />
+      <Route component={StoreRouter} />
+    </Switch>
   );
 }
 
