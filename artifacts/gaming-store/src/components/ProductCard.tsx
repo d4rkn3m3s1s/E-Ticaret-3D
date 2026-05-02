@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Link } from "wouter";
 import { Product } from "@workspace/api-client-react";
-import { ShoppingCart, Star, Heart, Eye, Zap } from "lucide-react";
+import { ShoppingCart, Star, Heart, Eye, Zap, GitCompare, Truck } from "lucide-react";
 import { useAddToCart, getGetCartQueryKey } from "@workspace/api-client-react";
 import { getSessionId } from "@/lib/cart-session";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,7 +19,8 @@ export function ProductCard({ product }: ProductCardProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const addToCartMutation = useAddToCart();
-  const { toggle, has } = useWishlist();
+  const { toggle: wishToggle, has: wishHas } = useWishlist();
+  const { toggle: compareToggle, has: compareHas, isFull } = useCompare();
   const [quickView, setQuickView] = useState(false);
 
   const handleAddToCart = (e: React.MouseEvent) => {
@@ -39,22 +40,30 @@ export function ProductCard({ product }: ProductCardProps) {
     );
   };
 
-  const handleWishlist = (e: React.MouseEvent) => {
+  const handleWishlist = (e: React.MouseEvent) => { e.preventDefault(); wishToggle(product.id); };
+  const handleQuickView = (e: React.MouseEvent) => { e.preventDefault(); setQuickView(true); };
+  const handleCompare = (e: React.MouseEvent) => {
     e.preventDefault();
-    toggle(product.id);
-  };
-
-  const handleQuickView = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setQuickView(true);
+    if (!compareHas(product.id) && isFull) {
+      toast({ title: "Karşılaştırma Dolu", description: "Maksimum 3 ürün karşılaştırabilirsiniz.", variant: "destructive" });
+      return;
+    }
+    compareToggle(product.id);
   };
 
   const discount = product.originalPrice
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
-    : 0;
+    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0;
 
-  const isWishlisted = has(product.id);
+  const isWishlisted = wishHas(product.id);
+  const isCompared = compareHas(product.id);
   const isLowStock = product.stock > 0 && product.stock <= 5;
+
+  // Deterministic "viewer" count seeded by product id
+  const viewerCount = useMemo(() => (product.id * 13 + 7) % 44 + 6, [product.id]);
+  // Free shipping for products > 5000₺
+  const freeShipping = product.price >= 5000;
+  // Stock bar (cap at 20 for visual)
+  const stockBarPct = Math.min(100, (product.stock / 20) * 100);
 
   return (
     <>
@@ -80,25 +89,37 @@ export function ProductCard({ product }: ProductCardProps) {
               {/* Scan lines */}
               <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent,transparent_3px,rgba(0,0,0,0.05)_3px,rgba(0,0,0,0.05)_4px)] z-10 pointer-events-none" />
 
+              {/* Viewer count — top left live badge */}
+              <div className="absolute top-2 left-2 z-30 flex items-center gap-1 px-1.5 py-0.5 bg-black/80 border border-white/10"
+                style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}>
+                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                <span className="text-[8px] font-mono text-white/40">{viewerCount} inceliyor</span>
+              </div>
+
               {/* Action buttons — appear on hover */}
               <div className="absolute top-2 right-2 z-30 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 translate-x-2 group-hover:translate-x-0 transition-all duration-200">
-                <button
-                  onClick={handleWishlist}
+                <button onClick={handleWishlist}
                   className="w-7 h-7 flex items-center justify-center border transition-all"
                   style={{
                     clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))",
                     background: isWishlisted ? "rgba(255,34,0,0.15)" : "rgba(0,0,0,0.7)",
                     borderColor: isWishlisted ? "rgba(255,34,0,0.6)" : "rgba(255,255,255,0.15)",
-                  }}
-                >
+                  }}>
                   <Heart className={`w-3 h-3 transition-colors ${isWishlisted ? "fill-secondary text-secondary" : "text-white/50"}`} />
                 </button>
-                <button
-                  onClick={handleQuickView}
+                <button onClick={handleQuickView}
                   className="w-7 h-7 flex items-center justify-center border border-white/15 bg-black/70 transition-all hover:border-primary/50"
-                  style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}
-                >
+                  style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}>
                   <Eye className="w-3 h-3 text-white/50 hover:text-primary" />
+                </button>
+                <button onClick={handleCompare}
+                  className="w-7 h-7 flex items-center justify-center border transition-all"
+                  style={{
+                    clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))",
+                    background: isCompared ? "rgba(0,170,255,0.15)" : "rgba(0,0,0,0.7)",
+                    borderColor: isCompared ? "rgba(0,170,255,0.6)" : "rgba(255,255,255,0.15)",
+                  }}>
+                  <GitCompare className={`w-3 h-3 ${isCompared ? "text-blue-400" : "text-white/50"}`} />
                 </button>
               </div>
 
@@ -106,24 +127,20 @@ export function ProductCard({ product }: ProductCardProps) {
               {product.newArrival && (
                 <div className="absolute top-0 left-0 z-20">
                   <div className="bg-secondary text-white text-[9px] font-black tracking-widest px-2 py-1 uppercase"
-                    style={{ clipPath: "polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%)" }}>
-                    YENİ
-                  </div>
+                    style={{ clipPath: "polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%)" }}>YENİ</div>
                 </div>
               )}
               {discount > 0 && (
-                <div className="absolute top-0 right-0 z-20">
-                  <div className="bg-secondary text-white font-black px-2 py-1 text-xs"
-                    style={{ clipPath: "polygon(6px 0, 100% 0, 100% 100%, 0 100%)" }}>
-                    %{discount}
+                <div className="absolute bottom-2 left-2 z-20">
+                  <div className="bg-secondary text-white font-black px-2 py-0.5 text-[9px] tracking-wider"
+                    style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}>
+                    %{discount} İNDİRİM
                   </div>
                 </div>
               )}
               {product.stock === 0 && (
                 <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/70">
-                  <span className="text-white/50 font-mono font-bold text-xs tracking-widest border border-white/20 px-3 py-1">
-                    STOK YOK
-                  </span>
+                  <span className="text-white/50 font-mono font-bold text-xs tracking-widest border border-white/20 px-3 py-1">STOK YOK</span>
                 </div>
               )}
 
@@ -155,11 +172,34 @@ export function ProductCard({ product }: ProductCardProps) {
                 <span className="text-[10px] text-muted-foreground ml-1">({product.reviewCount})</span>
               </div>
 
-              {/* Low stock urgency */}
-              {isLowStock && (
-                <div className="flex items-center gap-1 text-[9px] font-bold text-orange-400">
-                  <Zap className="h-2.5 w-2.5" />
-                  Son {product.stock} adet!
+              {/* Stock progress bar */}
+              {product.stock > 0 && product.stock <= 20 && (
+                <div className="space-y-0.5">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[8px] font-mono text-white/25">Stok Durumu</span>
+                    {isLowStock && (
+                      <span className="text-[8px] font-bold text-orange-400 flex items-center gap-0.5">
+                        <Zap className="h-2 w-2" /> Son {product.stock}!
+                      </span>
+                    )}
+                  </div>
+                  <div className="h-[3px] w-full bg-white/6 overflow-hidden"
+                    style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%)" }}>
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${stockBarPct}%` }}
+                      transition={{ duration: 0.8, delay: 0.1, ease: "easeOut" }}
+                      className="h-full"
+                      style={{ background: stockBarPct > 50 ? "#00ff41" : stockBarPct > 20 ? "#f59e0b" : "#ef4444" }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Free shipping badge */}
+              {freeShipping && (
+                <div className="flex items-center gap-1 text-[9px] font-bold text-primary/60">
+                  <Truck className="h-2.5 w-2.5" /> Ücretsiz Kargo
                 </div>
               )}
 

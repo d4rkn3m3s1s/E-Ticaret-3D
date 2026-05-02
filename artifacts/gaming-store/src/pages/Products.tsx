@@ -1,217 +1,361 @@
-import { useState } from "react";
-import { useLocation } from "wouter";
+import { useState, useMemo } from "react";
 import { useListProducts, useListCategories } from "@workspace/api-client-react";
 import { ProductCard } from "@/components/ProductCard";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, Filter, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import {
+  Search, SlidersHorizontal, X, ChevronDown, LayoutGrid, List,
+  Tag, Zap, Star, Package
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+
+const SORT_OPTIONS = [
+  { value: "popular", label: "En Popüler" },
+  { value: "newest", label: "En Yeniler" },
+  { value: "price_asc", label: "Ucuzdan Pahalıya" },
+  { value: "price_desc", label: "Pahalıdan Ucuza" },
+];
 
 export function Products() {
-  const [location] = useLocation();
   const searchParams = new URLSearchParams(window.location.search);
-  
+
   const [search, setSearch] = useState(searchParams.get("search") || "");
   const [category, setCategory] = useState(searchParams.get("category") || "");
   const [isReadySystem, setIsReadySystem] = useState(searchParams.get("isReadySystem") === "true");
   const [newArrival, setNewArrival] = useState(searchParams.get("newArrival") === "true");
   const [featured, setFeatured] = useState(searchParams.get("featured") === "true");
   const [sort, setSort] = useState<any>(searchParams.get("sort") || "popular");
-  
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   const { data: categories } = useListCategories();
-  
   const { data: productData, isLoading } = useListProducts({
     search: search || undefined,
     category: category || undefined,
     isReadySystem: isReadySystem || undefined,
     newArrival: newArrival || undefined,
     featured: featured || undefined,
-    sort: sort,
-    limit: 50
-  } as any); // Type cast due to some API schema mismatch with generated hook
+    sort,
+    limit: 50,
+  } as any);
 
-  const activeFiltersCount = [category, isReadySystem, newArrival, featured].filter(Boolean).length;
+  // Extract unique brands
+  const allBrands = useMemo(() => {
+    if (!productData?.products) return [];
+    return Array.from(new Set(productData.products.map((p) => p.brand))).sort();
+  }, [productData]);
 
-  const handleClearFilters = () => {
-    setSearch("");
-    setCategory("");
-    setIsReadySystem(false);
-    setNewArrival(false);
-    setFeatured(false);
-    setSort("popular");
+  // Client-side brand + price filter
+  const filtered = useMemo(() => {
+    if (!productData?.products) return [];
+    return productData.products.filter((p) => {
+      if (selectedBrands.length && !selectedBrands.includes(p.brand)) return false;
+      if (minPrice && p.price < Number(minPrice.replace(/\D/g, ""))) return false;
+      if (maxPrice && p.price > Number(maxPrice.replace(/\D/g, ""))) return false;
+      return true;
+    });
+  }, [productData, selectedBrands, minPrice, maxPrice]);
+
+  const activeCount = [category, isReadySystem, newArrival, featured, selectedBrands.length > 0, minPrice, maxPrice].filter(Boolean).length;
+
+  const clearAll = () => {
+    setSearch(""); setCategory(""); setIsReadySystem(false);
+    setNewArrival(false); setFeatured(false); setSort("popular");
+    setMinPrice(""); setMaxPrice(""); setSelectedBrands([]);
   };
+
+  const toggleBrand = (b: string) =>
+    setSelectedBrands((prev) => prev.includes(b) ? prev.filter((x) => x !== b) : [...prev, b]);
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row items-baseline justify-between mb-8 gap-4">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-7">
         <div>
-          <h1 className="text-3xl font-mono font-bold tracking-tight">TÜM ÜRÜNLER</h1>
-          {productData && !isLoading && (
-            <p className="text-muted-foreground mt-1">{productData.total} ürün bulundu</p>
+          <div className="flex items-center gap-2 mb-0.5">
+            <span className="text-[9px] font-mono text-white/20 uppercase tracking-widest">/// KATEGORİ</span>
+            {category && <span className="text-[9px] font-mono text-primary/60 uppercase tracking-widest">/ {category}</span>}
+          </div>
+          <h1 className="font-mono font-black text-2xl tracking-wide text-white">
+            {category ? category.toUpperCase().replace(/-/g, " ") : "TÜM ÜRÜNLER"}
+          </h1>
+          {!isLoading && (
+            <p className="text-[11px] text-white/30 font-mono mt-0.5">
+              {filtered.length} / {productData?.total ?? 0} ürün gösteriliyor
+            </p>
           )}
         </div>
-        
-        <div className="flex w-full md:w-auto items-center space-x-2">
-          <div className="relative flex-1 md:w-[300px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Ürün ara..." 
+
+        <div className="flex items-center gap-2 w-full md:w-auto">
+          {/* Search */}
+          <div className="relative flex-1 md:w-72">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/25" />
+            <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 bg-card border-border focus-visible:ring-primary"
+              placeholder="Ürün, marka, model ara..."
+              className="w-full pl-9 pr-4 py-2.5 text-xs bg-white/4 border border-white/10 text-white/70 placeholder:text-white/20 outline-none focus:border-primary/40 transition-colors"
+              style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}
             />
           </div>
-          
-          <Button 
-            variant="outline" 
-            size="icon" 
-            className="md:hidden border-border bg-card"
+
+          {/* View toggle */}
+          <div className="flex border border-white/10"
+            style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }}>
+            {(["grid", "list"] as const).map((m) => (
+              <button key={m} onClick={() => setViewMode(m)}
+                className="p-2 transition-colors"
+                style={{ background: viewMode === m ? "rgba(0,255,65,0.1)" : "transparent" }}>
+                {m === "grid" ? <LayoutGrid className="h-3.5 w-3.5" style={{ color: viewMode === m ? "#00ff41" : "rgba(255,255,255,0.3)" }} />
+                  : <List className="h-3.5 w-3.5" style={{ color: viewMode === m ? "#00ff41" : "rgba(255,255,255,0.3)" }} />}
+              </button>
+            ))}
+          </div>
+
+          {/* Mobile filter toggle */}
+          <button
             onClick={() => setShowMobileFilters(!showMobileFilters)}
+            className="md:hidden flex items-center gap-1.5 px-3 py-2 text-[10px] font-black uppercase border border-white/10 text-white/40"
+            style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }}
           >
-            <Filter className="h-4 w-4" />
-            {activeFiltersCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
-                {activeFiltersCount}
-              </span>
-            )}
-          </Button>
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            {activeCount > 0 && <span className="bg-primary text-black text-[8px] font-black w-3.5 h-3.5 rounded-full flex items-center justify-center">{activeCount}</span>}
+          </button>
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-8">
-        {/* Filters Sidebar */}
-        <aside className={`w-full md:w-64 flex-shrink-0 ${showMobileFilters ? "block" : "hidden md:block"}`}>
-          <div className="sticky top-24 space-y-8 bg-card/50 p-6 rounded-xl border border-border/50">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold font-mono text-lg flex items-center">
-                <Filter className="w-4 h-4 mr-2 text-primary" /> FİLTRELER
-              </h2>
-              {activeFiltersCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={handleClearFilters} className="h-8 px-2 text-xs text-muted-foreground hover:text-primary">
-                  Temizle <X className="w-3 h-3 ml-1" />
-                </Button>
+      <div className="flex flex-col md:flex-row gap-6">
+        {/* ── Filter sidebar ── */}
+        <aside className={`w-full md:w-56 shrink-0 ${showMobileFilters ? "block" : "hidden md:block"}`}>
+          <div className="sticky top-24 border border-white/8 bg-[#0a0a0a] overflow-hidden"
+            style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))" }}>
+
+            {/* Sidebar header */}
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/6 bg-primary/4">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-primary" />
+                <span className="text-[10px] font-mono font-black text-primary/80 uppercase tracking-widest">FİLTRELER</span>
+                {activeCount > 0 && (
+                  <span className="bg-primary text-black text-[8px] font-black px-1.5 py-0.5 rounded-full">{activeCount}</span>
+                )}
+              </div>
+              {activeCount > 0 && (
+                <button onClick={clearAll} className="text-[9px] text-secondary/70 hover:text-secondary transition-colors font-mono">
+                  Temizle
+                </button>
               )}
             </div>
-            
-            <div className="space-y-4">
-              <Label className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Kategori</Label>
-              <div className="space-y-2">
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="cat-all" 
-                    checked={category === ""} 
-                    onCheckedChange={() => setCategory("")} 
-                  />
-                  <label htmlFor="cat-all" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer">
-                    Tümü
-                  </label>
+
+            <div className="p-4 space-y-5">
+              {/* Sort */}
+              <div>
+                <p className="text-[9px] font-mono font-black text-white/25 uppercase tracking-widest mb-2">/// SIRALAMA</p>
+                <div className="space-y-1">
+                  {SORT_OPTIONS.map((opt) => (
+                    <button key={opt.value} onClick={() => setSort(opt.value)}
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-[10px] font-bold transition-all"
+                      style={{
+                        background: sort === opt.value ? "rgba(0,255,65,0.08)" : "transparent",
+                        borderLeft: sort === opt.value ? "2px solid #00ff41" : "2px solid transparent",
+                        color: sort === opt.value ? "#00ff41" : "rgba(255,255,255,0.4)",
+                      }}>
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
-                {categories?.map((cat) => (
-                  <div key={cat.id} className="flex items-center space-x-2">
-                    <Checkbox 
-                      id={`cat-${cat.slug}`} 
-                      checked={category === cat.slug}
-                      onCheckedChange={() => setCategory(category === cat.slug ? "" : cat.slug)}
-                    />
-                    <label htmlFor={`cat-${cat.slug}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer">
-                      {cat.name}
-                    </label>
+              </div>
+
+              {/* Category */}
+              <div>
+                <p className="text-[9px] font-mono font-black text-white/25 uppercase tracking-widest mb-2">/// KATEGORİ</p>
+                <div className="space-y-1">
+                  <button onClick={() => setCategory("")}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-[10px] font-bold transition-all"
+                    style={{
+                      background: category === "" ? "rgba(0,255,65,0.08)" : "transparent",
+                      borderLeft: category === "" ? "2px solid #00ff41" : "2px solid transparent",
+                      color: category === "" ? "#00ff41" : "rgba(255,255,255,0.4)",
+                    }}>
+                    Tümü
+                  </button>
+                  {categories?.map((cat) => (
+                    <button key={cat.slug} onClick={() => setCategory(category === cat.slug ? "" : cat.slug)}
+                      className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left text-[10px] font-bold transition-all"
+                      style={{
+                        background: category === cat.slug ? "rgba(0,255,65,0.08)" : "transparent",
+                        borderLeft: category === cat.slug ? "2px solid #00ff41" : "2px solid transparent",
+                        color: category === cat.slug ? "#00ff41" : "rgba(255,255,255,0.4)",
+                      }}>
+                      <span className="truncate">{cat.name}</span>
+                      <span className="text-white/15 text-[8px] shrink-0">{cat.productCount}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Price range */}
+              <div>
+                <p className="text-[9px] font-mono font-black text-white/25 uppercase tracking-widest mb-2">/// FİYAT ARALIĞI</p>
+                <div className="flex gap-2">
+                  <input
+                    value={minPrice}
+                    onChange={(e) => setMinPrice(e.target.value)}
+                    placeholder="Min ₺"
+                    className="w-full py-1.5 px-2 text-[10px] bg-white/4 border border-white/10 text-white/60 placeholder:text-white/15 outline-none focus:border-primary/40 transition-colors text-center"
+                    style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}
+                  />
+                  <input
+                    value={maxPrice}
+                    onChange={(e) => setMaxPrice(e.target.value)}
+                    placeholder="Max ₺"
+                    className="w-full py-1.5 px-2 text-[10px] bg-white/4 border border-white/10 text-white/60 placeholder:text-white/15 outline-none focus:border-primary/40 transition-colors text-center"
+                    style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}
+                  />
+                </div>
+              </div>
+
+              {/* Brands */}
+              {allBrands.length > 0 && (
+                <div>
+                  <p className="text-[9px] font-mono font-black text-white/25 uppercase tracking-widest mb-2">/// MARKA</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {allBrands.map((brand) => {
+                      const active = selectedBrands.includes(brand);
+                      return (
+                        <button key={brand} onClick={() => toggleBrand(brand)}
+                          className="px-2 py-0.5 text-[9px] font-bold transition-all border"
+                          style={{
+                            clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))",
+                            background: active ? "rgba(0,255,65,0.12)" : "transparent",
+                            borderColor: active ? "rgba(0,255,65,0.5)" : "rgba(255,255,255,0.1)",
+                            color: active ? "#00ff41" : "rgba(255,255,255,0.35)",
+                          }}>
+                          {brand}
+                        </button>
+                      );
+                    })}
                   </div>
+                </div>
+              )}
+
+              {/* Quick filters */}
+              <div>
+                <p className="text-[9px] font-mono font-black text-white/25 uppercase tracking-widest mb-2">/// ÖZEL</p>
+                {[
+                  { id: "ready", label: "Hazır Sistemler", icon: Package, active: isReadySystem, toggle: () => setIsReadySystem(!isReadySystem) },
+                  { id: "new", label: "Yeni Ürünler", icon: Zap, active: newArrival, toggle: () => setNewArrival(!newArrival) },
+                  { id: "feat", label: "Öne Çıkanlar", icon: Star, active: featured, toggle: () => setFeatured(!featured) },
+                ].map(({ id, label, icon: Icon, active, toggle }) => (
+                  <button key={id} onClick={toggle}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-[10px] font-bold transition-all mb-1"
+                    style={{
+                      background: active ? "rgba(0,255,65,0.08)" : "transparent",
+                      borderLeft: active ? "2px solid #00ff41" : "2px solid transparent",
+                      color: active ? "#00ff41" : "rgba(255,255,255,0.4)",
+                    }}>
+                    <Icon className="h-3 w-3 shrink-0" />
+                    {label}
+                  </button>
                 ))}
               </div>
-            </div>
-
-            <div className="space-y-4">
-              <Label className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Özel Filtreler</Label>
-              <div className="space-y-2">
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="filter-ready" 
-                    checked={isReadySystem} 
-                    onCheckedChange={(c) => setIsReadySystem(!!c)} 
-                  />
-                  <label htmlFor="filter-ready" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer">
-                    Hazır Sistemler
-                  </label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="filter-new" 
-                    checked={newArrival} 
-                    onCheckedChange={(c) => setNewArrival(!!c)} 
-                  />
-                  <label htmlFor="filter-new" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer">
-                    Yeni Ürünler
-                  </label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="filter-featured" 
-                    checked={featured} 
-                    onCheckedChange={(c) => setFeatured(!!c)} 
-                  />
-                  <label htmlFor="filter-featured" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer">
-                    Öne Çıkanlar
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <Label className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Sıralama</Label>
-              <Select value={sort} onValueChange={setSort}>
-                <SelectTrigger className="bg-background border-border">
-                  <SelectValue placeholder="Sıralama seçin" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="popular">En Popüler</SelectItem>
-                  <SelectItem value="newest">En Yeniler</SelectItem>
-                  <SelectItem value="price_asc">Fiyat (Düşükten Yükseğe)</SelectItem>
-                  <SelectItem value="price_desc">Fiyat (Yüksekten Düşüğe)</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
           </div>
         </aside>
 
-        {/* Product Grid */}
-        <div className="flex-1">
-          {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {Array(9).fill(0).map((_, i) => (
-                <div key={i} className="flex flex-col space-y-3">
-                  <Skeleton className="h-[250px] w-full rounded-xl bg-card" />
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-full bg-card" />
-                    <Skeleton className="h-4 w-2/3 bg-card" />
-                  </div>
+        {/* ── Product grid ── */}
+        <div className="flex-1 min-w-0">
+          {/* Active filter chips */}
+          {(selectedBrands.length > 0 || minPrice || maxPrice) && (
+            <div className="flex flex-wrap gap-2 mb-4">
+              {selectedBrands.map((b) => (
+                <div key={b} className="flex items-center gap-1.5 px-2.5 py-1 text-[9px] font-bold border border-primary/30 bg-primary/6 text-primary"
+                  style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}>
+                  <Tag className="h-2.5 w-2.5" /> {b}
+                  <button onClick={() => toggleBrand(b)}><X className="h-2.5 w-2.5 ml-0.5" /></button>
                 </div>
               ))}
+              {(minPrice || maxPrice) && (
+                <div className="flex items-center gap-1.5 px-2.5 py-1 text-[9px] font-bold border border-primary/30 bg-primary/6 text-primary"
+                  style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}>
+                  {minPrice && `${minPrice} ₺`} — {maxPrice && `${maxPrice} ₺`}
+                  <button onClick={() => { setMinPrice(""); setMaxPrice(""); }}><X className="h-2.5 w-2.5 ml-0.5" /></button>
+                </div>
+              )}
             </div>
-          ) : productData?.products.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 text-center border border-dashed border-border rounded-xl bg-card/20">
-              <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
-                <Search className="h-8 w-8 text-muted-foreground" />
-              </div>
-              <h3 className="text-xl font-bold mb-2">Ürün Bulunamadı</h3>
-              <p className="text-muted-foreground max-w-md">
-                Aradığınız kriterlere uygun ürün bulunamadı. Lütfen filtreleri değiştirerek tekrar deneyin.
-              </p>
-              <Button variant="outline" className="mt-6 border-primary/50 text-primary hover:bg-primary/10" onClick={handleClearFilters}>
+          )}
+
+          {isLoading ? (
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              {Array(9).fill(0).map((_, i) => <Skeleton key={i} className="aspect-square w-full bg-white/4" />)}
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-20 text-center border border-dashed border-white/8"
+              style={{ clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}>
+              <Search className="h-12 w-12 text-white/8 mb-4" />
+              <h3 className="font-mono font-black text-lg text-white/25 mb-1">Ürün Bulunamadı</h3>
+              <p className="text-xs text-white/15 mb-6">Filtreleri değiştirerek tekrar deneyin.</p>
+              <button onClick={clearAll}
+                className="px-5 py-2 text-xs font-black uppercase tracking-widest border border-primary/30 text-primary hover:bg-primary/10 transition-colors"
+                style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
                 Filtreleri Temizle
-              </Button>
+              </button>
+            </div>
+          ) : viewMode === "grid" ? (
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              <AnimatePresence>
+                {filtered.map((product, idx) => (
+                  <motion.div
+                    key={product.id}
+                    initial={{ opacity: 0, scale: 0.97 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.2, delay: Math.min(idx, 8) * 0.03 }}
+                  >
+                    <ProductCard product={product} />
+                  </motion.div>
+                ))}
+              </AnimatePresence>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {productData?.products.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
+            /* List view */
+            <div className="space-y-2">
+              {filtered.map((product, idx) => {
+                const discount = product.originalPrice
+                  ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0;
+                return (
+                  <motion.a
+                    key={product.id}
+                    href={`/products/${product.id}`}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: idx * 0.02 }}
+                    className="flex items-center gap-4 p-3 border border-white/8 bg-[#0d0d0d] hover:border-primary/40 transition-colors group"
+                    style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}
+                  >
+                    <div className="w-16 h-16 bg-black/50 flex items-center justify-center shrink-0 border border-white/5">
+                      <img src={product.imageUrl} alt={product.name} className="max-w-full max-h-full object-contain p-1" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[9px] font-mono text-white/30 uppercase mb-0.5">{product.brand}</div>
+                      <p className="text-sm font-bold text-white/75 group-hover:text-white transition-colors truncate"
+                        style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>{product.name}</p>
+                      <div className="flex items-center gap-1 mt-0.5">
+                        {Array(5).fill(0).map((_, i) => (
+                          <Star key={i} className={`h-2.5 w-2.5 ${i < Math.round(product.rating) ? "fill-primary text-primary" : "fill-white/8 text-white/8"}`} />
+                        ))}
+                        <span className="text-[9px] text-white/25">({product.reviewCount})</span>
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      {discount > 0 && <div className="text-[9px] font-black text-secondary mb-0.5">%{discount} İNDİRİM</div>}
+                      <div className="font-mono font-black text-base" style={{ color: "#00ff41", textShadow: "0 0 8px rgba(0,255,65,0.3)" }}>
+                        {product.price.toLocaleString("tr-TR")} ₺
+                      </div>
+                    </div>
+                  </motion.a>
+                );
+              })}
             </div>
           )}
         </div>

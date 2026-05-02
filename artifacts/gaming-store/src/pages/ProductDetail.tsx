@@ -11,6 +11,7 @@ import { motion } from "framer-motion";
 import { useTrackProduct } from "@/hooks/useRecentlyViewed";
 import { useWishlist } from "@/hooks/useWishlist";
 import { useCompare } from "@/hooks/useCompare";
+import { ProductReviews } from "@/components/ProductReviews";
 
 export function ProductDetail() {
   const params = useParams();
@@ -300,6 +301,9 @@ export function ProductDetail() {
           </div>
         </div>
       )}
+
+      {/* ── Reviews ── */}
+      <ProductReviews productId={product.id} rating={product.rating} reviewCount={product.reviewCount} />
 
       {/* ── Related products ── */}
       {relatedProducts && relatedProducts.products.filter(p => p.id !== product.id).length > 0 && (
