@@ -8,10 +8,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCard } from "@/components/ProductCard";
 import { ShoppingCart, Star, ShieldCheck, Truck, RotateCcw, ChevronRight, Heart, GitCompare, Zap, Cpu } from "lucide-react";
 import { motion } from "framer-motion";
+import { useRef } from "react";
 import { useTrackProduct } from "@/hooks/useRecentlyViewed";
 import { useWishlist } from "@/hooks/useWishlist";
 import { useCompare } from "@/hooks/useCompare";
 import { ProductReviews } from "@/components/ProductReviews";
+import { StickyATCBar } from "@/components/StickyATCBar";
 
 export function ProductDetail() {
   const params = useParams();
@@ -35,6 +37,7 @@ export function ProductDetail() {
   const addToCartMutation = useAddToCart();
   const { toggle: wishToggle, has: wishHas } = useWishlist();
   const { toggle: compareToggle, has: compareHas } = useCompare();
+  const atcAnchorRef = useRef<HTMLDivElement>(null);
 
   const handleAddToCart = () => {
     if (!product) return;

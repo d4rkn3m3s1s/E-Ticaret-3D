@@ -21,6 +21,7 @@ import { ArrowRight, Zap, ShieldCheck, Truck, Cpu, Star, Layers, Heart } from "l
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
 import { getRecentlyViewed } from "@/hooks/useRecentlyViewed";
+import { BrandShowcase } from "@/components/BrandShowcase";
 
 function RecentlyViewedCard({ id }: { id: number }) {
   const { data: product } = useGetProduct(id, { query: { enabled: !!id } });

@@ -12,6 +12,7 @@ import { Admin } from "@/pages/Admin";
 import { Wishlist } from "@/pages/Wishlist";
 import { Build } from "@/pages/Build";
 import { Compare } from "@/pages/Compare";
+import { Checkout } from "@/pages/Checkout";
 import NotFound from "@/pages/not-found";
 
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -34,6 +35,7 @@ function Router() {
         <Route path="/wishlist" component={Wishlist} />
         <Route path="/build" component={Build} />
         <Route path="/compare" component={Compare} />
+        <Route path="/checkout" component={Checkout} />
         <Route path="/admin" component={Admin} />
         <Route component={NotFound} />
       </Switch>
