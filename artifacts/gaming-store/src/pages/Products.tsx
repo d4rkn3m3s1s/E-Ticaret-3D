@@ -27,6 +27,7 @@ export function Products() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [minRating, setMinRating] = useState(0);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [visibleCount, setVisibleCount] = useState(12);
@@ -51,23 +52,24 @@ export function Products() {
     return Array.from(new Set(productData.products.map((p) => p.brand))).sort();
   }, [productData]);
 
-  // Client-side brand + price filter
+  // Client-side brand + price + rating filter
   const filtered = useMemo(() => {
     if (!productData?.products) return [];
     return productData.products.filter((p) => {
       if (selectedBrands.length && !selectedBrands.includes(p.brand)) return false;
       if (minPrice && p.price < Number(minPrice.replace(/\D/g, ""))) return false;
       if (maxPrice && p.price > Number(maxPrice.replace(/\D/g, ""))) return false;
+      if (minRating > 0 && p.rating < minRating) return false;
       return true;
     });
-  }, [productData, selectedBrands, minPrice, maxPrice]);
+  }, [productData, selectedBrands, minPrice, maxPrice, minRating]);
 
-  const activeCount = [category, isReadySystem, newArrival, featured, selectedBrands.length > 0, minPrice, maxPrice].filter(Boolean).length;
+  const activeCount = [category, isReadySystem, newArrival, featured, selectedBrands.length > 0, minPrice, maxPrice, minRating > 0].filter(Boolean).length;
 
   const clearAll = () => {
     setSearch(""); setCategory(""); setIsReadySystem(false);
     setNewArrival(false); setFeatured(false); setSort("popular");
-    setMinPrice(""); setMaxPrice(""); setSelectedBrands([]);
+    setMinPrice(""); setMaxPrice(""); setSelectedBrands([]); setMinRating(0);
   };
 
   const toggleBrand = (b: string) =>
@@ -128,6 +130,41 @@ export function Products() {
             {activeCount > 0 && <span className="bg-primary text-black text-[8px] font-black w-3.5 h-3.5 rounded-full flex items-center justify-center">{activeCount}</span>}
           </button>
         </div>
+      </div>
+
+      {/* ── Quick filter chips ── */}
+      <div className="flex items-center gap-2 mb-4 flex-wrap">
+        <span className="text-[8px] font-mono font-black text-white/20 uppercase tracking-widest shrink-0">Hızlı:</span>
+        {[
+          { label: "⚡ RTX 4090", filter: () => setSearch("RTX 4090") },
+          { label: "🔥 Ryzen 9", filter: () => setSearch("Ryzen 9") },
+          { label: "💾 DDR5 RAM", filter: () => setSearch("DDR5") },
+          { label: "🖥 Hazır PC", filter: () => { setCategory("hazir-sistemler"); setSearch(""); } },
+          { label: "❄ Soğutma", filter: () => setCategory("sogutma") },
+          { label: "🎮 Yeni Gelenler", filter: () => { setNewArrival(true); setSearch(""); } },
+          { label: "🏷 İndirimli", filter: () => setFeatured(true) },
+        ].map(({ label, filter }) => (
+          <motion.button
+            key={label}
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.97 }}
+            onClick={filter}
+            className="px-2.5 py-1 text-[9px] font-mono font-black uppercase tracking-wider border border-white/8 text-white/30 hover:border-primary/40 hover:text-primary/70 transition-all"
+            style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}
+          >
+            {label}
+          </motion.button>
+        ))}
+        {activeCount > 0 && (
+          <motion.button
+            whileHover={{ scale: 1.04 }}
+            onClick={clearAll}
+            className="px-2.5 py-1 text-[9px] font-mono font-black uppercase tracking-wider border border-secondary/25 text-secondary/60 hover:border-secondary/50 hover:text-secondary transition-all"
+            style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}
+          >
+            ✕ Temizle ({activeCount})
+          </motion.button>
+        )}
       </div>
 
       <div className="flex flex-col md:flex-row gap-6">
@@ -243,6 +280,27 @@ export function Products() {
                   </div>
                 </div>
               )}
+
+              {/* Rating filter */}
+              <div>
+                <p className="text-[9px] font-mono font-black text-white/25 uppercase tracking-widest mb-2">/// MİN. PUAN</p>
+                <div className="flex gap-1">
+                  {[3, 4, 5].map((r) => (
+                    <button key={r}
+                      onClick={() => setMinRating(minRating === r ? 0 : r)}
+                      className="flex-1 flex items-center justify-center gap-1 py-1.5 text-[9px] font-black border transition-all"
+                      style={{
+                        clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))",
+                        background: minRating === r ? "rgba(0,255,65,0.10)" : "transparent",
+                        borderColor: minRating === r ? "rgba(0,255,65,0.5)" : "rgba(255,255,255,0.08)",
+                        color: minRating === r ? "#00ff41" : "rgba(255,255,255,0.3)",
+                      }}>
+                      <Star className="h-2.5 w-2.5 shrink-0" style={{ fill: minRating === r ? "#00ff41" : "transparent" }} />
+                      {r}+
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               {/* Quick filters */}
               <div>

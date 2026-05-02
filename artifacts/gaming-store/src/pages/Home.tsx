@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
 import { getRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import { BrandShowcase } from "@/components/BrandShowcase";
+import { AnimatedCounter } from "@/components/AnimatedCounter";
 
 function RecentlyViewedCard({ id }: { id: number }) {
   const { data: product } = useGetProduct(id, { query: { enabled: !!id } });
@@ -412,24 +413,57 @@ export function Home() {
 
       {/* ── Stats ── */}
       {summary && (
-        <section className="py-10 border-t border-border bg-card/10">
-          <div className="container mx-auto px-4">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+        <section className="py-12 border-t border-white/6 relative overflow-hidden">
+          {/* Background grid */}
+          <div className="absolute inset-0 pointer-events-none"
+            style={{
+              backgroundImage: "linear-gradient(rgba(0,255,65,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,65,0.025) 1px, transparent 1px)",
+              backgroundSize: "30px 30px",
+            }} />
+          <div className="absolute inset-0 bg-gradient-to-b from-primary/3 via-transparent to-transparent pointer-events-none" />
+
+          <div className="container mx-auto px-4 relative">
+            <p className="text-center text-[9px] font-mono font-black text-white/15 uppercase tracking-widest mb-8">
+              /// TEKDEN GAMING — SAYILARLA
+            </p>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
               {[
-                { val: summary.totalProducts + "+", label: "Donanım", color: "text-primary" },
-                { val: summary.brandCount + "+", label: "Marka", color: "text-secondary" },
-                { val: summary.totalCategories + "+", label: "Kategori", color: "text-orange-400" },
-                { val: "7/24", label: "AI Destek", color: "text-primary" },
-              ].map(({ val, label, color }) => (
+                {
+                  target: summary.totalProducts, suffix: "+", label: "Donanım Çeşidi",
+                  sub: "GPU, CPU, RAM ve daha fazlası", color: "#00ff41", borderColor: "rgba(0,255,65,0.2)",
+                },
+                {
+                  target: summary.brandCount, suffix: "+", label: "Dünya Markası",
+                  sub: "NVIDIA, AMD, ASUS, Corsair...", color: "hsl(5 100% 55%)", borderColor: "rgba(255,60,0,0.2)",
+                },
+                {
+                  target: 10000, suffix: "+", label: "Mutlu Müşteri",
+                  sub: "4.9/5 ortalama değerlendirme", color: "#f59e0b", borderColor: "rgba(245,158,11,0.2)",
+                },
+                {
+                  target: 99, suffix: "%", label: "Müşteri Memnuniyeti",
+                  sub: "14 gün iade garantisi", color: "#00ff41", borderColor: "rgba(0,255,65,0.2)",
+                },
+              ].map(({ target, suffix, label, sub, color, borderColor }, i) => (
                 <motion.div
                   key={label}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 30 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
-                  transition={{ duration: 0.5 }}
+                  transition={{ duration: 0.5, delay: i * 0.1 }}
+                  className="relative p-5 border text-center"
+                  style={{
+                    clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))",
+                    borderColor,
+                    background: `${borderColor.replace("0.2)", "0.04)")}`,
+                  }}
                 >
-                  <div className={`text-4xl font-mono font-black mb-1 ${color}`}>{val}</div>
-                  <div className="text-xs text-muted-foreground uppercase tracking-widest">{label}</div>
+                  <div className="absolute top-0 right-[10px] w-[10px] h-[10px] border-t border-r pointer-events-none" style={{ borderColor }} />
+                  <div className="text-4xl font-mono font-black mb-1" style={{ color, textShadow: `0 0 20px ${color}40` }}>
+                    <AnimatedCounter target={target} suffix={suffix} duration={1600} />
+                  </div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-white/60 mb-0.5">{label}</div>
+                  <div className="text-[9px] text-white/20">{sub}</div>
                 </motion.div>
               ))}
             </div>

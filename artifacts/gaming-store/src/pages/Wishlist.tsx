@@ -105,6 +105,28 @@ function WishlistItem({ id, onRemove }: { id: number; onRemove: (id: number) => 
 
 export function Wishlist() {
   const { ids, toggle } = useWishlist();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const addToCartMutation = useAddToCart();
+
+  const handleAddAll = () => {
+    const sessionId = getSessionId();
+    let count = 0;
+    ids.forEach((id) => {
+      addToCartMutation.mutate(
+        { data: { sessionId, productId: id, quantity: 1 } },
+        {
+          onSuccess: () => {
+            count++;
+            queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
+            if (count === ids.length) {
+              toast({ title: "Tümü Sepete Eklendi", description: `${ids.length} ürün sepete eklendi.` });
+            }
+          },
+        }
+      );
+    });
+  };
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-3xl">
@@ -116,15 +138,26 @@ export function Wishlist() {
             Geri
           </button>
         </Link>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-1">
           <div className="p-2 border border-secondary/30 bg-secondary/10"
             style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
             <Heart className="h-5 w-5 text-secondary fill-secondary" />
           </div>
-          <div>
+          <div className="flex-1">
             <h1 className="font-mono font-black text-2xl tracking-wider text-white">FAVORİLERİM</h1>
             <p className="text-xs text-white/30 mt-0.5">{ids.length} ürün kaydedildi</p>
           </div>
+          {ids.length > 1 && (
+            <button
+              onClick={handleAddAll}
+              disabled={addToCartMutation.isPending}
+              className="flex items-center gap-1.5 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-black bg-primary hover:bg-primary/90 disabled:opacity-50 transition-colors shrink-0"
+              style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}
+            >
+              <ShoppingCart className="h-3.5 w-3.5" />
+              Tümünü Sepete Ekle
+            </button>
+          )}
         </div>
       </div>
 

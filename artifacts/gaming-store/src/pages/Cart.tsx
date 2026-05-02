@@ -159,6 +159,32 @@ export function Cart() {
 
           {/* ── Order Summary ── */}
           <div className="space-y-4">
+            {/* Coupon hint banner */}
+            {!couponApplied && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex items-center gap-3 px-4 py-3 border border-dashed border-primary/25 bg-primary/4"
+                style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}
+              >
+                <span className="text-lg shrink-0">🏷</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[10px] font-black text-primary/80 uppercase tracking-wider">İndirim Kuponu Var!</p>
+                  <p className="text-[9px] text-white/35">
+                    <span className="font-mono font-black text-primary/70 bg-primary/10 px-1.5 py-0.5 rounded">TEKDEN10</span>
+                    {" "} kodunu kullan → %10 indirim kazan
+                  </p>
+                </div>
+                <button
+                  onClick={() => { setCoupon("TEKDEN10"); }}
+                  className="shrink-0 text-[8px] font-black uppercase tracking-wider text-primary/60 border border-primary/20 px-2 py-1 hover:bg-primary/10 transition-colors"
+                  style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}
+                >
+                  Kopyala
+                </button>
+              </motion.div>
+            )}
+
             <div className="border border-white/8 bg-[#0a0a0a] overflow-hidden"
               style={{ clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}>
               <div className="px-5 py-3 border-b border-white/6 bg-primary/4">

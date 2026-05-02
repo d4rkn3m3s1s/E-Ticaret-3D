@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useParams, Link } from "wouter";
 import { useGetProduct, useListProducts, useAddToCart, getGetCartQueryKey } from "@workspace/api-client-react";
 import { getSessionId } from "@/lib/cart-session";
@@ -8,13 +8,36 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCard } from "@/components/ProductCard";
 import { ShoppingCart, Star, ShieldCheck, Truck, RotateCcw, ChevronRight, Heart, GitCompare, Zap, Cpu } from "lucide-react";
 import { motion } from "framer-motion";
-import { useRef } from "react";
-import { useTrackProduct } from "@/hooks/useRecentlyViewed";
+import { useTrackProduct, getRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import { useWishlist } from "@/hooks/useWishlist";
 import { useCompare } from "@/hooks/useCompare";
 import { ProductReviews } from "@/components/ProductReviews";
 import { StickyATCBar } from "@/components/StickyATCBar";
 import { PriceAlertModal } from "@/components/PriceAlertModal";
+import { ShippingCountdown } from "@/components/ShippingCountdown";
+
+function RecentCard({ id }: { id: number }) {
+  const { data: p } = useListProducts({ limit: 50 } as any, { query: { enabled: false } });
+  const { data: prod } = useGetProduct(id, { query: { enabled: !!id } });
+  if (!prod) return <div className="h-24 bg-white/2 border border-white/6 animate-pulse" style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }} />;
+  return (
+    <Link href={`/products/${prod.id}`}>
+      <div className="group flex items-center gap-2.5 p-2.5 bg-[#0d0d0d] border border-white/8 hover:border-primary/40 transition-all cursor-pointer"
+        style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
+        <div className="w-10 h-10 bg-black/50 flex items-center justify-center shrink-0">
+          <img src={prod.imageUrl} alt={prod.name} className="max-h-full max-w-full object-contain p-1" />
+        </div>
+        <div className="min-w-0">
+          <div className="text-[8px] font-mono text-white/25 uppercase">{prod.brand}</div>
+          <div className="text-[11px] font-bold text-white/60 group-hover:text-white transition-colors line-clamp-1"
+            style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>{prod.name}</div>
+          <div className="font-mono font-black text-[11px] text-primary">{prod.price.toLocaleString("tr-TR")} ₺</div>
+        </div>
+      </div>
+    </Link>
+  );
+  void p;
+}
 
 export function ProductDetail() {
   const params = useParams();
@@ -34,6 +57,11 @@ export function ProductDetail() {
 
   const [quantity, setQuantity] = useState(1);
   const [priceAlertOpen, setPriceAlertOpen] = useState(false);
+  const [recentIds, setRecentIds] = useState<number[]>([]);
+  useEffect(() => {
+    const ids = getRecentlyViewed().filter((id) => id !== productId);
+    setRecentIds(ids.slice(0, 4));
+  }, [productId]);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const addToCartMutation = useAddToCart();
@@ -220,6 +248,9 @@ export function ProductDetail() {
             </p>
           )}
 
+          {/* Shipping countdown */}
+          <ShippingCountdown />
+
           {/* Quantity + Add to cart */}
           <div className="flex items-center gap-3">
             {/* Qty selector */}
@@ -340,6 +371,20 @@ export function ProductDetail() {
 
       {/* ── Reviews ── */}
       <ProductReviews productId={product.id} rating={product.rating} reviewCount={product.reviewCount} />
+
+      {/* ── Recently Viewed ── */}
+      {recentIds.length > 0 && (
+        <div className="mb-12">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="flex-1 h-px bg-white/5" />
+            <span className="text-[9px] font-mono font-black text-white/20 uppercase tracking-widest">/// SON GÖRÜNTÜLENENLER</span>
+            <div className="flex-1 h-px bg-white/5" />
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {recentIds.map((id) => <RecentCard key={id} id={id} />)}
+          </div>
+        </div>
+      )}
 
       {/* ── Related products ── */}
       {relatedProducts && relatedProducts.products.filter(p => p.id !== product.id).length > 0 && (
