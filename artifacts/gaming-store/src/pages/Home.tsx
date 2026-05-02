@@ -389,6 +389,9 @@ export function Home() {
         </Link>
       </section>
 
+      {/* ── Brand Showcase ── */}
+      <BrandShowcase />
+
       {/* ── Recently Viewed ── */}
       {recentIds.length > 0 && (
         <section className="container mx-auto px-4 pb-10">

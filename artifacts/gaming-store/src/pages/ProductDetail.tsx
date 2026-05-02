@@ -93,6 +93,18 @@ export function ProductDetail() {
 
   return (
     <div className="container mx-auto px-4 py-6 pb-20">
+      {/* Sticky ATC Bar */}
+      <StickyATCBar
+        product={product}
+        anchorRef={atcAnchorRef}
+        onAddToCart={handleAddToCart}
+        isPending={addToCartMutation.isPending}
+        onWishlist={() => wishToggle(product.id)}
+        inWishlist={inWishlist}
+        onCompare={() => compareToggle(product)}
+        inCompare={inCompare}
+      />
+
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-[10px] font-mono text-white/25 mb-6">
         <Link href="/" className="hover:text-primary transition-colors">Anasayfa</Link>
@@ -105,6 +117,9 @@ export function ProductDetail() {
         <ChevronRight className="h-2.5 w-2.5" />
         <span className="text-white/40 truncate max-w-[200px]">{product.name}</span>
       </div>
+
+      {/* anchor element watched by StickyATCBar */}
+      <div ref={atcAnchorRef} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
         {/* ── Image Panel ── */}
