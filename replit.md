@@ -19,13 +19,21 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 ## Artifacts
 
 ### Gaming Store (`artifacts/gaming-store`) — preview path: `/`
-Dark-themed Turkish gaming e-commerce store (YıldızGaming). Features:
-- Homepage with animated CSS hero (neon green/purple gaming aesthetic), featured products, categories, new arrivals, ready systems
-- Product listing page with filters (category, price, brand, sort)
-- Product detail page with specs table, add to cart
+Dark-themed Turkish gaming e-commerce store (Tekden Gaming). Brand: #00ff41 neon green, Orbitron headings, clip-path angular corners. Features:
+- Homepage with animated CSS hero (neon green/red gaming aesthetic), featured products, categories, new arrivals, ready systems
+- Product listing page with sidebar filters (category, dual-handle PriceRangeSlider, brand checkboxes, sort). PriceRangeSlider is a CSS-only dual-thumb component with preset buttons.
+- Product detail page with 3-tab UI (TEKNİK ÖZELLİKLER / YORUMLAR / KARGO & GARANTİ), Framer Motion animated tab indicator, sticky ATC bar, price alert modal, shipping countdown, wishlist, compare, bundle offer, recently viewed
 - Categories page
 - Cart page with session-based cart (localStorage UUID)
-- Admin/store summary view
+- Order tracking page
+- Admin panel (`/admin`) — full enterprise system:
+  - Dashboard with KPI metrics and revenue chart
+  - Orders tab with detail modal, status update, InvoiceModal (print/PDF-style fatura)
+  - Products tab with CRUD
+  - Customers tab with profile modal (KPI cards, credit bar, order history)
+  - Analytics tab
+  - Notifications system (bell icon, mark read, live polling)
+  - Export orders as CSV
 - Framer Motion animations throughout
 
 ### API Server (`artifacts/api-server`) — preview path: `/api`

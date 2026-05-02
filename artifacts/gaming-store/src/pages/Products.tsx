@@ -15,6 +15,73 @@ const SORT_OPTIONS = [
   { value: "price_desc", label: "Pahalıdan Ucuza" },
 ];
 
+const PRICE_MAX = 200000;
+const PRICE_PRESETS = [
+  { label: "<10K", lo: 0, hi: 10000 },
+  { label: "10-30K", lo: 10000, hi: 30000 },
+  { label: "30-60K", lo: 30000, hi: 60000 },
+  { label: "60K+", lo: 60000, hi: PRICE_MAX },
+];
+
+function PriceRangeSlider({ lo, hi, onLoChange, onHiChange }: {
+  lo: number; hi: number; onLoChange: (v: number) => void; onHiChange: (v: number) => void;
+}) {
+  const loP = (lo / PRICE_MAX) * 100;
+  const hiP = (hi / PRICE_MAX) * 100;
+  const active = lo > 0 || hi < PRICE_MAX;
+
+  return (
+    <div>
+      <style>{`
+        .pr-slider input[type=range]{-webkit-appearance:none;appearance:none;position:absolute;width:100%;height:4px;top:50%;transform:translateY(-50%);margin:0;background:transparent;pointer-events:none}
+        .pr-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;background:#00ff41;cursor:pointer;pointer-events:all;clip-path:polygon(0 0,calc(100% - 3px) 0,100% 3px,100% 100%,3px 100%,0 calc(100% - 3px))}
+        .pr-slider input[type=range]::-moz-range-thumb{width:14px;height:14px;background:#00ff41;cursor:pointer;pointer-events:all;border:none;border-radius:0}
+        .pr-slider input[type=range]::-webkit-slider-runnable-track{background:transparent}
+      `}</style>
+
+      <div className="flex justify-between text-[9px] font-mono mb-1.5">
+        <span style={{ color: active ? "#00ff41" : "rgba(255,255,255,0.25)" }}>
+          {lo === 0 ? "0 ₺" : `${(lo / 1000).toFixed(0)}K ₺`}
+        </span>
+        <span className="text-white/25">
+          {hi >= PRICE_MAX ? "200K+ ₺" : `${(hi / 1000).toFixed(0)}K ₺`}
+        </span>
+      </div>
+
+      <div className="pr-slider relative h-5 flex items-center">
+        <div className="absolute w-full h-[3px] bg-white/8" />
+        <div className="absolute h-[3px]"
+          style={{ left: `${loP}%`, right: `${100 - hiP}%`, background: active ? "#00ff41" : "rgba(255,255,255,0.15)" }} />
+        <input type="range" min={0} max={PRICE_MAX} step={1000} value={lo}
+          style={{ zIndex: lo > PRICE_MAX - 5000 ? 5 : 3 }}
+          onChange={e => onLoChange(Math.min(Number(e.target.value), hi - 5000))} />
+        <input type="range" min={0} max={PRICE_MAX} step={1000} value={hi}
+          style={{ zIndex: 4 }}
+          onChange={e => onHiChange(Math.max(Number(e.target.value), lo + 5000))} />
+      </div>
+
+      <div className="flex gap-1 mt-2.5 flex-wrap">
+        <button
+          onClick={() => { onLoChange(0); onHiChange(PRICE_MAX); }}
+          className="px-1.5 py-0.5 text-[8px] font-mono font-black border transition-all"
+          style={{ clipPath: "polygon(0 0,calc(100% - 3px) 0,100% 3px,100% 100%,3px 100%,0 calc(100% - 3px))", borderColor: !active ? "rgba(0,255,65,0.5)" : "rgba(255,255,255,0.08)", color: !active ? "#00ff41" : "rgba(255,255,255,0.25)", background: !active ? "rgba(0,255,65,0.08)" : "transparent" }}>
+          Tümü
+        </button>
+        {PRICE_PRESETS.map(p => {
+          const isActive = lo === p.lo && hi === p.hi;
+          return (
+            <button key={p.label} onClick={() => { onLoChange(p.lo); onHiChange(p.hi); }}
+              className="px-1.5 py-0.5 text-[8px] font-mono font-black border transition-all"
+              style={{ clipPath: "polygon(0 0,calc(100% - 3px) 0,100% 3px,100% 100%,3px 100%,0 calc(100% - 3px))", borderColor: isActive ? "rgba(0,255,65,0.5)" : "rgba(255,255,255,0.08)", color: isActive ? "#00ff41" : "rgba(255,255,255,0.25)", background: isActive ? "rgba(0,255,65,0.08)" : "transparent" }}>
+              {p.label} ₺
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function Products() {
   const searchParams = new URLSearchParams(window.location.search);
 
@@ -24,8 +91,8 @@ export function Products() {
   const [newArrival, setNewArrival] = useState(searchParams.get("newArrival") === "true");
   const [featured, setFeatured] = useState(searchParams.get("featured") === "true");
   const [sort, setSort] = useState<any>(searchParams.get("sort") || "popular");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
+  const [minPrice, setMinPrice] = useState(0);
+  const [maxPrice, setMaxPrice] = useState(PRICE_MAX);
   const [selectedBrands, setSelectedBrands] = useState<string[]>(
     searchParams.get("brand") ? [searchParams.get("brand")!] : []
   );
@@ -47,7 +114,7 @@ export function Products() {
   } as any);
 
   // Reset visible count when filters change
-  useEffect(() => { setVisibleCount(12); }, [search, category, sort, minPrice, maxPrice, selectedBrands.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setVisibleCount(12); }, [search, category, sort, minPrice, maxPrice, selectedBrands.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps  
 
   // Extract unique brands
   const allBrands = useMemo(() => {
@@ -60,20 +127,20 @@ export function Products() {
     if (!productData?.products) return [];
     return productData.products.filter((p) => {
       if (selectedBrands.length && !selectedBrands.includes(p.brand)) return false;
-      if (minPrice && p.price < Number(minPrice.replace(/\D/g, ""))) return false;
-      if (maxPrice && p.price > Number(maxPrice.replace(/\D/g, ""))) return false;
+      if (minPrice > 0 && p.price < minPrice) return false;
+      if (maxPrice < PRICE_MAX && p.price > maxPrice) return false;
       if (minRating > 0 && p.rating < minRating) return false;
       if (inStockOnly && p.stock === 0) return false;
       return true;
     });
   }, [productData, selectedBrands, minPrice, maxPrice, minRating, inStockOnly]);
 
-  const activeCount = [category, isReadySystem, newArrival, featured, selectedBrands.length > 0, minPrice, maxPrice, minRating > 0, inStockOnly].filter(Boolean).length;
+  const activeCount = [category, isReadySystem, newArrival, featured, selectedBrands.length > 0, minPrice > 0, maxPrice < PRICE_MAX, minRating > 0, inStockOnly].filter(Boolean).length;
 
   const clearAll = () => {
     setSearch(""); setCategory(""); setIsReadySystem(false);
     setNewArrival(false); setFeatured(false); setSort("popular");
-    setMinPrice(""); setMaxPrice(""); setSelectedBrands([]); setMinRating(0); setInStockOnly(false);
+    setMinPrice(0); setMaxPrice(PRICE_MAX); setSelectedBrands([]); setMinRating(0); setInStockOnly(false);
   };
 
   const toggleBrand = (b: string) =>
@@ -249,22 +316,12 @@ export function Products() {
               {/* Price range */}
               <div>
                 <p className="text-[9px] font-mono font-black text-white/25 uppercase tracking-widest mb-2">/// FİYAT ARALIĞI</p>
-                <div className="flex gap-2">
-                  <input
-                    value={minPrice}
-                    onChange={(e) => setMinPrice(e.target.value)}
-                    placeholder="Min ₺"
-                    className="w-full py-1.5 px-2 text-[10px] bg-white/4 border border-white/10 text-white/60 placeholder:text-white/15 outline-none focus:border-primary/40 transition-colors text-center"
-                    style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}
-                  />
-                  <input
-                    value={maxPrice}
-                    onChange={(e) => setMaxPrice(e.target.value)}
-                    placeholder="Max ₺"
-                    className="w-full py-1.5 px-2 text-[10px] bg-white/4 border border-white/10 text-white/60 placeholder:text-white/15 outline-none focus:border-primary/40 transition-colors text-center"
-                    style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}
-                  />
-                </div>
+                <PriceRangeSlider
+                  lo={minPrice}
+                  hi={maxPrice}
+                  onLoChange={setMinPrice}
+                  onHiChange={setMaxPrice}
+                />
               </div>
 
               {/* Brands */}

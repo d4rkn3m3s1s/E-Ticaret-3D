@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCard } from "@/components/ProductCard";
 import { ShoppingCart, Star, ShieldCheck, Truck, RotateCcw, ChevronRight, Heart, GitCompare, Zap, Cpu } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useTrackProduct, getRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import { useWishlist } from "@/hooks/useWishlist";
 import { useCompare } from "@/hooks/useCompare";
@@ -57,6 +57,7 @@ export function ProductDetail() {
 
   const [quantity, setQuantity] = useState(1);
   const [priceAlertOpen, setPriceAlertOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"specs" | "reviews" | "shipping">("specs");
   const [recentIds, setRecentIds] = useState<number[]>([]);
   useEffect(() => {
     const ids = getRecentlyViewed().filter((id) => id !== productId);
@@ -347,27 +348,98 @@ export function ProductDetail() {
         currentPrice={product.price}
       />
 
-      {/* ── Specs ── */}
-      {product.specs && Object.keys(product.specs).length > 0 && (
-        <div className="mb-12">
-          <div className="flex items-center gap-3 mb-5">
-            <div className="p-1.5 border border-primary/30 bg-primary/8">
-              <Cpu className="h-4 w-4 text-primary" />
-            </div>
-            <h2 className="font-mono font-black text-lg tracking-wider text-white">TEKNİK ÖZELLİKLER</h2>
-            <div className="flex-1 h-px bg-white/5" />
-          </div>
-          <div className="border border-white/8 overflow-hidden"
-            style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))" }}>
-            {Object.entries(product.specs as Record<string, string>).map(([k, v], i) => (
-              <div key={k} className={`flex text-sm border-b border-white/4 last:border-0 ${i % 2 === 0 ? "bg-white/2" : ""}`}>
-                <div className="w-48 px-5 py-3 font-bold text-white/35 border-r border-white/5 shrink-0">{k}</div>
-                <div className="px-5 py-3 text-white/65">{v}</div>
-              </div>
-            ))}
-          </div>
+      {/* ── Tabs: Teknik / Yorumlar / Kargo ── */}
+      <div className="mb-12">
+        {/* Tab bar */}
+        <div className="flex border-b border-white/8 mb-6">
+          {([
+            { key: "specs", label: "TEKNİK ÖZELLİKLER", icon: Cpu },
+            { key: "reviews", label: "YORUMLAR", icon: Star },
+            { key: "shipping", label: "KARGO & GARANTİ", icon: Truck },
+          ] as const).map(({ key, label, icon: Icon }) => (
+            <button key={key} onClick={() => setActiveTab(key)}
+              className="relative flex items-center gap-2 px-5 py-3 text-[10px] font-mono font-black uppercase tracking-widest transition-all"
+              style={{ color: activeTab === key ? "#00ff41" : "rgba(255,255,255,0.3)" }}>
+              <Icon className="h-3.5 w-3.5" />
+              {label}
+              {activeTab === key && (
+                <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary"
+                  style={{ boxShadow: "0 0 8px rgba(0,255,65,0.6)" }} />
+              )}
+            </button>
+          ))}
         </div>
-      )}
+
+        <AnimatePresence mode="wait">
+          {activeTab === "specs" && (
+            <motion.div key="specs" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+              {product.specs && Object.keys(product.specs).length > 0 ? (
+                <div className="border border-white/8 overflow-hidden"
+                  style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))" }}>
+                  {Object.entries(product.specs as Record<string, string>).map(([k, v], i) => (
+                    <div key={k} className={`flex text-sm border-b border-white/4 last:border-0 ${i % 2 === 0 ? "bg-white/2" : ""}`}>
+                      <div className="w-48 px-5 py-3 font-bold text-white/35 border-r border-white/5 shrink-0 text-[12px]">{k}</div>
+                      <div className="px-5 py-3 text-white/65 text-[12px]">{v}</div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-12 text-center text-[11px] text-white/20 font-mono border border-white/6"
+                  style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))" }}>
+                  Bu ürün için teknik özellik girilmemiş.
+                </div>
+              )}
+            </motion.div>
+          )}
+          {activeTab === "reviews" && (
+            <motion.div key="reviews" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+              <ProductReviews productId={product.id} rating={product.rating} reviewCount={product.reviewCount} />
+            </motion.div>
+          )}
+          {activeTab === "shipping" && (
+            <motion.div key="shipping" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[
+                  {
+                    icon: Truck, title: "Ücretsiz Kargo", color: "#00ff41",
+                    items: ["MNG veya Yurtiçi Kargo ile gönderim", "İstanbul içi 1-2 iş günü", "Diğer şehirler 2-3 iş günü", "₺500 ve üzeri siparişlerde ücretsiz"],
+                  },
+                  {
+                    icon: ShieldCheck, title: "Garanti Koşulları", color: "#3b82f6",
+                    items: ["Tüm ürünlerde 2 yıl bayi garantisi", "Orijinal kutu ve aksesuarlar zorunludur", "Fiziksel hasar garanti kapsamı dışıdır", "Servis teslim süresi 10-15 iş günü"],
+                  },
+                  {
+                    icon: RotateCcw, title: "İade & Değişim", color: "#a78bfa",
+                    items: ["14 gün içinde koşulsuz iade hakkı", "Ürün açılmamış ve orijinal ambalajında olmalı", "İade kargo ücreti alıcıya aittir", "Para iadesi 3-5 iş günü içinde yapılır"],
+                  },
+                  {
+                    icon: Zap, title: "Ödeme Seçenekleri", color: "#f59e0b",
+                    items: ["Kredi kartına 12 taksit imkanı", "Havale / EFT'de ekstra %3 indirim", "Kapıda ödeme (nakit veya kart)", "BKM Express ile güvenli ödeme"],
+                  },
+                ].map(({ icon: Icon, title, color, items }) => (
+                  <div key={title} className="p-5 border border-white/8 bg-[#0a0a0a]"
+                    style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))" }}>
+                    <div className="flex items-center gap-2.5 mb-3">
+                      <div className="p-1.5 border" style={{ borderColor: `${color}30`, background: `${color}10` }}>
+                        <Icon className="h-4 w-4" style={{ color }} />
+                      </div>
+                      <h3 className="font-mono font-black text-sm text-white">{title}</h3>
+                    </div>
+                    <ul className="space-y-1.5">
+                      {items.map(item => (
+                        <li key={item} className="flex items-start gap-2 text-[11px] text-white/45">
+                          <div className="w-1 h-1 rounded-full mt-1.5 shrink-0" style={{ background: color }} />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* ── Bundle Offer ── */}
       {relatedProducts && relatedProducts.products.filter(p => p.id !== product.id).length > 0 && (() => {
@@ -438,9 +510,6 @@ export function ProductDetail() {
           </div>
         );
       })()}
-
-      {/* ── Reviews ── */}
-      <ProductReviews productId={product.id} rating={product.rating} reviewCount={product.reviewCount} />
 
       {/* ── Recently Viewed ── */}
       {recentIds.length > 0 && (

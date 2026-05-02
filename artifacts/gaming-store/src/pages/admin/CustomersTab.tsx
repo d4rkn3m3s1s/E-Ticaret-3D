@@ -2,8 +2,8 @@ import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Users, Plus, Edit, Trash2, Search, X, Save, Building2, User,
-  Phone, Mail, MapPin, CreditCard, Wallet, FileText, ChevronRight,
-  ArrowUpRight, ArrowDownRight, AlertTriangle, Check,
+  Phone, Mail, MapPin, CreditCard, Wallet, FileText,
+  ArrowUpRight, ArrowDownRight, Check,
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
@@ -176,6 +176,164 @@ function BalanceModal({ customer, onClose, onSaved, toast }: {
   );
 }
 
+const MOCK_ORDERS = [
+  { id: "TGM-001892", date: "01.05.2024", total: 42999, status: "delivered", items: 3 },
+  { id: "TGM-001755", date: "14.04.2024", total: 18500, status: "delivered", items: 2 },
+  { id: "TGM-001633", date: "28.03.2024", total: 67200, status: "delivered", items: 4 },
+  { id: "TGM-001511", date: "10.03.2024", total: 9800, status: "cancelled", items: 1 },
+  { id: "TGM-001390", date: "20.02.2024", total: 31500, status: "delivered", items: 2 },
+];
+
+const ORDER_STATUS_COLORS: Record<string, string> = {
+  delivered: "#00ff41", shipped: "#a78bfa", processing: "#3b82f6", pending: "#f59e0b", cancelled: "#ef4444",
+};
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  delivered: "Teslim", shipped: "Kargoda", processing: "Hazırlanıyor", pending: "Bekliyor", cancelled: "İptal",
+};
+
+function CustomerProfileModal({ customer, onClose, onEdit, onBalance }: {
+  customer: Customer; onClose: () => void; onEdit: () => void; onBalance: () => void;
+}) {
+  const creditUsed = customer.creditLimit > 0 ? Math.max(0, -customer.balance) : 0;
+  const creditPct = customer.creditLimit > 0 ? Math.min(100, (creditUsed / customer.creditLimit) * 100) : 0;
+  const totalSpent = MOCK_ORDERS.filter(o => o.status !== "cancelled").reduce((s, o) => s + o.total, 0);
+  const ordersCount = MOCK_ORDERS.length;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/85 backdrop-blur-sm" onClick={onClose} />
+      <motion.div initial={{ opacity: 0, scale: 0.95, y: 16 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+        className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto border border-primary/25 bg-[#080808]"
+        style={{ clipPath: clip(16) }}>
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/8 sticky top-0 bg-[#080808] z-10">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-none flex items-center justify-center text-sm font-black"
+              style={{ background: customer.type === "kurumsal" ? "rgba(59,130,246,0.15)" : "rgba(167,139,250,0.15)", color: customer.type === "kurumsal" ? "#3b82f6" : "#a78bfa", clipPath: clip(6) }}>
+              {customer.type === "kurumsal" ? <Building2 className="h-4 w-4" /> : <User className="h-4 w-4" />}
+            </div>
+            <div>
+              <h3 className="font-mono font-black text-base text-white">{customer.name}</h3>
+              {customer.company && <div className="text-[9px] text-white/35 font-mono">{customer.company}</div>}
+            </div>
+            <span className="text-[8px] font-mono font-black text-primary/60 border border-primary/20 px-1.5 py-0.5" style={{ clipPath: clip(3) }}>{customer.code}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Btn size="sm" onClick={onBalance}><Wallet className="h-3 w-3 inline mr-1" />Bakiye</Btn>
+            <Btn size="sm" variant="ghost" onClick={onEdit}><Edit className="h-3 w-3 inline mr-1" />Düzenle</Btn>
+            <button onClick={onClose} className="text-white/30 hover:text-white"><X className="h-5 w-5" /></button>
+          </div>
+        </div>
+
+        <div className="p-6 space-y-5">
+          {/* KPI row */}
+          <div className="grid grid-cols-4 gap-3">
+            {[
+              { label: "Toplam Sipariş", value: ordersCount, color: "#00ff41", icon: FileText },
+              { label: "Toplam Harcama", value: `${fmt(totalSpent)} ₺`, color: "#f59e0b", icon: CreditCard },
+              { label: "Bakiye", value: `${fmt(customer.balance)} ₺`, color: customer.balance >= 0 ? "#10b981" : "#ef4444", icon: Wallet },
+              { label: "Kredi Limiti", value: `${fmt(customer.creditLimit)} ₺`, color: "#a78bfa", icon: CreditCard },
+            ].map(k => (
+              <div key={k.label} className="p-3 border border-white/6 bg-[#0d0d0d]" style={{ clipPath: clip(8) }}>
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  <k.icon className="h-3 w-3" style={{ color: k.color }} />
+                  <span className="text-[7px] font-mono text-white/25 uppercase tracking-widest">{k.label}</span>
+                </div>
+                <div className="font-mono font-black text-sm" style={{ color: k.color }}>{k.value}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Credit usage bar */}
+          {customer.creditLimit > 0 && (
+            <div className="p-4 border border-white/6 bg-[#0d0d0d]" style={{ clipPath: clip(8) }}>
+              <div className="flex justify-between text-[8px] font-mono text-white/30 uppercase tracking-widest mb-2">
+                <span>Kredi Kullanımı</span>
+                <span>{creditPct.toFixed(0)}% kullanıldı</span>
+              </div>
+              <div className="h-2 bg-white/6 overflow-hidden" style={{ clipPath: clip(3) }}>
+                <motion.div className="h-full transition-all"
+                  initial={{ width: 0 }} animate={{ width: `${creditPct}%` }} transition={{ duration: 0.8 }}
+                  style={{ background: creditPct > 80 ? "#ef4444" : creditPct > 60 ? "#f59e0b" : "#00ff41" }} />
+              </div>
+              <div className="flex justify-between text-[8px] font-mono mt-1">
+                <span className="text-white/20">{fmt(creditUsed)} ₺ kullanıldı</span>
+                <span className="text-white/20">{fmt(customer.creditLimit - creditUsed)} ₺ kalan</span>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-4">
+            {/* Contact info */}
+            <div className="border border-white/6 p-4 space-y-2" style={{ clipPath: clip(8) }}>
+              <div className="text-[8px] font-mono font-black text-white/25 uppercase tracking-widest mb-3">/// İLETİŞİM</div>
+              {[
+                { icon: Mail, label: customer.email || "—" },
+                { icon: Phone, label: customer.phone || "—" },
+                { icon: MapPin, label: [customer.address, customer.district, customer.city].filter(Boolean).join(", ") || "—" },
+                { icon: FileText, label: customer.taxId ? `VKN: ${customer.taxId}` : "—" },
+              ].map(({ icon: Icon, label }) => (
+                <div key={label} className="flex items-start gap-2 text-[10px] font-mono">
+                  <Icon className="h-3 w-3 text-white/20 mt-0.5 shrink-0" />
+                  <span className="text-white/55 break-all">{label}</span>
+                </div>
+              ))}
+              {customer.notes && (
+                <div className="mt-2 pt-2 border-t border-white/6 text-[9px] font-mono text-amber-400/60">{customer.notes}</div>
+              )}
+            </div>
+
+            {/* Account info */}
+            <div className="border border-white/6 p-4" style={{ clipPath: clip(8) }}>
+              <div className="text-[8px] font-mono font-black text-white/25 uppercase tracking-widest mb-3">/// HESAP</div>
+              <div className="space-y-2 text-[10px] font-mono">
+                {[
+                  ["Müşteri Kodu", customer.code],
+                  ["Tür", customer.type === "kurumsal" ? "Kurumsal" : "Bireysel"],
+                  ["Kayıt Tarihi", new Date(customer.createdAt).toLocaleDateString("tr-TR")],
+                  ["Vergi Dairesi", customer.taxOffice || "—"],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex justify-between py-1 border-b border-white/5">
+                    <span className="text-white/30">{k}</span>
+                    <span className="text-white/65 font-black">{v}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Order history */}
+          <div className="border border-white/6 overflow-hidden" style={{ clipPath: clip(10) }}>
+            <div className="text-[8px] text-white/25 uppercase tracking-widest px-4 py-2.5 border-b border-white/6 flex items-center justify-between">
+              <span>/// SİPARİŞ GEÇMİŞİ</span>
+              <span className="text-primary/60">{ordersCount} sipariş</span>
+            </div>
+            <table className="w-full text-[10px] font-mono">
+              <thead><tr className="border-b border-white/6 bg-white/2">{["Sipariş No", "Tarih", "Tutar", "Ürün", "Durum"].map(h => <th key={h} className="text-left px-4 py-2 text-[8px] text-white/25 font-black uppercase tracking-widest">{h}</th>)}</tr></thead>
+              <tbody>
+                {MOCK_ORDERS.map(o => (
+                  <tr key={o.id} className="border-b border-white/4 hover:bg-white/2 transition-colors">
+                    <td className="px-4 py-2.5 text-primary/70 font-black">{o.id}</td>
+                    <td className="px-4 py-2.5 text-white/35">{o.date}</td>
+                    <td className="px-4 py-2.5 font-black text-white/70">{fmt(o.total)} ₺</td>
+                    <td className="px-4 py-2.5 text-white/35">{o.items} ürün</td>
+                    <td className="px-4 py-2.5">
+                      <span className="px-1.5 py-0.5 text-[8px] font-black uppercase"
+                        style={{ background: `${ORDER_STATUS_COLORS[o.status]}15`, border: `1px solid ${ORDER_STATUS_COLORS[o.status]}30`, color: ORDER_STATUS_COLORS[o.status], clipPath: clip(3) }}>
+                        {ORDER_STATUS_LABELS[o.status]}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 export function CustomersTab({ toast }: { toast: (t: any) => void }) {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(false);
@@ -185,6 +343,7 @@ export function CustomersTab({ toast }: { toast: (t: any) => void }) {
   const [balanceModal, setBalanceModal] = useState<Customer | null>(null);
   const [detail, setDetail] = useState<Customer | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Customer | null>(null);
+  const [profileModal, setProfileModal] = useState<Customer | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -274,8 +433,10 @@ export function CustomersTab({ toast }: { toast: (t: any) => void }) {
               <tr key={c.id} className="border-b border-white/4 hover:bg-white/2 transition-colors group">
                 <td className="px-4 py-2.5 text-primary/70 font-black">{c.code}</td>
                 <td className="px-4 py-2.5">
-                  <div className="text-white/80 font-black">{c.name}</div>
-                  {c.company && <div className="text-white/30">{c.company}</div>}
+                  <button onClick={() => setProfileModal(c)} className="text-left group/name">
+                    <div className="text-white/80 font-black group-hover/name:text-primary transition-colors">{c.name}</div>
+                    {c.company && <div className="text-white/30">{c.company}</div>}
+                  </button>
                 </td>
                 <td className="px-4 py-2.5">
                   <span className="px-1.5 py-0.5 text-[8px] font-black uppercase"
@@ -305,6 +466,14 @@ export function CustomersTab({ toast }: { toast: (t: any) => void }) {
 
       {/* Modals */}
       <AnimatePresence>
+        {profileModal && (
+          <CustomerProfileModal
+            customer={profileModal}
+            onClose={() => setProfileModal(null)}
+            onEdit={() => { setModal(profileModal); setProfileModal(null); }}
+            onBalance={() => { setBalanceModal(profileModal); setProfileModal(null); }}
+          />
+        )}
         {modal !== undefined && (
           <CustomerModal customer={modal === null ? null : modal as Customer} onClose={() => setModal(undefined as any)} onSaved={load} toast={toast} />
         )}

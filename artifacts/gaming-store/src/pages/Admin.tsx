@@ -27,6 +27,7 @@ import { CustomersTab } from "./admin/CustomersTab";
 import { QuoteBuilderTab } from "./admin/QuoteBuilderTab";
 import { CargoTab } from "./admin/CargoTab";
 import { BulkPriceModalComp } from "./admin/BulkPriceModalComp";
+import { InvoiceModal } from "./admin/InvoiceModal";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 const fmt = (n: number) => n.toLocaleString("tr-TR");
@@ -374,6 +375,7 @@ function AdminPanel() {
   const [priceEdits, setPriceEdits] = useState<Record<number, string>>({});
   const [orderDetail, setOrderDetail] = useState<any>(null);
   const [orderDetailLoading, setOrderDetailLoading] = useState(false);
+  const [invoiceOrder, setInvoiceOrder] = useState<any>(null);
   const [bulkPriceModal, setBulkPriceModal] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [notifUnread, setNotifUnread] = useState(0);
@@ -1097,8 +1099,9 @@ function AdminPanel() {
                     )}
                   </div>
                   {/* Actions */}
-                  <div className="flex gap-2">
-                    <Btn onClick={() => window.open(`${BASE}/order-tracking?q=${orderDetail.id}`, "_blank")}><ExternalLink className="h-3 w-3 inline mr-1" />Müşteri Takip</Btn>
+                  <div className="flex gap-2 flex-wrap">
+                    <Btn onClick={() => setInvoiceOrder(orderDetail)}><Receipt className="h-3 w-3 inline mr-1" />Fatura Oluştur</Btn>
+                    <Btn variant="outline" onClick={() => window.open(`${BASE}/order-tracking?q=${orderDetail.id}`, "_blank")}><ExternalLink className="h-3 w-3 inline mr-1" />Müşteri Takip</Btn>
                     <Btn variant="ghost" onClick={() => setOrderDetail(null)}>Kapat</Btn>
                   </div>
                 </div>
@@ -1106,6 +1109,9 @@ function AdminPanel() {
             </motion.div>
           </div>
         )}
+
+        {/* Invoice Modal */}
+        {invoiceOrder && <InvoiceModal order={invoiceOrder} onClose={() => setInvoiceOrder(null)} />}
 
         {/* Bulk Price Modal */}
         {bulkPriceModal && (
