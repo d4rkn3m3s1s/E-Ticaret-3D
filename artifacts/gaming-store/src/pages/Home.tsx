@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import {
   useGetFeaturedProducts,
@@ -6,6 +7,7 @@ import {
   useGetReadySystems,
   useGetStoreSummary,
   useListCategories,
+  useGetProduct,
 } from "@workspace/api-client-react";
 import { ProductCard } from "@/components/ProductCard";
 import { HeroBanner } from "@/components/HeroBanner";
@@ -15,9 +17,36 @@ import { CampaignBanners } from "@/components/CampaignBanners";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, Zap, ShieldCheck, Truck, Cpu, Star } from "lucide-react";
+import { ArrowRight, Zap, ShieldCheck, Truck, Cpu, Star, Layers, Heart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
+import { getRecentlyViewed } from "@/hooks/useRecentlyViewed";
+
+function RecentlyViewedCard({ id }: { id: number }) {
+  const { data: product } = useGetProduct(id, { query: { enabled: !!id } });
+  if (!product) return null;
+  const discount = product.originalPrice
+    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0;
+  return (
+    <Link href={`/products/${product.id}`}>
+      <div className="group flex items-center gap-3 p-3 bg-[#0d0d0d] border border-white/8 hover:border-primary/40 transition-all cursor-pointer"
+        style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}>
+        <div className="w-12 h-12 bg-black/50 flex items-center justify-center shrink-0">
+          <img src={product.imageUrl} alt={product.name} className="max-h-full max-w-full object-contain p-1" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[9px] font-mono text-white/30 uppercase">{product.brand}</div>
+          <div className="text-xs font-bold text-white/70 group-hover:text-white transition-colors line-clamp-1"
+            style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>{product.name}</div>
+          <div className="flex items-center gap-1.5 mt-0.5">
+            <span className="font-mono font-black text-xs text-primary">{product.price.toLocaleString("tr-TR")} ₺</span>
+            {discount > 0 && <span className="text-[9px] bg-secondary text-white px-1 font-black">%{discount}</span>}
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}
 
 function SectionSkeleton({ count = 4 }: { count?: number }) {
   return (
@@ -53,6 +82,8 @@ export function Home() {
   const { data: readySystems, isLoading: systemsLoading } = useGetReadySystems();
   const { data: categories, isLoading: categoriesLoading } = useListCategories();
   const { data: summary } = useGetStoreSummary();
+  const [recentIds, setRecentIds] = useState<number[]>([]);
+  useEffect(() => { setRecentIds(getRecentlyViewed()); }, []);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -303,6 +334,77 @@ export function Home() {
           </div>
         )}
       </section>
+
+      {/* ── Build Your PC Banner ── */}
+      <section className="container mx-auto px-4 pb-8">
+        <Link href="/build">
+          <motion.div
+            whileHover={{ scale: 1.005 }}
+            transition={{ duration: 0.2 }}
+            className="relative overflow-hidden cursor-pointer border border-primary/25 hover:border-primary/50 transition-colors"
+            style={{
+              clipPath: "polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px))",
+              background: "linear-gradient(135deg, #080808 0%, #0a120a 50%, #080808 100%)",
+            }}
+          >
+            {/* Grid overlay */}
+            <div className="absolute inset-0 pointer-events-none"
+              style={{
+                backgroundImage: "linear-gradient(rgba(0,255,65,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,65,0.03) 1px, transparent 1px)",
+                backgroundSize: "24px 24px",
+              }}
+            />
+            {/* Glow accent */}
+            <div className="absolute -left-20 top-1/2 -translate-y-1/2 w-40 h-40 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
+            <div className="absolute -right-20 top-1/2 -translate-y-1/2 w-40 h-40 rounded-full bg-secondary/8 blur-3xl pointer-events-none" />
+
+            {/* Corner accents */}
+            <div className="absolute top-0 right-[16px] w-[16px] h-[16px] border-t-[2px] border-r-[2px] border-primary/50 pointer-events-none" />
+            <div className="absolute bottom-0 left-[16px] w-[16px] h-[16px] border-b-[2px] border-l-[2px] border-primary/30 pointer-events-none" />
+
+            <div className="relative flex items-center justify-between gap-6 p-6">
+              <div className="flex items-center gap-5">
+                <div className="p-4 border border-primary/30 bg-primary/8 shrink-0"
+                  style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}>
+                  <Layers className="h-8 w-8 text-primary" />
+                </div>
+                <div>
+                  <div className="text-[10px] font-mono font-black text-primary/60 uppercase tracking-widest mb-1">
+                    /// YENİ ÖZELLİK
+                  </div>
+                  <h3 className="font-mono font-black text-xl tracking-wider text-white">PC YAPILANDIRICI</h3>
+                  <p className="text-xs text-white/35 mt-1 max-w-md">
+                    Adım adım parça seç, uyumluluk kontrolü yap, toplam maliyeti gör — tamamla ve direkt sepete ekle.
+                  </p>
+                </div>
+              </div>
+              <div className="shrink-0 flex items-center gap-2 px-5 py-2.5 border border-primary/40 bg-primary/8 hover:bg-primary/15 transition-colors"
+                style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}>
+                <span className="font-mono font-black text-sm text-primary">Sistemi Kur</span>
+                <ArrowRight className="h-4 w-4 text-primary" />
+              </div>
+            </div>
+          </motion.div>
+        </Link>
+      </section>
+
+      {/* ── Recently Viewed ── */}
+      {recentIds.length > 0 && (
+        <section className="container mx-auto px-4 pb-10">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex-1 h-px bg-white/5" />
+            <span className="text-[10px] font-mono font-black text-white/25 uppercase tracking-widest">
+              /// SON GÖRÜNTÜLENENLER
+            </span>
+            <div className="flex-1 h-px bg-white/5" />
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            {recentIds.map((id) => (
+              <RecentlyViewedCard key={id} id={id} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ── Stats ── */}
       {summary && (

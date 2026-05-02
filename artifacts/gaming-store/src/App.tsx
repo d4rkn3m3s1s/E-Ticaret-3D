@@ -3,16 +3,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-// Pages
 import { Home } from "@/pages/Home";
 import { Products } from "@/pages/Products";
 import { ProductDetail } from "@/pages/ProductDetail";
 import { Categories } from "@/pages/Categories";
 import { Cart } from "@/pages/Cart";
 import { Admin } from "@/pages/Admin";
+import { Wishlist } from "@/pages/Wishlist";
+import { Build } from "@/pages/Build";
 import NotFound from "@/pages/not-found";
 
-// Layout
 import { AppLayout } from "@/components/layout/AppLayout";
 
 const queryClient = new QueryClient({
@@ -34,6 +34,8 @@ function Router() {
         <Route path="/products/:id" component={ProductDetail} />
         <Route path="/categories" component={Categories} />
         <Route path="/cart" component={Cart} />
+        <Route path="/wishlist" component={Wishlist} />
+        <Route path="/build" component={Build} />
         <Route path="/admin" component={Admin} />
         <Route component={NotFound} />
       </Switch>

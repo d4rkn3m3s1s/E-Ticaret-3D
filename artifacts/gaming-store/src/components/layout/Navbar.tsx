@@ -5,7 +5,7 @@ import { getSessionId } from "@/lib/cart-session";
 import {
   ShoppingCart, Monitor, Cpu, Zap, HardDrive, Wind, Box,
   Keyboard, Mouse, Headphones, MonitorPlay, Wifi, Package,
-  ChevronDown, Bot, ArrowRight, Wrench, Star, Search
+  ChevronDown, Bot, ArrowRight, Wrench, Star, Search, Heart, Layers
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
@@ -117,13 +117,14 @@ export function Navbar() {
           </button>
 
           {[
-            { label: "Hazır PC", href: "/products?category=hazir-sistemler" },
-            { label: "Yeni", href: "/products?newArrival=true" },
-            { label: "Kategoriler", href: "/categories" },
-            { label: "Fırsatlar", href: "/products?featured=true" },
+            { label: "Hazır PC", href: "/products?category=hazir-sistemler", accent: false },
+            { label: "Yeni", href: "/products?newArrival=true", accent: false },
+            { label: "Kategoriler", href: "/categories", accent: false },
+            { label: "Fırsatlar", href: "/products?featured=true", accent: false },
+            { label: "⚙ PC Kur", href: "/build", accent: true },
           ].map((item) => (
             <Link key={item.label} href={item.href}
-              className="px-3 py-1.5 uppercase text-xs tracking-widest text-white/50 hover:text-white transition-colors">
+              className={`px-3 py-1.5 uppercase text-xs tracking-widest transition-colors ${item.accent ? "text-primary/80 hover:text-primary font-black" : "text-white/50 hover:text-white"}`}>
               {item.label}
             </Link>
           ))}
@@ -132,11 +133,30 @@ export function Navbar() {
         <div className="flex-1" />
 
         {/* Search bar */}
-        <div className="hidden md:flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 w-52 hover:border-primary/40 transition-colors"
-          style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = (e.currentTarget.elements.namedItem("q") as HTMLInputElement).value.trim();
+            if (q) window.location.href = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/products?search=${encodeURIComponent(q)}`;
+          }}
+          className="hidden md:flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 w-52 hover:border-primary/40 focus-within:border-primary/60 transition-colors"
+          style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}
+        >
           <Search className="h-3.5 w-3.5 text-white/30 shrink-0" />
-          <span className="text-xs text-white/25">Ürün ara...</span>
-        </div>
+          <input
+            name="q"
+            placeholder="Ürün ara..."
+            className="bg-transparent text-xs text-white/70 placeholder:text-white/25 outline-none w-full"
+          />
+        </form>
+
+        {/* Wishlist */}
+        <Link href="/wishlist">
+          <button className="flex items-center gap-1.5 px-2.5 py-1.5 border border-white/10 hover:border-secondary/50 transition-all"
+            style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }}>
+            <Heart className="h-4 w-4 text-white/40 hover:text-secondary transition-colors" />
+          </button>
+        </Link>
 
         {/* Cart */}
         <Link href="/cart">

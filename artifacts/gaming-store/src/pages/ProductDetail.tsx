@@ -11,10 +11,12 @@ import { ProductCard } from "@/components/ProductCard";
 import { ShoppingCart, Star, ShieldCheck, Truck, RotateCcw, Cpu } from "lucide-react";
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { useTrackProduct } from "@/hooks/useRecentlyViewed";
 
 export function ProductDetail() {
   const params = useParams();
   const productId = parseInt(params.id || "0", 10);
+  useTrackProduct(productId || undefined);
   
   const { data: product, isLoading, error } = useGetProduct(productId, {
     query: { enabled: !!productId }

@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
 import { AIAssistant } from "@/components/AIAssistant";
+import { AnnouncementBar } from "@/components/AnnouncementBar";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -10,6 +11,7 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary/30 selection:text-primary">
+      <AnnouncementBar />
       <Navbar />
       <main className="flex-1 w-full">
         {children}
