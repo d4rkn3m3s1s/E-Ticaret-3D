@@ -1,0 +1,301 @@
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Link } from "wouter";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight, Zap, Cpu, Box } from "lucide-react";
+
+const slides = [
+  {
+    id: 1,
+    badge: "YENİ NESİL",
+    title: "GÜCÜNÜ",
+    highlight: "HİSSET",
+    sub: "RTX 4090 ile 4K'da limitlerini aş. Yeni nesil oyun deneyimi şimdi burada.",
+    cta: "Ekran Kartlarını Gör",
+    ctaHref: "/products?category=ekran-kartlari",
+    gradient: "from-primary/25 via-background to-background",
+    accentColor: "#00ff41",
+    shadowColor: "rgba(0,255,65,0.15)",
+    Visual: () => (
+      <div className="relative w-full h-full flex items-center justify-center">
+        <div className="absolute inset-0 bg-primary/5 rounded-full blur-3xl scale-75" />
+        {/* GPU shape */}
+        <svg viewBox="0 0 280 200" className="w-full max-h-[260px] relative z-10" fill="none">
+          {/* PCB board */}
+          <rect x="20" y="60" width="220" height="100" rx="8" fill="#0a1628" stroke="#00ff41" strokeWidth="1.5" strokeOpacity="0.6" />
+          {/* GPU chip */}
+          <rect x="80" y="80" width="80" height="60" rx="4" fill="#0d2040" stroke="#00ff41" strokeWidth="1.5" />
+          <text x="120" y="115" textAnchor="middle" fill="#00ff41" fontSize="10" fontFamily="monospace" fontWeight="bold">RTX 4090</text>
+          {/* Fans */}
+          {[45, 165, 225].map((cx) => (
+            <g key={cx}>
+              <circle cx={cx} cy="110" r="22" fill="#0a1628" stroke="#00ff4130" strokeWidth="1" />
+              <circle cx={cx} cy="110" r="18" fill="none" stroke="#00ff41" strokeWidth="0.8" strokeOpacity="0.4" />
+              {[0, 60, 120, 180, 240, 300].map((deg) => {
+                const rad = (deg * Math.PI) / 180;
+                return (
+                  <line
+                    key={deg}
+                    x1={cx}
+                    y1="110"
+                    x2={cx + 14 * Math.cos(rad)}
+                    y2={110 + 14 * Math.sin(rad)}
+                    stroke="#00ff41"
+                    strokeWidth="2"
+                    strokeOpacity="0.5"
+                    strokeLinecap="round"
+                  />
+                );
+              })}
+              <circle cx={cx} cy="110" r="4" fill="#00ff41" fillOpacity="0.7" />
+            </g>
+          ))}
+          {/* Connectors */}
+          {[0, 1, 2].map((i) => (
+            <rect key={i} x={22 + i * 28} y="155" width="20" height="10" rx="2" fill="#0a1628" stroke="#00ff4150" strokeWidth="1" />
+          ))}
+          {/* PCIe connector */}
+          <rect x="20" y="52" width="180" height="12" rx="3" fill="#0a1628" stroke="#00ff4140" strokeWidth="1" />
+          {/* Heat pipes */}
+          <line x1="85" y1="60" x2="215" y2="60" stroke="#00ff4130" strokeWidth="3" strokeLinecap="round" />
+          <line x1="85" y1="65" x2="215" y2="65" stroke="#00ff4120" strokeWidth="2" strokeLinecap="round" />
+          {/* Glow */}
+          <rect x="20" y="60" width="220" height="100" rx="8" fill="none" stroke="#00ff41" strokeWidth="1" strokeOpacity="0.3" filter="url(#glow1)" />
+          <defs>
+            <filter id="glow1">
+              <feGaussianBlur stdDeviation="3" result="blur" />
+              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+        </svg>
+      </div>
+    ),
+  },
+  {
+    id: 2,
+    badge: "AMD RYZEN",
+    title: "3D V-CACHE",
+    highlight: "DEVRİMİ",
+    sub: "Ryzen 7 7800X3D — oyun işlemcilerinin zirvesi. 3D V-Cache ile sıfır gecikme.",
+    cta: "İşlemcileri Gör",
+    ctaHref: "/products?category=islemciler",
+    gradient: "from-secondary/20 via-background to-background",
+    accentColor: "#aa00ff",
+    shadowColor: "rgba(170,0,255,0.15)",
+    Visual: () => (
+      <div className="relative w-full h-full flex items-center justify-center">
+        <div className="absolute inset-0 bg-secondary/5 rounded-full blur-3xl scale-75" />
+        <svg viewBox="0 0 280 200" className="w-full max-h-[260px] relative z-10" fill="none">
+          {/* CPU package */}
+          <rect x="70" y="40" width="140" height="120" rx="6" fill="#0a0818" stroke="#aa00ff" strokeWidth="1.5" strokeOpacity="0.7" />
+          {/* IHS (heatspreader) */}
+          <rect x="80" y="50" width="120" height="100" rx="4" fill="#120c28" stroke="#aa00ff" strokeWidth="1" strokeOpacity="0.5" />
+          {/* Die */}
+          <rect x="100" y="65" width="80" height="70" rx="3" fill="#0d0620" stroke="#aa00ff" strokeWidth="1.5" />
+          {/* Cores grid */}
+          {[0,1,2,3].map(row => [0,1].map(col => (
+            <rect key={`${row}-${col}`} x={105 + col * 38} y={70 + row * 16} width="33" height="12" rx="2"
+              fill="#1a0a40" stroke="#aa00ff" strokeWidth="0.8" strokeOpacity="0.6" />
+          )))}
+          <text x="140" y="150" textAnchor="middle" fill="#aa00ff" fontSize="9" fontFamily="monospace" fontWeight="bold">RYZEN 7 7800X3D</text>
+          {/* LGA pads */}
+          {Array.from({length: 8}).map((_, i) => (
+            <circle key={i} cx={80 + i * 17} cy={168} r="2.5" fill="#aa00ff" fillOpacity="0.4" />
+          ))}
+          {/* 3D V-Cache badge */}
+          <rect x="95" y="30" width="90" height="14" rx="7" fill="#aa00ff20" stroke="#aa00ff" strokeWidth="0.8" />
+          <text x="140" y="40" textAnchor="middle" fill="#aa00ff" fontSize="8" fontFamily="monospace" fontWeight="bold">3D V-CACHE</text>
+          <defs>
+            <filter id="glow2">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+          <rect x="70" y="40" width="140" height="120" rx="6" fill="none" stroke="#aa00ff" strokeWidth="1" strokeOpacity="0.3" filter="url(#glow2)" />
+        </svg>
+      </div>
+    ),
+  },
+  {
+    id: 3,
+    badge: "HAZIR SİSTEM",
+    title: "FİŞE TAK",
+    highlight: "OYNA",
+    sub: "Test edilmiş, dengeli, garantili. Uzman ekibimizin derlediği hazır gaming sistemleri.",
+    cta: "Sistemleri İncele",
+    ctaHref: "/products?category=hazir-sistemler",
+    gradient: "from-orange-600/20 via-background to-background",
+    accentColor: "#f97316",
+    shadowColor: "rgba(249,115,22,0.15)",
+    Visual: () => (
+      <div className="relative w-full h-full flex items-center justify-center">
+        <div className="absolute inset-0 bg-orange-500/5 rounded-full blur-3xl scale-75" />
+        <svg viewBox="0 0 280 220" className="w-full max-h-[260px] relative z-10" fill="none">
+          {/* Tower case */}
+          <rect x="90" y="20" width="100" height="175" rx="8" fill="#0a0c10" stroke="#f97316" strokeWidth="1.5" strokeOpacity="0.7" />
+          {/* Glass panel */}
+          <rect x="95" y="25" width="55" height="165" rx="5" fill="#f9731608" stroke="#f9731630" strokeWidth="0.8" />
+          {/* RGB fan */}
+          {[55, 95].map((cy) => (
+            <g key={cy}>
+              <circle cx="122" cy={cy} r="20" fill="#0d0f14" stroke="#f9731640" strokeWidth="1" />
+              {[0,60,120,180,240,300].map(deg => {
+                const r = (deg * Math.PI) / 180;
+                return <line key={deg} x1="122" y1={cy} x2={122 + 15*Math.cos(r)} y2={cy + 15*Math.sin(r)}
+                  stroke="#f97316" strokeWidth="1.5" strokeOpacity="0.6" strokeLinecap="round" />;
+              })}
+              <circle cx="122" cy={cy} r="5" fill="#f97316" fillOpacity="0.6" />
+            </g>
+          ))}
+          {/* Motherboard */}
+          <rect x="155" y="30" width="28" height="120" rx="3" fill="#0d1420" stroke="#f9731640" strokeWidth="0.8" />
+          {/* GPU */}
+          <rect x="97" y="130" width="85" height="25" rx="3" fill="#0d1420" stroke="#f97316" strokeWidth="1" strokeOpacity="0.5" />
+          {/* Power button */}
+          <circle cx="168" cy="185" r="8" fill="#0d0f14" stroke="#f97316" strokeWidth="1.2" />
+          <circle cx="168" cy="185" r="4" fill="#f97316" fillOpacity="0.5" />
+          {/* USB ports */}
+          <rect x="97" y="178" width="12" height="6" rx="1" fill="#0d0f14" stroke="#f9731660" strokeWidth="0.8" />
+          <rect x="112" y="178" width="12" height="6" rx="1" fill="#0d0f14" stroke="#f9731660" strokeWidth="0.8" />
+          {/* RGB strip */}
+          {Array.from({length: 10}).map((_, i) => (
+            <rect key={i} x={97} y={25 + i * 16} width="4" height="10" rx="1"
+              fill="#f97316" fillOpacity={0.2 + (i % 3) * 0.15} />
+          ))}
+          <defs>
+            <filter id="glow3">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+          <rect x="90" y="20" width="100" height="175" rx="8" fill="none" stroke="#f97316" strokeWidth="1" strokeOpacity="0.3" filter="url(#glow3)" />
+        </svg>
+      </div>
+    ),
+  },
+];
+
+export function HeroBanner() {
+  const [current, setCurrent] = useState(0);
+
+  useEffect(() => {
+    const t = setInterval(() => setCurrent((c) => (c + 1) % slides.length), 5500);
+    return () => clearInterval(t);
+  }, []);
+
+  const slide = slides[current];
+
+  return (
+    <div className="relative rounded-xl overflow-hidden bg-card border border-border/40 h-[320px] md:h-[360px] group">
+      {/* Scan line effect */}
+      <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent,transparent_3px,rgba(255,255,255,0.01)_3px,rgba(255,255,255,0.01)_4px)] pointer-events-none z-10" />
+
+      {/* Background gradient */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={slide.id + "-bg"}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.6 }}
+          className={`absolute inset-0 bg-gradient-to-r ${slide.gradient}`}
+        />
+      </AnimatePresence>
+
+      <div className="relative z-20 flex items-center h-full px-8 md:px-12">
+        {/* Text content */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={slide.id + "-text"}
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 30 }}
+            transition={{ duration: 0.45 }}
+            className="flex-1 space-y-4 max-w-[52%]"
+          >
+            <span
+              className="inline-block text-[10px] font-mono font-bold tracking-widest px-2.5 py-1 rounded-full border"
+              style={{ color: slide.accentColor, borderColor: slide.accentColor + "60", background: slide.accentColor + "18" }}
+            >
+              {slide.badge}
+            </span>
+
+            <div>
+              <h1 className="text-4xl md:text-5xl font-mono font-black tracking-tight text-white leading-none">
+                {slide.title}
+              </h1>
+              <h1
+                className="text-4xl md:text-5xl font-mono font-black tracking-tight leading-none"
+                style={{ color: slide.accentColor, textShadow: `0 0 20px ${slide.accentColor}90` }}
+              >
+                {slide.highlight}
+              </h1>
+            </div>
+
+            <p className="text-sm text-muted-foreground max-w-sm leading-relaxed">
+              {slide.sub}
+            </p>
+
+            <Link href={slide.ctaHref}>
+              <Button
+                className="font-bold mt-2 border-0"
+                style={{
+                  background: slide.accentColor,
+                  color: slide.accentColor === "#00ff41" ? "#000" : "#fff",
+                  boxShadow: `0 0 20px ${slide.accentColor}60`,
+                }}
+              >
+                {slide.cta}
+              </Button>
+            </Link>
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Visual */}
+        <div className="absolute right-6 md:right-10 top-0 bottom-0 w-[42%] flex items-center justify-center">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={slide.id + "-visual"}
+              initial={{ opacity: 0, scale: 0.8, rotate: -5 }}
+              animate={{ opacity: 1, scale: 1, rotate: 0 }}
+              exit={{ opacity: 0, scale: 0.8, rotate: 5 }}
+              transition={{ duration: 0.55, type: "spring", stiffness: 200 }}
+              className="w-full h-full flex items-center justify-center"
+            >
+              <slide.Visual />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* Prev / Next */}
+      <button
+        onClick={() => setCurrent((c) => (c - 1 + slides.length) % slides.length)}
+        className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-8 h-8 rounded-full bg-black/50 border border-white/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
+      >
+        <ChevronLeft className="h-4 w-4 text-white" />
+      </button>
+      <button
+        onClick={() => setCurrent((c) => (c + 1) % slides.length)}
+        className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-8 h-8 rounded-full bg-black/50 border border-white/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
+      >
+        <ChevronRight className="h-4 w-4 text-white" />
+      </button>
+
+      {/* Dots */}
+      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex gap-2">
+        {slides.map((s, i) => (
+          <button
+            key={i}
+            onClick={() => setCurrent(i)}
+            className={`h-1.5 rounded-full transition-all duration-300`}
+            style={{
+              width: i === current ? "24px" : "6px",
+              background: i === current ? slides[i].accentColor : "rgba(255,255,255,0.25)",
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
