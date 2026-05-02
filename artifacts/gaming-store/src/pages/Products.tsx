@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useListProducts, useListCategories } from "@workspace/api-client-react";
 import { ProductCard } from "@/components/ProductCard";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,6 +29,7 @@ export function Products() {
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [visibleCount, setVisibleCount] = useState(12);
 
   const { data: categories } = useListCategories();
   const { data: productData, isLoading } = useListProducts({
@@ -40,6 +41,9 @@ export function Products() {
     sort,
     limit: 50,
   } as any);
+
+  // Reset visible count when filters change
+  useEffect(() => { setVisibleCount(12); }, [search, category, sort, minPrice, maxPrice, selectedBrands.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Extract unique brands
   const allBrands = useMemo(() => {
@@ -303,24 +307,52 @@ export function Products() {
               </button>
             </div>
           ) : viewMode === "grid" ? (
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-              <AnimatePresence>
-                {filtered.map((product, idx) => (
-                  <motion.div
-                    key={product.id}
-                    initial={{ opacity: 0, scale: 0.97 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.2, delay: Math.min(idx, 8) * 0.03 }}
+            <>
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                <AnimatePresence>
+                  {filtered.slice(0, visibleCount).map((product, idx) => (
+                    <motion.div
+                      key={product.id}
+                      initial={{ opacity: 0, scale: 0.97 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.2, delay: Math.min(idx, 8) * 0.03 }}
+                    >
+                      <ProductCard product={product} />
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </div>
+              {filtered.length > visibleCount && (
+                <div className="flex flex-col items-center gap-3 mt-8">
+                  <p className="text-[9px] font-mono text-white/20 uppercase tracking-widest">
+                    {visibleCount} / {filtered.length} ürün gösteriliyor
+                  </p>
+                  <div className="w-48 h-px bg-white/6 relative">
+                    <div className="absolute inset-y-0 left-0 bg-primary/40 transition-all"
+                      style={{ width: `${(visibleCount / filtered.length) * 100}%` }} />
+                  </div>
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => setVisibleCount((c) => c + 12)}
+                    className="flex items-center gap-2 px-8 py-3 font-mono font-black text-xs uppercase tracking-widest border border-primary/30 text-primary hover:bg-primary/8 transition-all"
+                    style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}
                   >
-                    <ProductCard product={product} />
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </div>
+                    <Package className="h-3.5 w-3.5" />
+                    Daha Fazla Yükle (+12)
+                  </motion.button>
+                </div>
+              )}
+              {filtered.length > 0 && filtered.length <= visibleCount && visibleCount > 12 && (
+                <p className="text-center text-[9px] font-mono text-white/15 mt-6">
+                  — Tüm {filtered.length} ürün gösteriliyor —
+                </p>
+              )}
+            </>
           ) : (
             /* List view */
             <div className="space-y-2">
-              {filtered.map((product, idx) => {
+              {filtered.slice(0, visibleCount).map((product, idx) => {
                 const discount = product.originalPrice
                   ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0;
                 return (

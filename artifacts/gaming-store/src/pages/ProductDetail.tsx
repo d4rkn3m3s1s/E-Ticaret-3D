@@ -14,6 +14,7 @@ import { useWishlist } from "@/hooks/useWishlist";
 import { useCompare } from "@/hooks/useCompare";
 import { ProductReviews } from "@/components/ProductReviews";
 import { StickyATCBar } from "@/components/StickyATCBar";
+import { PriceAlertModal } from "@/components/PriceAlertModal";
 
 export function ProductDetail() {
   const params = useParams();
@@ -32,6 +33,7 @@ export function ProductDetail() {
   });
 
   const [quantity, setQuantity] = useState(1);
+  const [priceAlertOpen, setPriceAlertOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const addToCartMutation = useAddToCart();
@@ -281,6 +283,14 @@ export function ProductDetail() {
             </button>
           </div>
 
+          {/* Price Alert */}
+          <button
+            onClick={() => setPriceAlertOpen(true)}
+            className="w-full flex items-center justify-center gap-2 py-2 text-[10px] font-black uppercase tracking-wider border border-dashed border-white/12 text-white/30 hover:border-primary/30 hover:text-primary/60 transition-all"
+            style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
+            🔔 Fiyat Alarmı Kur — Düşünce Bildir
+          </button>
+
           {/* Trust badges */}
           <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/5">
             {[
@@ -297,6 +307,14 @@ export function ProductDetail() {
           </div>
         </div>
       </div>
+
+      {/* Price Alert Modal */}
+      <PriceAlertModal
+        open={priceAlertOpen}
+        onClose={() => setPriceAlertOpen(false)}
+        productName={product.name}
+        currentPrice={product.price}
+      />
 
       {/* ── Specs ── */}
       {product.specs && Object.keys(product.specs).length > 0 && (

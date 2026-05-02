@@ -4,6 +4,9 @@ import { Footer } from "./Footer";
 import { AIAssistant } from "@/components/AIAssistant";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { CompareBar } from "@/components/CompareBar";
+import { SocialProofNotifications } from "@/components/SocialProofNotifications";
+import { ScrollProgress } from "@/components/ScrollProgress";
+import { NewsletterPopup } from "@/components/NewsletterPopup";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -20,6 +23,9 @@ export function AppLayout({ children }: AppLayoutProps) {
       <Footer />
       <CompareBar />
       <AIAssistant />
+      <SocialProofNotifications />
+      <ScrollProgress />
+      <NewsletterPopup />
     </div>
   );
 }

@@ -79,6 +79,7 @@ export function Navbar() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
   const { data: searchResults } = useListProducts(
@@ -95,7 +96,7 @@ export function Navbar() {
     return () => document.removeEventListener("mousedown", handle);
   }, []);
 
-  useEffect(() => { setMegaOpen(false); setSearchOpen(false); setSearchQuery(""); }, [location]);
+  useEffect(() => { setMegaOpen(false); setSearchOpen(false); setSearchQuery(""); setMobileOpen(false); }, [location]);
 
   return (
     <header className="sticky top-0 z-50 w-full bg-[#080808]/95 backdrop-blur border-b border-white/8"
@@ -104,6 +105,20 @@ export function Navbar() {
       <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-primary to-transparent opacity-70" />
 
       <div className="container mx-auto flex h-14 items-center px-4 gap-6">
+        {/* Mobile hamburger */}
+        <button
+          className="md:hidden flex flex-col gap-[5px] p-1.5 shrink-0"
+          onClick={() => setMobileOpen((v) => !v)}
+          aria-label="Menü"
+        >
+          <motion.span animate={{ rotate: mobileOpen ? 45 : 0, y: mobileOpen ? 7 : 0 }} transition={{ duration: 0.2 }}
+            className="block w-5 h-[2px] bg-primary origin-center" />
+          <motion.span animate={{ opacity: mobileOpen ? 0 : 1, scaleX: mobileOpen ? 0 : 1 }} transition={{ duration: 0.15 }}
+            className="block w-5 h-[2px] bg-white/40" />
+          <motion.span animate={{ rotate: mobileOpen ? -45 : 0, y: mobileOpen ? -7 : 0 }} transition={{ duration: 0.2 }}
+            className="block w-5 h-[2px] bg-primary/70 origin-center" />
+        </button>
+
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
           <div className="relative w-8 h-8 flex items-center justify-center"
@@ -115,8 +130,8 @@ export function Navbar() {
           </span>
         </Link>
 
-        {/* Nav links */}
-        <nav className="flex items-center gap-0 text-sm font-bold tracking-wide" ref={menuRef}>
+        {/* Nav links — desktop only */}
+        <nav className="hidden md:flex items-center gap-0 text-sm font-bold tracking-wide" ref={menuRef}>
           <button
             onMouseEnter={() => setMegaOpen(true)}
             onClick={() => setMegaOpen((v) => !v)}
@@ -273,6 +288,107 @@ export function Navbar() {
           </button>
         </Link>
       </div>
+
+      {/* ── Mobile Drawer ── */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm md:hidden"
+              onClick={() => setMobileOpen(false)}
+            />
+            <motion.div
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", stiffness: 380, damping: 30 }}
+              className="fixed top-0 left-0 bottom-0 z-50 w-72 bg-[#0a0a0a] border-r border-white/8 md:hidden overflow-y-auto"
+              style={{ boxShadow: "4px 0 40px rgba(0,0,0,0.9)" }}
+            >
+              {/* Drawer header */}
+              <div className="flex items-center justify-between px-4 h-14 border-b border-white/8">
+                <span className="font-mono font-black text-sm text-primary tracking-widest">TEKDEN<span className="text-white/70">GAMING</span></span>
+                <button onClick={() => setMobileOpen(false)} className="p-1 text-white/30 hover:text-white">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="h-[1px] bg-gradient-to-r from-primary/50 via-primary/20 to-transparent" />
+
+              {/* Mobile search */}
+              <div className="p-4 border-b border-white/6">
+                <div className="flex items-center gap-2 bg-white/4 border border-white/10 px-3 py-2"
+                  style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }}>
+                  <Search className="h-3.5 w-3.5 text-white/25 shrink-0" />
+                  <input placeholder="Ürün ara..."
+                    className="bg-transparent text-xs text-white/70 placeholder:text-white/25 outline-none w-full"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        const q = (e.target as HTMLInputElement).value.trim();
+                        if (q) window.location.href = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/products?search=${encodeURIComponent(q)}`;
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Nav links */}
+              <div className="px-4 py-3 space-y-1">
+                <p className="text-[9px] font-mono font-black text-white/20 uppercase tracking-widest pb-1">/// MENÜ</p>
+                {[
+                  { label: "Anasayfa", href: "/" },
+                  { label: "Tüm Ürünler", href: "/products" },
+                  { label: "Hazır PC", href: "/products?category=hazir-sistemler" },
+                  { label: "Yeni Gelenler", href: "/products?newArrival=true" },
+                  { label: "Kategoriler", href: "/categories" },
+                  { label: "Fırsatlar", href: "/products?featured=true" },
+                  { label: "Favoriler", href: "/wishlist" },
+                  { label: "Sepetim", href: "/cart" },
+                ].map((item) => (
+                  <Link key={item.label} href={item.href}>
+                    <div className="flex items-center gap-2 px-2 py-2.5 text-sm font-bold text-white/55 hover:text-white hover:bg-white/4 transition-colors border-l-2 border-transparent hover:border-primary/40">
+                      <ArrowRight className="h-3 w-3 text-primary/30 shrink-0" />
+                      {item.label}
+                    </div>
+                  </Link>
+                ))}
+              </div>
+
+              {/* PC Kur CTA */}
+              <div className="px-4 pb-4 pt-2">
+                <Link href="/build">
+                  <div className="p-3 border border-primary/25 bg-primary/6 flex items-center gap-2"
+                    style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}>
+                    <Layers className="h-4 w-4 text-primary shrink-0" />
+                    <div>
+                      <p className="font-mono font-black text-xs text-primary uppercase tracking-wider">⚙ PC Kur</p>
+                      <p className="text-[9px] text-white/30">Adım adım sistemi kendin oluştur</p>
+                    </div>
+                    <ArrowRight className="h-3.5 w-3.5 text-primary/50 ml-auto shrink-0" />
+                  </div>
+                </Link>
+              </div>
+
+              {/* Brands */}
+              <div className="px-4 pt-2 border-t border-white/6">
+                <p className="text-[9px] font-mono font-black text-white/20 uppercase tracking-widest mb-2 pt-2">/// MARKALAR</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {["NVIDIA", "AMD", "Intel", "ASUS", "MSI", "Corsair"].map((b) => (
+                    <Link key={b} href={`/products?brand=${b}`}>
+                      <span className="text-[9px] font-mono font-bold px-2 py-1 border border-white/8 text-white/35 hover:border-primary/30 hover:text-primary/60 transition-colors cursor-pointer"
+                        style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}>
+                        {b}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* ── Mega Menu ── */}
       <AnimatePresence>
