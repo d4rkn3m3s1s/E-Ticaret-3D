@@ -354,4 +354,133 @@ router.put("/admin/products/:id/newArrival", async (req, res): Promise<void> => 
   res.json({ id, newArrival });
 });
 
+// ── GET /admin/orders/:id ─────────────────────────────────────────────────────
+const orderItemPool = [
+  { name: "ASUS ROG STRIX RTX 4080 Super", brand: "ASUS", price: 32999, imageUrl: "/images/gpu.png" },
+  { name: "AMD Ryzen 9 7900X", brand: "AMD", price: 8999, imageUrl: "/images/cpu.png" },
+  { name: "Corsair Vengeance DDR5 32GB", brand: "Corsair", price: 3299, imageUrl: "/images/ram.png" },
+  { name: "Samsung 980 Pro 2TB NVMe", brand: "Samsung", price: 2499, imageUrl: "/images/ssd.png" },
+  { name: "MSI MEG X670E GODLIKE", brand: "MSI", price: 14999, imageUrl: "/images/mb.png" },
+  { name: "Noctua NH-D15 CPU Cooler", brand: "Noctua", price: 1799, imageUrl: "/images/cooler.png" },
+  { name: "Corsair HX1000i 1000W PSU", brand: "Corsair", price: 3599, imageUrl: "/images/psu.png" },
+  { name: "Lian Li O11 Dynamic EVO", brand: "Lian Li", price: 2999, imageUrl: "/images/case.png" },
+];
+const districts: Record<string, string[]> = {
+  "İstanbul": ["Kadıköy", "Beşiktaş", "Şişli", "Üsküdar", "Bağcılar"],
+  "Ankara": ["Çankaya", "Keçiören", "Yenimahalle"],
+  "İzmir": ["Bornova", "Karşıyaka", "Konak"],
+  "Bursa": ["Nilüfer", "Osmangazi"], "Antalya": ["Muratpaşa", "Konyaaltı"],
+  "Gaziantep": ["Şahinbey", "Şehitkamil"], "Konya": ["Selçuklu", "Meram"],
+  "Adana": ["Seyhan", "Çukurova"], "Eskişehir": ["Tepebaşı"], "Trabzon": ["Ortahisar"],
+};
+function buildOrderDetail(order: typeof simOrders[0]) {
+  const seed = order.id.split("-").pop()!;
+  const rng = (n: number) => parseInt(seed, 10) % n;
+  const count = order.items;
+  const pool = [...orderItemPool]; const items = [];
+  for (let i = 0; i < Math.min(count, pool.length); i++) {
+    const idx = (rng(pool.length) + i) % pool.length;
+    const item = pool.splice(idx, 1)[0];
+    items.push({ ...item, qty: 1, subtotal: item.price });
+  }
+  const dist = (districts[order.city] ?? ["Merkez"])[rng((districts[order.city] ?? ["Merkez"]).length)];
+  const address = `${dist} Mah. ${["Atatürk","Cumhuriyet","İstiklal","Gazi"][rng(4)]} Cad. No:${(rng(80) + 10)}`;
+  const timeline = [
+    { time: new Date(order.createdAt).toLocaleString("tr-TR"), event: "Sipariş Alındı", done: true, icon: "📦" },
+    { time: new Date(new Date(order.createdAt).getTime() + 3_600_000).toLocaleString("tr-TR"), event: "Ödeme Onaylandı", done: ["processing","shipped","delivered"].includes(order.status), icon: "✅" },
+    { time: new Date(new Date(order.createdAt).getTime() + 7_200_000).toLocaleString("tr-TR"), event: "Hazırlanıyor", done: ["processing","shipped","delivered"].includes(order.status), icon: "⚙️" },
+    { time: new Date(new Date(order.createdAt).getTime() + 86_400_000).toLocaleString("tr-TR"), event: "Kargoya Verildi", done: ["shipped","delivered"].includes(order.status), icon: "🚚" },
+    { time: new Date(new Date(order.createdAt).getTime() + 172_800_000).toLocaleString("tr-TR"), event: "Teslim Edildi", done: order.status === "delivered", icon: "🏠" },
+  ];
+  const trackingNumber = order.status !== "pending" && order.status !== "cancelled" ? `MNG${parseInt(seed, 10) + 4000000000}` : null;
+  return { ...order, address, district: dist, phone: `0${["532","541","544","505","530"][rng(5)]} ${(parseInt(seed, 10) % 900 + 100)} ${(parseInt(seed, 10) % 90 + 10)}${(parseInt(seed, 10) % 9)}${(parseInt(seed, 10) % 9)}`, notes: rng(3) === 0 ? "Kapı zili çalışmıyor, lütfen arayın." : undefined, itemList: items, timeline, trackingNumber, invoiceNumber: `INV-2025-${parseInt(seed, 10) + 1000}`, subtotal: order.total * 0.833, tax: order.total * 0.167 };
+}
+
+router.get("/admin/orders/:id", (req, res): void => {
+  const order = simOrders.find(o => o.id === req.params.id);
+  if (!order) { res.status(404).json({ error: "Sipariş bulunamadı" }); return; }
+  res.json(buildOrderDetail(order));
+});
+
+// ── GET /admin/notifications ──────────────────────────────────────────────────
+router.get("/admin/notifications", async (_req, res): Promise<void> => {
+  const [lowStock] = await db.select({ count: sql<number>`count(*)` }).from(productsTable).where(lte(productsTable.stock, 3));
+  const [outOfStock] = await db.select({ count: sql<number>`count(*)` }).from(productsTable).where(eq(productsTable.stock, 0));
+  const pending = simOrders.filter(o => o.status === "pending").length;
+  const processing = simOrders.filter(o => o.status === "processing").length;
+  const notifications = [];
+  if (Number(outOfStock.count) > 0) notifications.push({ type: "error", title: "Tükenen Ürün", message: `${outOfStock.count} ürün stokta yok`, icon: "⚠️", tab: "stock" });
+  if (Number(lowStock.count) > 0) notifications.push({ type: "warning", title: "Düşük Stok", message: `${lowStock.count} ürün kritik seviyede`, icon: "📦", tab: "stock" });
+  if (pending > 0) notifications.push({ type: "info", title: "Bekleyen Sipariş", message: `${pending} sipariş onay bekliyor`, icon: "🛒", tab: "orders" });
+  if (processing > 0) notifications.push({ type: "info", title: "Hazırlanan Sipariş", message: `${processing} sipariş hazırlanıyor`, icon: "⚙️", tab: "orders" });
+  const recentOrders = simOrders.slice(0, 2).map(o => ({ type: "order", title: `Yeni Sipariş: ${o.id}`, message: `${o.customerName} — ${o.total.toLocaleString("tr-TR")} ₺`, icon: "💳", tab: "orders" }));
+  res.json({ notifications: [...notifications, ...recentOrders], unread: notifications.length });
+});
+
+// ── POST /admin/products/bulk-price ───────────────────────────────────────────
+router.post("/admin/products/bulk-price", async (req, res): Promise<void> => {
+  const { filter, filterValue, operation, value } = req.body;
+  if (!["all", "brand", "category"].includes(filter)) { res.status(400).json({ error: "Geçersiz filtre" }); return; }
+  if (!["percent_increase", "percent_decrease", "fixed_increase", "fixed_decrease", "set"].includes(operation)) { res.status(400).json({ error: "Geçersiz işlem" }); return; }
+  const val = parseFloat(value);
+  if (isNaN(val) || val < 0) { res.status(400).json({ error: "Geçersiz değer" }); return; }
+
+  let products = await db.select({ id: productsTable.id, price: productsTable.price, brand: productsTable.brand, categoryId: productsTable.categoryId }).from(productsTable);
+  if (filter === "brand" && filterValue) products = products.filter(p => p.brand === filterValue);
+  if (filter === "category" && filterValue) products = products.filter(p => p.categoryId === parseInt(filterValue));
+
+  let updated = 0;
+  for (const p of products) {
+    let newPrice = p.price;
+    if (operation === "percent_increase") newPrice = p.price * (1 + val / 100);
+    else if (operation === "percent_decrease") newPrice = p.price * (1 - val / 100);
+    else if (operation === "fixed_increase") newPrice = p.price + val;
+    else if (operation === "fixed_decrease") newPrice = Math.max(1, p.price - val);
+    else if (operation === "set") newPrice = val;
+    newPrice = Math.round(newPrice * 100) / 100;
+    if (newPrice !== p.price && newPrice > 0) {
+      await db.update(productsTable).set({ price: newPrice }).where(eq(productsTable.id, p.id));
+      updated++;
+    }
+  }
+  res.json({ updated, message: `${updated} ürünün fiyatı güncellendi` });
+});
+
+// ── GET /admin/export/products ────────────────────────────────────────────────
+router.get("/admin/export/products", async (_req, res): Promise<void> => {
+  const products = await db.select({
+    id: productsTable.id, name: productsTable.name, brand: productsTable.brand,
+    price: productsTable.price, originalPrice: productsTable.originalPrice,
+    stock: productsTable.stock, rating: productsTable.rating, reviewCount: productsTable.reviewCount,
+    featured: productsTable.featured, newArrival: productsTable.newArrival, category: categoriesTable.name,
+    createdAt: productsTable.createdAt,
+  }).from(productsTable).leftJoin(categoriesTable, eq(productsTable.categoryId, categoriesTable.id)).orderBy(desc(productsTable.id));
+
+  const headers = ["ID", "Ürün Adı", "Marka", "Kategori", "Fiyat (₺)", "Eski Fiyat (₺)", "Stok", "Puan", "Yorum", "Öne Çıkan", "Yeni", "Tarih"];
+  const rows = products.map(p => [p.id, `"${p.name.replace(/"/g, '""')}"`, p.brand, p.category ?? "", p.price, p.originalPrice ?? "", p.stock, p.rating, p.reviewCount, p.featured ? "Evet" : "Hayır", p.newArrival ? "Evet" : "Hayır", new Date(p.createdAt).toLocaleDateString("tr-TR")]);
+  const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="tekden-urunler-${new Date().toISOString().split("T")[0]}.csv"`);
+  res.send("\uFEFF" + csv);
+});
+
+// ── GET /admin/export/orders ──────────────────────────────────────────────────
+router.get("/admin/export/orders", (_req, res): void => {
+  const headers = ["Sipariş ID", "Müşteri Adı", "E-posta", "Şehir", "Ürün Sayısı", "Toplam (₺)", "Durum", "Ödeme", "Tarih"];
+  const rows = simOrders.map(o => [o.id, `"${o.customerName}"`, o.customerEmail, o.city, o.items, o.total, o.status, o.paymentMethod, new Date(o.createdAt).toLocaleDateString("tr-TR")]);
+  const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="tekden-siparisler-${new Date().toISOString().split("T")[0]}.csv"`);
+  res.send("\uFEFF" + csv);
+});
+
+// ── GET /order-tracking/:id (public) ─────────────────────────────────────────
+router.get("/order-tracking/:id", (req, res): void => {
+  const order = simOrders.find(o => o.id.toLowerCase() === req.params.id.toLowerCase());
+  if (!order) { res.status(404).json({ error: "Sipariş bulunamadı. Sipariş numaranızı kontrol edin." }); return; }
+  res.json(buildOrderDetail(order));
+});
+
+export { simOrders };
 export default router;

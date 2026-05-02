@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useHealthCheck, useCreateProduct, useUpdateProduct, useDeleteProduct,
@@ -20,11 +20,13 @@ import {
   ArrowUp, ArrowDown, DollarSign, Users, Package2,
   CheckSquare, Square, Truck, Clock, Ban,
   Percent, Hash, ToggleLeft, ToggleRight, LogOut, Lock, Key,
+  Bell, FileDown, Layers, MapPin, Phone, Receipt, ChevronRight, ExternalLink,
 } from "lucide-react";
 import { AdminLogin, getAdminToken, clearAdminToken, ADMIN_TOKEN_KEY } from "./AdminLogin";
 import { CustomersTab } from "./admin/CustomersTab";
 import { QuoteBuilderTab } from "./admin/QuoteBuilderTab";
 import { CargoTab } from "./admin/CargoTab";
+import { BulkPriceModalComp } from "./admin/BulkPriceModalComp";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 const fmt = (n: number) => n.toLocaleString("tr-TR");
@@ -370,6 +372,13 @@ function AdminPanel() {
   const [confirmBulk, setConfirmBulk] = useState(false);
   const [stockEdits, setStockEdits] = useState<Record<number, string>>({});
   const [priceEdits, setPriceEdits] = useState<Record<number, string>>({});
+  const [orderDetail, setOrderDetail] = useState<any>(null);
+  const [orderDetailLoading, setOrderDetailLoading] = useState(false);
+  const [bulkPriceModal, setBulkPriceModal] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifUnread, setNotifUnread] = useState(0);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
 
   // Güvenlik tab state
   const [loginLogs] = useState([
@@ -391,6 +400,10 @@ function AdminPanel() {
     try { setOrders(await api(`orders?${params}`)); } catch {}
   }, [orderStatusFilter, orderSearch]);
   const loadCoupons = useCallback(async () => { try { setCoupons(await api("coupons")); } catch {} }, []);
+  const loadNotifications = useCallback(async () => { try { const d = await api("notifications"); setNotifications(d.notifications ?? []); setNotifUnread(d.unread ?? 0); } catch {} }, []);
+  const openOrderDetail = async (id: string) => { setOrderDetailLoading(true); setOrderDetail({}); try { const d = await api(`orders/${id}`); setOrderDetail(d); } catch { setOrderDetail(null); } finally { setOrderDetailLoading(false); } };
+  const handleExport = (type: "products" | "orders" | "customers") => { const token = getAdminToken() ?? ""; window.open(`${BASE}/api/admin/export/${type}?token=${encodeURIComponent(token)}`, "_blank"); };
+  const handleBulkPriceApply = async (filter: string, filterValue: string, operation: string, value: string) => { try { const d = await api("products/bulk-price", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filter, filterValue, operation, value }) }); toast({ title: `✓ ${d.message}` }); setBulkPriceModal(false); loadProducts(); loadStats(); } catch (err: any) { toast({ title: "Hata", description: err?.message, variant: "destructive" }); } };
   const loadProducts = useCallback(async () => {
     setProductsLoading(true);
     const params = new URLSearchParams();
@@ -400,11 +413,12 @@ function AdminPanel() {
     try { setAdminProducts(await api(`products?${params}`)); } finally { setProductsLoading(false); }
   }, [search, catFilter, brandFilter]);
 
-  useEffect(() => { loadStats(); }, [loadStats]);
+  useEffect(() => { loadStats(); loadNotifications(); }, [loadStats, loadNotifications]);
   useEffect(() => { if (tab === "analytics") loadAnalytics(); }, [tab, loadAnalytics]);
   useEffect(() => { if (tab === "orders") loadOrders(); }, [tab, loadOrders, orderStatusFilter, orderSearch]);
   useEffect(() => { if (tab === "coupons") loadCoupons(); }, [tab, loadCoupons]);
   useEffect(() => { if (tab === "products" || tab === "stock") loadProducts(); }, [tab, loadProducts]);
+  useEffect(() => { function handleClick(e: MouseEvent) { if (notifRef.current && !notifRef.current.contains(e.target as Node)) setNotifOpen(false); } document.addEventListener("mousedown", handleClick); return () => document.removeEventListener("mousedown", handleClick); }, []);
 
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: getListProductsQueryKey({} as any) });
@@ -450,9 +464,47 @@ function AdminPanel() {
       {/* Sidebar */}
       <div className="w-52 shrink-0 border-r border-white/6 bg-[#070707] flex flex-col">
         <div className="px-4 py-4 border-b border-white/6">
-          <div className="flex items-center gap-2 mb-0.5">
-            <Shield className="h-4 w-4 text-primary" />
-            <span className="font-black text-sm text-primary tracking-widest">ADMİN</span>
+          <div className="flex items-center justify-between mb-0.5">
+            <div className="flex items-center gap-2">
+              <Shield className="h-4 w-4 text-primary" />
+              <span className="font-black text-sm text-primary tracking-widest">ADMİN</span>
+            </div>
+            {/* Notification bell */}
+            <div ref={notifRef} className="relative">
+              <button onClick={() => setNotifOpen(v => !v)} className="relative p-1.5 text-white/30 hover:text-white transition-colors">
+                <Bell className="h-4 w-4" />
+                {notifUnread > 0 && <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full text-[7px] font-black flex items-center justify-center text-black" style={{ background: "#ef4444", boxShadow: "0 0 6px rgba(239,68,68,0.8)" }}>{notifUnread}</span>}
+              </button>
+              <AnimatePresence>
+                {notifOpen && (
+                  <motion.div initial={{ opacity: 0, scale: 0.95, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: -4 }} transition={{ duration: 0.1 }}
+                    className="absolute top-full right-0 mt-1 w-72 z-50 border border-white/10 bg-[#0d0d0d] overflow-hidden"
+                    style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))", boxShadow: "0 16px 48px rgba(0,0,0,0.9)" }}>
+                    <div className="h-[1px] bg-gradient-to-r from-transparent via-red-500/40 to-transparent" />
+                    <div className="px-3 py-2 border-b border-white/6 flex items-center justify-between">
+                      <span className="text-[8px] font-mono font-black text-white/30 uppercase tracking-widest">BİLDİRİMLER</span>
+                      <button onClick={() => { loadNotifications(); }} className="text-white/20 hover:text-primary"><RefreshCw className="h-2.5 w-2.5" /></button>
+                    </div>
+                    {notifications.length === 0 ? (
+                      <div className="px-3 py-6 text-center text-[10px] text-white/20 font-mono">Bildirim yok</div>
+                    ) : (
+                      <div className="max-h-64 overflow-y-auto">
+                        {notifications.map((n, i) => (
+                          <button key={i} onClick={() => { if (n.tab) setTab(n.tab); setNotifOpen(false); }}
+                            className="w-full flex items-start gap-2.5 px-3 py-2.5 hover:bg-white/3 border-b border-white/4 last:border-0 text-left transition-colors">
+                            <span className="text-base shrink-0 mt-0.5">{n.icon}</span>
+                            <div>
+                              <div className="text-[9px] font-mono font-black" style={{ color: n.type === "error" ? "#ef4444" : n.type === "warning" ? "#f59e0b" : n.type === "info" ? "#3b82f6" : "rgba(255,255,255,0.7)" }}>{n.title}</div>
+                              <div className="text-[8px] text-white/30 font-mono mt-0.5">{n.message}</div>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
           <div className="text-[7px] text-white/20 uppercase tracking-widest">TEKDEN GAMING PANEL</div>
           <div className="flex items-center gap-1.5 mt-2">
@@ -656,7 +708,10 @@ function AdminPanel() {
               <div className="space-y-5">
                 <div className="flex items-center justify-between">
                   <div><div className="text-[8px] text-primary/50 uppercase tracking-[0.3em]">/// SATIŞ YÖNETİMİ</div><h1 className="font-black text-2xl tracking-wider">SİPARİŞLER</h1></div>
-                  <div className="text-[9px] text-white/30">{orders.length} sipariş</div>
+                  <div className="flex items-center gap-2">
+                    <Btn variant="ghost" size="sm" onClick={() => handleExport("orders")}><FileDown className="h-3 w-3 inline mr-1" />CSV</Btn>
+                    <div className="text-[9px] text-white/30">{orders.length} sipariş</div>
+                  </div>
                 </div>
                 <div className="flex gap-3 flex-wrap">
                   <div className="relative flex-1 min-w-48">
@@ -675,15 +730,20 @@ function AdminPanel() {
                     <thead><tr className="border-b border-white/6 bg-white/2">{["Sipariş ID", "Müşteri", "Şehir", "Ürün", "Tutar", "Ödeme", "Durum", "İşlem"].map(h => <th key={h} className="text-left px-4 py-3 text-[8px] text-white/25 font-black uppercase tracking-widest">{h}</th>)}</tr></thead>
                     <tbody>
                       {orders.map(o => { const st = ORDER_STATUS_MAP[o.status]; return (
-                        <tr key={o.id} className="border-b border-white/4 hover:bg-white/2 transition-colors">
-                          <td className="px-4 py-3 font-black text-primary/80">{o.id}</td>
-                          <td className="px-4 py-3"><div className="text-white/70 font-black">{o.customerName}</div><div className="text-white/25 text-[8px]">{o.customerEmail}</div></td>
+                        <tr key={o.id} className="border-b border-white/4 hover:bg-white/2 transition-colors group">
+                          <td className="px-4 py-3 font-black text-primary/80 cursor-pointer hover:text-primary" onClick={() => openOrderDetail(o.id)}>{o.id}</td>
+                          <td className="px-4 py-3 cursor-pointer" onClick={() => openOrderDetail(o.id)}><div className="text-white/70 font-black group-hover:text-white transition-colors">{o.customerName}</div><div className="text-white/25 text-[8px]">{o.customerEmail}</div></td>
                           <td className="px-4 py-3 text-white/40">{o.city}</td>
                           <td className="px-4 py-3 text-white/40">{o.items} ürün</td>
                           <td className="px-4 py-3 font-black text-white/80">{fmt(o.total)} ₺</td>
                           <td className="px-4 py-3 text-white/40">{o.paymentMethod}</td>
                           <td className="px-4 py-3">{st && <span className="flex items-center gap-1 w-fit px-1.5 py-0.5 text-[8px] font-black uppercase" style={{ clipPath: clip(4), background: `${st.color}15`, border: `1px solid ${st.color}35`, color: st.color }}><st.icon className="h-2.5 w-2.5" />{st.label}</span>}</td>
-                          <td className="px-4 py-3"><select value={o.status} onChange={e => handleOrderStatus(o.id, e.target.value)} className="text-[9px] bg-white/4 border border-white/10 text-white/50 outline-none px-2 py-1 focus:border-primary/30" style={{ clipPath: clip(4) }}>{Object.entries(ORDER_STATUS_MAP).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-1.5">
+                              <button onClick={() => openOrderDetail(o.id)} className="p-1 text-white/20 hover:text-primary transition-colors" title="Detay"><ChevronRight className="h-3.5 w-3.5" /></button>
+                              <select value={o.status} onChange={e => handleOrderStatus(o.id, e.target.value)} className="text-[9px] bg-white/4 border border-white/10 text-white/50 outline-none px-2 py-1 focus:border-primary/30" style={{ clipPath: clip(4) }}>{Object.entries(ORDER_STATUS_MAP).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
+                            </div>
+                          </td>
                         </tr>
                       ); })}
                     </tbody>
@@ -698,8 +758,10 @@ function AdminPanel() {
               <div className="space-y-5">
                 <div className="flex items-center justify-between">
                   <div><div className="text-[8px] text-primary/50 uppercase tracking-[0.3em]">/// ÜRÜN YÖNETİMİ</div><h1 className="font-black text-2xl tracking-wider">ÜRÜNLER</h1></div>
-                  <div className="flex gap-2 items-center">
+                  <div className="flex gap-2 items-center flex-wrap">
                     {selectedIds.size > 0 && <Btn variant="danger" onClick={() => setConfirmBulk(true)}><Trash2 className="h-3 w-3 inline mr-1" />{selectedIds.size} Sil</Btn>}
+                    <Btn variant="warning" onClick={() => setBulkPriceModal(true)}><Layers className="h-3 w-3 inline mr-1" />Toplu Fiyat</Btn>
+                    <Btn variant="ghost" onClick={() => handleExport("products")}><FileDown className="h-3 w-3 inline mr-1" />CSV</Btn>
                     <Btn onClick={() => setProductModal(null)}><Plus className="h-3 w-3 inline mr-1" />Ürün Ekle</Btn>
                   </div>
                 </div>
@@ -953,6 +1015,108 @@ function AdminPanel() {
         {couponModal && <CouponModal onClose={() => setCouponModal(false)} onSaved={loadCoupons} />}
         {confirmDelete && <ConfirmDialog message={`"${confirmDelete.name}" ${confirmDelete.type === "product" ? "ürününü" : "kategorisini"} silmek istediğinizden emin misiniz?`} onCancel={() => setConfirmDelete(null)} onConfirm={async () => { if (confirmDelete.type === "product") await handleDeleteProduct(confirmDelete.id); else await handleDeleteCategory(confirmDelete.id); setConfirmDelete(null); }} />}
         {confirmBulk && <ConfirmDialog message={`${selectedIds.size} ürünü silmek istediğinizden emin misiniz?`} onCancel={() => setConfirmBulk(false)} onConfirm={async () => { setConfirmBulk(false); await handleBulkDelete(); }} />}
+
+        {/* Order Detail Modal */}
+        {orderDetail !== null && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={() => setOrderDetail(null)} />
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto border border-primary/30 bg-[#080808]" style={{ clipPath: clip(16) }}>
+              <div className="flex items-center justify-between px-6 py-4 border-b border-white/8 sticky top-0 bg-[#080808] z-10">
+                <div className="flex items-center gap-3"><Receipt className="h-4 w-4 text-primary" /><h3 className="font-mono font-black text-base">{orderDetail?.id ?? "Yükleniyor..."}</h3>{orderDetail?.invoiceNumber && <span className="text-[9px] text-white/25 font-mono">{orderDetail.invoiceNumber}</span>}</div>
+                <button onClick={() => setOrderDetail(null)} className="text-white/30 hover:text-white"><X className="h-5 w-5" /></button>
+              </div>
+              {orderDetailLoading ? (
+                <div className="flex items-center justify-center py-24"><div className="w-8 h-8 border-2 border-primary/20 border-t-primary rounded-full animate-spin" /></div>
+              ) : orderDetail?.id ? (
+                <div className="p-6 space-y-5">
+                  {/* Status + stats */}
+                  <div className="grid grid-cols-4 gap-3 text-[10px] font-mono">
+                    {[
+                      { label: "Müşteri", value: orderDetail.customerName, color: "#fff" },
+                      { label: "Durum", value: ORDER_STATUS_MAP[orderDetail.status]?.label, color: ORDER_STATUS_MAP[orderDetail.status]?.color },
+                      { label: "Toplam", value: `${fmt(orderDetail.total)} ₺`, color: "#00ff41" },
+                      { label: "Ödeme", value: orderDetail.paymentMethod, color: "#fff" },
+                    ].map(s => (
+                      <div key={s.label} className="p-3 border border-white/6" style={{ clipPath: clip(6) }}>
+                        <div className="text-[8px] text-white/25 uppercase tracking-widest mb-1">{s.label}</div>
+                        <div className="font-black text-sm" style={{ color: s.color }}>{s.value}</div>
+                      </div>
+                    ))}
+                  </div>
+                  {/* Address */}
+                  <div className="p-4 border border-white/6" style={{ clipPath: clip(8) }}>
+                    <div className="text-[8px] text-white/25 uppercase tracking-widest mb-3">/// TESLİMAT</div>
+                    <div className="flex gap-6 text-[10px] font-mono">
+                      <div className="flex items-start gap-2"><MapPin className="h-3.5 w-3.5 text-white/25 mt-0.5 shrink-0" /><div><div className="text-white/60">{orderDetail.address}</div><div className="text-white/40">{orderDetail.district} / {orderDetail.city}</div></div></div>
+                      {orderDetail.phone && <div className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-white/25 shrink-0" /><span className="text-white/60">{orderDetail.phone}</span></div>}
+                    </div>
+                    {orderDetail.notes && <div className="mt-2 text-[9px] text-amber-400/70 border-l-2 border-amber-400/20 pl-2 font-mono">{orderDetail.notes}</div>}
+                  </div>
+                  {/* Items */}
+                  <div className="border border-white/6 overflow-hidden" style={{ clipPath: clip(8) }}>
+                    <div className="text-[8px] text-white/25 uppercase tracking-widest px-4 py-2.5 border-b border-white/6">/// SİPARİŞ İÇERİĞİ ({orderDetail.itemList?.length ?? 0} ürün)</div>
+                    <table className="w-full text-[10px] font-mono">
+                      <thead><tr className="border-b border-white/6 bg-white/2">{["Ürün", "Marka", "Fiyat", "Adet", "Ara Toplam"].map(h => <th key={h} className="text-left px-4 py-2 text-[8px] text-white/25 font-black uppercase tracking-widest">{h}</th>)}</tr></thead>
+                      <tbody>
+                        {(orderDetail.itemList ?? []).map((item: any, i: number) => (
+                          <tr key={i} className="border-b border-white/4">
+                            <td className="px-4 py-2.5 font-black text-white/70">{item.name}</td>
+                            <td className="px-4 py-2.5 text-white/35">{item.brand}</td>
+                            <td className="px-4 py-2.5 text-primary font-black">{fmt(item.price)} ₺</td>
+                            <td className="px-4 py-2.5 text-white/40">{item.qty}</td>
+                            <td className="px-4 py-2.5 font-black text-white/70">{fmt(item.subtotal)} ₺</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <div className="px-4 py-3 border-t border-white/6 flex flex-col items-end gap-1 text-[10px] font-mono">
+                      <div className="flex gap-4"><span className="text-white/25">Ara Toplam</span><span className="text-white/60">{fmt(Math.round(orderDetail.subtotal ?? 0))} ₺</span></div>
+                      <div className="flex gap-4"><span className="text-white/25">KDV (%20)</span><span className="text-white/60">{fmt(Math.round(orderDetail.tax ?? 0))} ₺</span></div>
+                      <div className="flex gap-4 text-sm"><span className="text-white/40 font-black">TOPLAM</span><span className="text-primary font-black">{fmt(orderDetail.total)} ₺</span></div>
+                    </div>
+                  </div>
+                  {/* Timeline */}
+                  <div className="border border-white/6 p-4" style={{ clipPath: clip(8) }}>
+                    <div className="text-[8px] text-white/25 uppercase tracking-widest mb-4">/// DURUM GEÇMİŞİ</div>
+                    <div className="space-y-2">
+                      {(orderDetail.timeline ?? []).map((ev: any, i: number) => (
+                        <div key={i} className="flex items-center gap-3 text-[10px] font-mono">
+                          <div className="w-4 h-4 flex items-center justify-center border shrink-0" style={{ background: ev.done ? "rgba(0,255,65,0.15)" : "rgba(255,255,255,0.03)", borderColor: ev.done ? "#00ff41" : "rgba(255,255,255,0.1)" }}>
+                            {ev.done ? <Check className="h-2.5 w-2.5 text-primary" /> : <div className="w-1.5 h-1.5 bg-white/10" />}
+                          </div>
+                          <span className="w-40 text-white/25">{ev.time}</span>
+                          <span style={{ color: ev.done ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.2)" }}>{ev.event}</span>
+                        </div>
+                      ))}
+                    </div>
+                    {orderDetail.trackingNumber && (
+                      <div className="mt-4 flex items-center gap-2 p-3 border border-white/6 bg-white/2 text-[10px] font-mono" style={{ clipPath: clip(6) }}>
+                        <Truck className="h-3.5 w-3.5 text-white/30" />
+                        <span className="text-white/30">Kargo Takip:</span><span className="text-white/70 font-black">{orderDetail.trackingNumber}</span><span className="text-white/25">(MNG)</span>
+                      </div>
+                    )}
+                  </div>
+                  {/* Actions */}
+                  <div className="flex gap-2">
+                    <Btn onClick={() => window.open(`${BASE}/order-tracking?q=${orderDetail.id}`, "_blank")}><ExternalLink className="h-3 w-3 inline mr-1" />Müşteri Takip</Btn>
+                    <Btn variant="ghost" onClick={() => setOrderDetail(null)}>Kapat</Btn>
+                  </div>
+                </div>
+              ) : <div className="py-16 text-center text-[10px] text-white/20">Sipariş yüklenemedi.</div>}
+            </motion.div>
+          </div>
+        )}
+
+        {/* Bulk Price Modal */}
+        {bulkPriceModal && (
+          <BulkPriceModalComp
+            categories={categories?.categories ?? []}
+            brands={brands}
+            onClose={() => setBulkPriceModal(false)}
+            onApply={handleBulkPriceApply}
+            toast={toast}
+          />
+        )}
       </AnimatePresence>
     </div>
   );

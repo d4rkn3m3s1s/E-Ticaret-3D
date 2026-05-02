@@ -354,6 +354,7 @@ export function Navbar() {
                   { label: "Kategoriler", href: "/categories" },
                   { label: "Fırsatlar", href: "/deals" },
                   { label: "Favoriler", href: "/wishlist" },
+                  { label: "Sipariş Takip", href: "/order-tracking" },
                   { label: "Sepetim", href: "/cart" },
                 ].map((item) => (
                   <Link key={item.label} href={item.href}>
