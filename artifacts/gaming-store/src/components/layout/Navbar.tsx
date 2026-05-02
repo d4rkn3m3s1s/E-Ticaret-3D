@@ -5,84 +5,68 @@ import { getSessionId } from "@/lib/cart-session";
 import {
   ShoppingCart, Monitor, Cpu, Zap, HardDrive, Wind, Box,
   Keyboard, Mouse, Headphones, MonitorPlay, Wifi, Package,
-  ChevronDown, Bot, ArrowRight, Flame, Star, Wrench
+  ChevronDown, Bot, ArrowRight, Wrench, Star, Search
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
-
-/* ─── mega-menu data ─── */
-const BUILD_SECTION = {
-  label: "Kendin Topla",
-  href: "/products",
-  megaMenu: true,
-};
 
 const menuSections = [
   {
     heading: "İŞLEM & PERFORMANS",
     items: [
-      { label: "İşlemci", sub: "Yeni nesil mimariyle güç ve verimlilik.", icon: Cpu, href: "/products?category=islemciler" },
-      { label: "Ekran Kartı", sub: "4K oyun ve yapay zekâ için tasarlandı.", icon: Zap, href: "/products?category=ekran-kartlari", badge: "Sıcak" },
-      { label: "Anakart", sub: "Sisteminin temeli — sessiz ve sağlam.", icon: Box, href: "/products?category=anakartlar" },
-      { label: "Bellek", sub: "DDR5 hız, gecikmesiz akıcılık.", icon: Monitor, href: "/products?category=ram" },
+      { label: "İşlemci", sub: "Ryzen 9000 & Intel 14. nesil", icon: Cpu, href: "/products?category=islemciler" },
+      { label: "Ekran Kartı", sub: "RTX 50, RX 9000 serisi", icon: Zap, href: "/products?category=ekran-kartlari", badge: "HOT" },
+      { label: "Anakart", sub: "AM5, LGA1700 platformları", icon: Box, href: "/products?category=anakartlar" },
+      { label: "Bellek (RAM)", sub: "DDR5 6400MHz+", icon: Monitor, href: "/products?category=ram" },
     ],
   },
   {
     heading: "DEPOLAMA & GÜÇ",
     items: [
-      { label: "SSD & Depolama", sub: "PCIe 4.0 hızında anında erişim.", icon: HardDrive, href: "/products" },
-      { label: "Güç Kaynağı", sub: "Sessiz, verimli, güvenilir besleme.", icon: Zap, href: "/products" },
-      { label: "Soğutma", sub: "Hava ve sıvı soğutma çözümleri.", icon: Wind, href: "/products?category=sogutma" },
-      { label: "Kasa", sub: "Tasarım ve hava akışı, mükemmel uyumda.", icon: Box, href: "/products" },
+      { label: "SSD / NVMe", sub: "PCIe 4.0 & 5.0 hızları", icon: HardDrive, href: "/products" },
+      { label: "Güç Kaynağı", sub: "80+ Gold / Platinum", icon: Zap, href: "/products" },
+      { label: "Soğutma", sub: "AIO & hava soğutma", icon: Wind, href: "/products?category=sogutma" },
+      { label: "Kasa", sub: "Full / Mid-tower, ITX", icon: Box, href: "/products" },
     ],
   },
   {
     heading: "OYUNCU EKİPMANI",
     items: [
-      { label: "Klavye", sub: "Mekanik ve düşük profilli oyuncu klavyeleri.", icon: Keyboard, href: "/products" },
-      { label: "Mouse", sub: "Hassas sensör, hafif gövde, yüksek polling.", icon: Mouse, href: "/products" },
-      { label: "Kulaklık", sub: "Sessiz iletişim ve uzamsal ses.", icon: Headphones, href: "/products" },
+      { label: "Klavye", sub: "Mekanik & düşük profil", icon: Keyboard, href: "/products" },
+      { label: "Mouse", sub: "Yüksek DPI, 8000Hz polling", icon: Mouse, href: "/products" },
+      { label: "Kulaklık", sub: "7.1 surround, ANC", icon: Headphones, href: "/products" },
     ],
   },
   {
     heading: "EKRAN & AĞ",
     items: [
-      { label: "Monitör", sub: "144Hz+ yenileme hızı, düşük gecikme.", icon: MonitorPlay, href: "/products" },
-      { label: "Network", sub: "Yönlendirici, switch ve WiFi çözümleri.", icon: Wifi, href: "/products" },
-      { label: "OEM Paketler", sub: "Kurumsal donanım kitleri.", icon: Package, href: "/products" },
+      { label: "Monitör", sub: "QD-OLED, 360Hz+", icon: MonitorPlay, href: "/products" },
+      { label: "Network", sub: "WiFi 7, 10GbE", icon: Wifi, href: "/products" },
+      { label: "OEM Paketler", sub: "Kurumsal toplu alım", icon: Package, href: "/products" },
     ],
   },
   {
-    heading: "ÇİP & İŞLEMCİ",
+    heading: "MARKALAR",
     items: [
-      { label: "Intel", sub: "14. nesil hibrit mimari.", icon: Cpu, href: "/products?brand=Intel" },
-      { label: "AMD", sub: "Ryzen ve Radeon ekosistemi.", icon: Cpu, href: "/products?brand=AMD" },
-      { label: "NVIDIA", sub: "GeForce RTX, DLSS 3.", icon: Zap, href: "/products?brand=NVIDIA" },
+      { label: "ASUS ROG", sub: "Republic of Gamers", icon: Wrench, href: "/products?brand=ASUS", badge: "ÇOK SATAN" },
+      { label: "MSI", sub: "True Gaming", icon: Wrench, href: "/products?brand=MSI" },
+      { label: "Gigabyte AORUS", sub: "Amiral gemisi seri", icon: Wrench, href: "/products?brand=Gigabyte" },
     ],
   },
   {
-    heading: "DONANIM",
+    heading: "ÇİP EKOSİSTEMLERİ",
     items: [
-      { label: "ASUS", sub: "ROG ve TUF serileri.", icon: Wrench, href: "/products?brand=ASUS", badge: "Çok Satan" },
-      { label: "MSI", sub: "True Gaming.", icon: Wrench, href: "/products?brand=MSI" },
-      { label: "Gigabyte", sub: "AORUS amiral gemileri.", icon: Wrench, href: "/products?brand=Gigabyte" },
-    ],
-  },
-  {
-    heading: "BELLEK & AKSESUAR",
-    items: [
-      { label: "Corsair", sub: "Bellek, soğutma, çevre birim.", icon: Box, href: "/products?brand=Corsair" },
-      { label: "Samsung", sub: "NVMe SSD ve DRAM.", icon: HardDrive, href: "/products?brand=Samsung" },
-      { label: "Tüm Markalar", sub: "Eksiksiz marka rehberi.", icon: Star, href: "/products" },
+      { label: "NVIDIA", sub: "GeForce RTX, DLSS 4", icon: Zap, href: "/products?brand=NVIDIA" },
+      { label: "AMD", sub: "Ryzen & Radeon RX", icon: Cpu, href: "/products?brand=AMD" },
+      { label: "Intel", sub: "Core Ultra serisi", icon: Cpu, href: "/products?brand=Intel" },
     ],
   },
 ];
 
 const popularConfigs = [
-  { label: "1080p Oyun", sub: "Sessiz başlangıç sistemi.", href: "/products?category=hazir-sistemler" },
-  { label: "1440p Yüksek FPS", sub: "Yüksek kareli rekabetçi sistem.", href: "/products?category=hazir-sistemler" },
-  { label: "4K Ultra", sub: "Amiral gemisi performans.", href: "/products?category=hazir-sistemler" },
+  { label: "1080p / 144Hz", sub: "Rekabetçi başlangıç", href: "/products?category=hazir-sistemler" },
+  { label: "1440p / 240Hz", sub: "Yüksek FPS rekabetçi", href: "/products?category=hazir-sistemler" },
+  { label: "4K Ultra", sub: "Amiral gemisi", href: "/products?category=hazir-sistemler" },
 ];
 
 export function Navbar() {
@@ -91,85 +75,85 @@ export function Navbar() {
   const [megaOpen, setMegaOpen] = useState(false);
   const [location] = useLocation();
   const menuRef = useRef<HTMLDivElement>(null);
-
   const itemCount = cart?.itemCount || 0;
 
-  // close on outside click
   useEffect(() => {
     function handle(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMegaOpen(false);
-      }
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMegaOpen(false);
     }
     document.addEventListener("mousedown", handle);
     return () => document.removeEventListener("mousedown", handle);
   }, []);
 
-  // close on navigation
   useEffect(() => { setMegaOpen(false); }, [location]);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/90 backdrop-blur">
-      <div className="container mx-auto flex h-16 items-center px-4 gap-6">
+    <header className="sticky top-0 z-50 w-full bg-[#080808]/95 backdrop-blur border-b border-white/8"
+      style={{ boxShadow: "0 1px 0 rgba(0,255,65,0.15), 0 4px 24px rgba(0,0,0,0.8)" }}>
+      {/* Top accent line */}
+      <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-primary to-transparent opacity-70" />
 
+      <div className="container mx-auto flex h-14 items-center px-4 gap-6">
         {/* Logo */}
-        <Link href="/" className="flex items-center space-x-2 shrink-0">
-          <div className="bg-primary/20 p-1.5 rounded-lg border border-primary/50">
-            <Monitor className="h-5 w-5 text-primary" />
+        <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
+          <div className="relative w-8 h-8 flex items-center justify-center"
+            style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))", background: "rgba(0,255,65,0.15)", border: "1px solid rgba(0,255,65,0.5)" }}>
+            <Monitor className="h-4 w-4 text-primary" />
           </div>
-          <span className="font-mono font-bold text-xl tracking-wider text-primary drop-shadow-[0_0_8px_rgba(0,255,65,0.5)]">
-            TEKDEN<span className="text-foreground">GAMING</span>
+          <span className="font-mono font-black text-base tracking-[0.15em] glow-green text-primary">
+            TEKDEN<span className="text-white/90">GAMING</span>
           </span>
         </Link>
 
-        {/* Nav */}
-        <nav className="flex items-center gap-1 text-sm font-medium" ref={menuRef}>
-
-          {/* Kendin Topla — mega trigger */}
+        {/* Nav links */}
+        <nav className="flex items-center gap-0 text-sm font-bold tracking-wide" ref={menuRef}>
           <button
             onMouseEnter={() => setMegaOpen(true)}
             onClick={() => setMegaOpen((v) => !v)}
-            className={`flex items-center gap-1 px-3 py-2 rounded-md transition-colors ${megaOpen ? "text-primary bg-primary/10" : "text-foreground/70 hover:text-primary hover:bg-primary/5"}`}
+            className={`flex items-center gap-1 px-3 py-1.5 uppercase text-xs tracking-widest transition-colors ${megaOpen ? "text-primary" : "text-white/50 hover:text-white"}`}
           >
             Kendin Topla
-            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${megaOpen ? "rotate-180" : ""}`} />
+            <ChevronDown className={`h-3 w-3 transition-transform ${megaOpen ? "rotate-180 text-primary" : ""}`} />
           </button>
 
-          <Link
-            href="/products?category=hazir-sistemler"
-            className="px-3 py-2 rounded-md transition-colors text-foreground/70 hover:text-primary hover:bg-primary/5"
-          >
-            Hazır Sistemler
-          </Link>
-
-          <Link
-            href="/products?newArrival=true"
-            className="px-3 py-2 rounded-md transition-colors text-foreground/70 hover:text-primary hover:bg-primary/5"
-          >
-            Yeni
-          </Link>
-
-          <Link
-            href="/categories"
-            className="px-3 py-2 rounded-md transition-colors text-foreground/70 hover:text-primary hover:bg-primary/5"
-          >
-            Kategoriler
-          </Link>
+          {[
+            { label: "Hazır PC", href: "/products?category=hazir-sistemler" },
+            { label: "Yeni", href: "/products?newArrival=true" },
+            { label: "Kategoriler", href: "/categories" },
+            { label: "Fırsatlar", href: "/products?featured=true" },
+          ].map((item) => (
+            <Link key={item.label} href={item.href}
+              className="px-3 py-1.5 uppercase text-xs tracking-widest text-white/50 hover:text-white transition-colors">
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
-        {/* Spacer */}
         <div className="flex-1" />
+
+        {/* Search bar */}
+        <div className="hidden md:flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 w-52 hover:border-primary/40 transition-colors"
+          style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
+          <Search className="h-3.5 w-3.5 text-white/30 shrink-0" />
+          <span className="text-xs text-white/25">Ürün ara...</span>
+        </div>
 
         {/* Cart */}
         <Link href="/cart">
-          <Button variant="ghost" size="icon" className="relative text-muted-foreground hover:text-primary hover:bg-primary/10">
-            <ShoppingCart className="h-5 w-5" />
+          <button className="relative flex items-center gap-2 px-3 py-1.5 border transition-all"
+            style={{
+              clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))",
+              borderColor: itemCount > 0 ? "rgba(0,255,65,0.6)" : "rgba(255,255,255,0.12)",
+              background: itemCount > 0 ? "rgba(0,255,65,0.08)" : "transparent",
+            }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(0,255,65,0.7)"; }}
+            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = itemCount > 0 ? "rgba(0,255,65,0.6)" : "rgba(255,255,255,0.12)"; }}
+          >
+            <ShoppingCart className="h-4 w-4 text-white/70" />
             {itemCount > 0 && (
-              <Badge className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs bg-primary text-primary-foreground">
-                {itemCount}
-              </Badge>
+              <span className="text-xs font-mono font-black text-primary">{itemCount}</span>
             )}
-          </Button>
+          </button>
         </Link>
       </div>
 
@@ -177,62 +161,62 @@ export function Navbar() {
       <AnimatePresence>
         {megaOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -8 }}
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.15 }}
             onMouseLeave={() => setMegaOpen(false)}
-            className="absolute top-full left-0 right-0 z-50 border-t border-border/60 bg-background/98 backdrop-blur-xl shadow-2xl shadow-black/60"
+            className="absolute top-full left-0 right-0 z-50 bg-[#080808]/98 backdrop-blur-xl border-b border-white/8"
+            style={{ boxShadow: "0 20px 60px rgba(0,0,0,0.9), inset 0 1px 0 rgba(0,255,65,0.1)" }}
           >
-            <div className="container mx-auto px-4 py-8">
+            {/* Top accent */}
+            <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
+
+            <div className="container mx-auto px-4 py-6">
               <div className="grid grid-cols-12 gap-6">
 
-                {/* Left: Build CTA + Popular configs */}
-                <div className="col-span-3 space-y-6 border-r border-border/40 pr-6">
-                  {/* Build your own */}
-                  <div className="rounded-xl bg-primary/5 border border-primary/20 p-4 space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Wrench className="h-4 w-4 text-primary" />
-                      <span className="font-mono font-bold text-sm text-primary uppercase tracking-wider">Kendin Topla</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      Adım adım, parça parça kendi sistemini kur.
-                    </p>
+                {/* Left panel */}
+                <div className="col-span-3 space-y-4 border-r border-white/6 pr-6">
+                  {/* Build CTA */}
+                  <div className="relative p-4 border border-primary/25 bg-primary/5"
+                    style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%)" }}>
+                    <div className="absolute top-0 right-0 w-[10px] h-[10px] border-t-[1px] border-r-[1px] border-primary/60" />
+                    <p className="font-mono font-black text-xs text-primary uppercase tracking-widest mb-1">⚙ Kendin Topla</p>
+                    <p className="text-xs text-white/40 leading-relaxed mb-3">Parça parça, adım adım kendi gaming sistemi.</p>
                     <Link href="/products">
-                      <Button size="sm" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs mt-1">
-                        Sistemi Kur <ArrowRight className="ml-1 h-3 w-3" />
-                      </Button>
+                      <button className="w-full py-1.5 text-[10px] font-black uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-colors"
+                        style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
+                        Sistemi Kur →
+                      </button>
                     </Link>
                   </div>
 
-                  {/* Ready Systems */}
-                  <div className="rounded-xl bg-secondary/5 border border-secondary/20 p-4 space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Box className="h-4 w-4 text-secondary" />
-                      <span className="font-mono font-bold text-sm text-secondary uppercase tracking-wider">Hazır Sistemler</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      Test edilmiş, dengelenmiş, garantili PC'ler.
-                    </p>
+                  {/* Ready systems */}
+                  <div className="relative p-4 border border-secondary/25 bg-secondary/5"
+                    style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%)" }}>
+                    <div className="absolute top-0 right-0 w-[10px] h-[10px] border-t-[1px] border-r-[1px] border-secondary/60" />
+                    <p className="font-mono font-black text-xs text-secondary uppercase tracking-widest mb-1">▣ Hazır Sistemler</p>
+                    <p className="text-xs text-white/40 leading-relaxed mb-3">Test edilmiş · Dengeli · Garantili PC'ler.</p>
                     <Link href="/products?category=hazir-sistemler">
-                      <Button size="sm" variant="outline" className="w-full border-secondary/40 text-secondary hover:bg-secondary/10 text-xs mt-1">
-                        İncele <ArrowRight className="ml-1 h-3 w-3" />
-                      </Button>
+                      <button className="w-full py-1.5 text-[10px] font-black uppercase tracking-widest text-white bg-secondary/80 hover:bg-secondary transition-colors"
+                        style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
+                        İncele →
+                      </button>
                     </Link>
                   </div>
 
-                  {/* Popular configs */}
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground px-1">
-                      Popüler Yapılandırmalar
+                  {/* Configs */}
+                  <div className="space-y-1 pt-1">
+                    <p className="text-[9px] font-mono font-black uppercase tracking-widest text-white/20 px-1 mb-2">
+                      /// POPÜLER YAPILAR
                     </p>
                     {popularConfigs.map((c) => (
                       <Link key={c.label} href={c.href}>
-                        <div className="group flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-primary/8 transition-colors cursor-pointer">
-                          <div className="h-1.5 w-1.5 rounded-full bg-primary/50 group-hover:bg-primary transition-colors shrink-0" />
+                        <div className="group flex items-center gap-2.5 px-2 py-1.5 hover:bg-white/4 transition-colors cursor-pointer">
+                          <span className="text-primary/50 group-hover:text-primary text-xs font-mono transition-colors">›</span>
                           <div>
-                            <p className="text-sm font-medium text-foreground/80 group-hover:text-primary transition-colors">{c.label}</p>
-                            <p className="text-xs text-muted-foreground">{c.sub}</p>
+                            <p className="text-xs font-bold text-white/70 group-hover:text-white transition-colors">{c.label}</p>
+                            <p className="text-[10px] text-white/30">{c.sub}</p>
                           </div>
                         </div>
                       </Link>
@@ -240,36 +224,34 @@ export function Navbar() {
                   </div>
                 </div>
 
-                {/* Right: Component grid */}
+                {/* Component grid */}
                 <div className="col-span-9">
-                  <div className="grid grid-cols-4 gap-x-6 gap-y-5">
+                  <div className="grid grid-cols-3 gap-x-6 gap-y-4">
                     {menuSections.map((section) => (
-                      <div key={section.heading} className="space-y-2">
-                        <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground pb-1 border-b border-border/30">
-                          {section.heading}
+                      <div key={section.heading} className="space-y-1">
+                        <p className="text-[9px] font-mono font-black uppercase tracking-widest text-white/20 pb-1.5 border-b border-white/6 mb-2">
+                          /// {section.heading}
                         </p>
                         {section.items.map((item) => {
                           const Icon = item.icon;
                           return (
                             <Link key={item.label} href={item.href}>
-                              <div className="group flex items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-primary/6 transition-colors cursor-pointer">
-                                <div className="mt-0.5 rounded-md bg-card border border-border/60 p-1 shrink-0 group-hover:border-primary/40 group-hover:bg-primary/10 transition-colors">
-                                  <Icon className="h-3 w-3 text-muted-foreground group-hover:text-primary transition-colors" />
+                              <div className="group flex items-start gap-2 px-2 py-1.5 hover:bg-white/4 transition-colors cursor-pointer">
+                                <div className="mt-0.5 p-1 border border-white/8 group-hover:border-primary/40 group-hover:bg-primary/8 transition-all shrink-0">
+                                  <Icon className="h-2.5 w-2.5 text-white/30 group-hover:text-primary transition-colors" />
                                 </div>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1.5">
-                                    <span className="text-xs font-semibold text-foreground/80 group-hover:text-primary transition-colors truncate">
+                                    <span className="text-xs font-bold text-white/65 group-hover:text-white transition-colors">
                                       {item.label}
                                     </span>
                                     {"badge" in item && item.badge && (
-                                      <span className="shrink-0 text-[9px] font-bold px-1 py-0.5 rounded bg-primary/20 text-primary border border-primary/30 leading-none">
+                                      <span className="text-[8px] font-black px-1 py-px bg-secondary/20 text-secondary border border-secondary/30">
                                         {item.badge}
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 line-clamp-2">
-                                    {item.sub}
-                                  </p>
+                                  <p className="text-[10px] text-white/25 leading-tight mt-px">{item.sub}</p>
                                 </div>
                               </div>
                             </Link>
@@ -281,41 +263,30 @@ export function Navbar() {
                 </div>
               </div>
 
-              {/* AI Assistant banner */}
-              <div className="mt-6 pt-5 border-t border-border/30">
-                <div className="rounded-xl bg-gradient-to-r from-primary/10 via-secondary/5 to-transparent border border-primary/20 p-4 flex items-center gap-5">
-                  <div className="shrink-0 bg-primary/15 border border-primary/30 rounded-xl p-3">
-                    <Bot className="h-6 w-6 text-primary" />
+              {/* AI Banner */}
+              <div className="mt-5 pt-4 border-t border-white/6">
+                <div className="flex items-center gap-4 p-3 border border-primary/15 bg-primary/4"
+                  style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))" }}>
+                  <div className="p-2 border border-primary/30 bg-primary/10 shrink-0">
+                    <Bot className="h-5 w-5 text-primary" />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-0.5">
-                      <span className="font-mono font-bold text-sm text-primary">AI Asistan</span>
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary/20 text-primary border border-primary/30">7/24</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Karar veremedin mi? Bütçeni, kullanım amacını ve oyunlarını söyle — sana saniyeler içinde uygun yapılandırmayı önerelim.
-                    </p>
+                  <div className="flex-1">
+                    <span className="font-mono font-black text-xs text-primary uppercase tracking-widest">AI Asistan — 7/24 Aktif</span>
+                    <p className="text-[10px] text-white/35 mt-0.5">Bütçeni ve oyunlarını söyle, saniyeler içinde ideal yapılandırmayı önerelim.</p>
                   </div>
-                  <div className="shrink-0 hidden md:flex items-center gap-3 bg-card/50 border border-border/60 rounded-xl p-3 max-w-xs">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2">
-                        <div className="h-5 w-5 rounded-full bg-primary/20 border border-primary/40 flex items-center justify-center text-[9px] font-bold text-primary">S</div>
-                        <span className="text-[10px] text-foreground/70 italic">40 bin TL bütçe, Valorant ve LoL oynayacağım.</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <div className="h-5 w-5 rounded-full bg-secondary/20 border border-secondary/40 flex items-center justify-center text-[9px] font-bold text-secondary">AI</div>
-                        <span className="text-[10px] text-foreground/70">"Hesap Pro" sistemi tam sana göre — 300+ FPS.</span>
-                      </div>
-                    </div>
+                  <div className="hidden md:flex items-center gap-3 border border-white/8 px-3 py-2 shrink-0 bg-white/3">
+                    <div className="text-[9px] text-white/30 italic">"40K bütçe, Valorant oynuyorum"</div>
+                    <span className="text-white/15">→</span>
+                    <div className="text-[9px] text-primary/80">"Hesap Pro sistemi tam sana göre"</div>
                   </div>
-                  <Link href="/products">
-                    <Button size="sm" className="shrink-0 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs">
-                      AI ile Konuş <ArrowRight className="ml-1 h-3 w-3" />
-                    </Button>
+                  <Link href="/">
+                    <button className="shrink-0 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-colors"
+                      style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }}>
+                      Konuş →
+                    </button>
                   </Link>
                 </div>
               </div>
-
             </div>
           </motion.div>
         )}

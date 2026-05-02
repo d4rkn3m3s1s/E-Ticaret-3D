@@ -3,8 +3,7 @@ import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Cpu, Monitor, HardDrive, Gamepad2, Wifi, Printer,
-  Code, Package, ChevronRight, Laptop, Keyboard,
-  Mouse, Headphones, Wind, Box, Zap, Server, Wrench
+  Code, Package, ChevronRight, Laptop, Keyboard, Wrench
 } from "lucide-react";
 
 interface SidebarItem {
@@ -13,11 +12,12 @@ interface SidebarItem {
   href: string;
   children?: { label: string; href: string }[];
   hot?: boolean;
+  badge?: string;
 }
 
 const sidebarItems: SidebarItem[] = [
   {
-    label: "Bilgisayar Parçaları",
+    label: "BİLGİSAYAR PARÇALARI",
     icon: Cpu,
     href: "/products",
     children: [
@@ -28,17 +28,12 @@ const sidebarItems: SidebarItem[] = [
       { label: "Bilgisayar Kasaları", href: "/products" },
       { label: "İşlemci Soğutucular", href: "/products?category=sogutma" },
       { label: "Kasa Fanları", href: "/products" },
-      { label: "Termal Macun", href: "/products" },
       { label: "Powersupply", href: "/products" },
     ],
   },
+  { label: "OEM PAKETLER", icon: Package, href: "/products" },
   {
-    label: "OEM Paketler",
-    icon: Package,
-    href: "/products",
-  },
-  {
-    label: "Bilgisayar",
+    label: "BİLGİSAYAR",
     icon: Laptop,
     href: "/products",
     children: [
@@ -51,7 +46,7 @@ const sidebarItems: SidebarItem[] = [
     ],
   },
   {
-    label: "Çevre Birimleri",
+    label: "ÇEVRE BİRİMLERİ",
     icon: Keyboard,
     href: "/products",
     children: [
@@ -60,14 +55,13 @@ const sidebarItems: SidebarItem[] = [
       { label: "Mouse", href: "/products" },
       { label: "Kulaklık", href: "/products" },
       { label: "Mouse Pad", href: "/products" },
-      { label: "Ses Sistemi", href: "/products" },
       { label: "Mikrofon", href: "/products" },
       { label: "Webcam", href: "/products" },
       { label: "Oyuncu Koltukları", href: "/products" },
     ],
   },
   {
-    label: "Depolama",
+    label: "DEPOLAMA",
     icon: HardDrive,
     href: "/products",
     children: [
@@ -79,7 +73,7 @@ const sidebarItems: SidebarItem[] = [
     ],
   },
   {
-    label: "Oyun ve Hobi",
+    label: "OYUN VE HOBİ",
     icon: Gamepad2,
     href: "/products",
     children: [
@@ -91,7 +85,7 @@ const sidebarItems: SidebarItem[] = [
     ],
   },
   {
-    label: "Network",
+    label: "NETWORK",
     icon: Wifi,
     href: "/products",
     children: [
@@ -103,7 +97,7 @@ const sidebarItems: SidebarItem[] = [
     ],
   },
   {
-    label: "Ofis Ürünleri",
+    label: "OFİS ÜRÜNLERİ",
     icon: Printer,
     href: "/products",
     children: [
@@ -113,7 +107,7 @@ const sidebarItems: SidebarItem[] = [
     ],
   },
   {
-    label: "Yazılım",
+    label: "YAZILIM",
     icon: Code,
     href: "/products",
     children: [
@@ -122,24 +116,27 @@ const sidebarItems: SidebarItem[] = [
       { label: "Internet Security", href: "/products" },
     ],
   },
-  {
-    label: "Kendin Topla",
-    icon: Wrench,
-    href: "/products",
-    hot: true,
-  },
+  { label: "KENDİN TOPLA", icon: Wrench, href: "/products", hot: true },
 ];
 
 export function LeftSidebar() {
   const [hovered, setHovered] = useState<string | null>(null);
 
   return (
-    <div className="relative w-[200px] shrink-0 hidden lg:block">
+    <div className="relative w-[190px] shrink-0 hidden lg:block">
       <div
-        className="bg-card/80 border border-border/50 rounded-xl overflow-visible"
+        className="border border-white/8 overflow-visible bg-[#090909]"
+        style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}
         onMouseLeave={() => setHovered(null)}
       >
-        {sidebarItems.map((item) => {
+        {/* Header */}
+        <div className="px-3 py-2 border-b border-white/6 bg-primary/5">
+          <span className="text-[9px] font-mono font-black uppercase tracking-[0.2em] text-primary/70">
+            /// KATEGORİLER
+          </span>
+        </div>
+
+        {sidebarItems.map((item, idx) => {
           const Icon = item.icon;
           const isHovered = hovered === item.label;
           return (
@@ -149,40 +146,48 @@ export function LeftSidebar() {
               onMouseEnter={() => setHovered(item.label)}
             >
               <Link href={item.href}>
-                <div
-                  className={`flex items-center gap-3 px-4 py-2.5 cursor-pointer transition-colors group border-b border-border/20 last:border-0 ${
-                    isHovered
-                      ? "bg-primary/10 text-primary"
-                      : "text-foreground/70 hover:text-primary hover:bg-primary/5"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="text-xs font-medium leading-tight flex-1">{item.label}</span>
+                <div className={`flex items-center gap-2.5 px-3 py-2 cursor-pointer transition-all border-b border-white/4 last:border-0 ${
+                  isHovered
+                    ? "bg-primary/8 text-primary border-l-2 border-l-primary"
+                    : "text-white/50 hover:text-white/80"
+                }`}>
+                  <Icon className={`h-3.5 w-3.5 shrink-0 transition-colors ${isHovered ? "text-primary" : "text-white/25"}`} />
+                  <span className="text-[11px] font-bold flex-1 leading-tight" style={{ fontFamily: "'Rajdhani', sans-serif", letterSpacing: "0.04em" }}>
+                    {item.label}
+                  </span>
                   {item.hot && (
-                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-primary/20 text-primary border border-primary/30">
-                      HOT
-                    </span>
+                    <span className="text-[8px] font-black px-1 py-px bg-secondary text-white">HOT</span>
                   )}
                   {item.children && (
-                    <ChevronRight className="h-3 w-3 shrink-0 opacity-50 group-hover:opacity-100" />
+                    <ChevronRight className={`h-2.5 w-2.5 shrink-0 transition-all ${isHovered ? "text-primary translate-x-0.5" : "text-white/20"}`} />
                   )}
                 </div>
               </Link>
 
-              {/* Flyout submenu */}
+              {/* Flyout */}
               <AnimatePresence>
                 {isHovered && item.children && (
                   <motion.div
-                    initial={{ opacity: 0, x: -6 }}
+                    initial={{ opacity: 0, x: -8 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -6 }}
-                    transition={{ duration: 0.12 }}
-                    className="absolute left-full top-0 z-50 w-48 bg-card border border-border/60 rounded-xl shadow-2xl shadow-black/50 overflow-hidden"
-                    style={{ marginLeft: "4px" }}
+                    exit={{ opacity: 0, x: -8 }}
+                    transition={{ duration: 0.1 }}
+                    className="absolute left-full top-0 z-50 w-52 bg-[#090909] border border-white/10 overflow-hidden"
+                    style={{
+                      marginLeft: "4px",
+                      clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))",
+                      boxShadow: "8px 8px 32px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(0,255,65,0.05)",
+                    }}
                   >
+                    <div className="px-3 py-1.5 border-b border-primary/10 bg-primary/5">
+                      <span className="text-[8px] font-mono font-black uppercase tracking-widest text-primary/50">
+                        /// {item.label}
+                      </span>
+                    </div>
                     {item.children.map((child) => (
                       <Link key={child.label} href={child.href}>
-                        <div className="px-4 py-2 text-xs text-foreground/70 hover:text-primary hover:bg-primary/8 transition-colors border-b border-border/20 last:border-0 cursor-pointer">
+                        <div className="group flex items-center gap-2 px-3 py-2 text-xs text-white/45 hover:text-white hover:bg-primary/6 transition-all border-b border-white/4 last:border-0 cursor-pointer">
+                          <span className="text-primary/30 group-hover:text-primary transition-colors text-[10px]">›</span>
                           {child.label}
                         </div>
                       </Link>

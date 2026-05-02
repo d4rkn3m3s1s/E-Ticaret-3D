@@ -1,9 +1,8 @@
 import { Link } from "wouter";
 import { Product } from "@workspace/api-client-react";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, Star } from "lucide-react";
+import { ShoppingCart, Star, Zap } from "lucide-react";
 import { useAddToCart, getGetCartQueryKey } from "@workspace/api-client-react";
 import { getSessionId } from "@/lib/cart-session";
 import { useQueryClient } from "@tanstack/react-query";
@@ -20,110 +19,154 @@ export function ProductCard({ product }: ProductCardProps) {
   const addToCartMutation = useAddToCart();
 
   const handleAddToCart = (e: React.MouseEvent) => {
-    e.preventDefault(); // Prevent navigating to product detail
+    e.preventDefault();
     const sessionId = getSessionId();
-    
-    addToCartMutation.mutate({
-      data: {
-        sessionId,
-        productId: product.id,
-        quantity: 1,
+    addToCartMutation.mutate(
+      { data: { sessionId, productId: product.id, quantity: 1 } },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
+          toast({ title: "Sepete Eklendi", description: `${product.name} eklendi.` });
+        },
+        onError: () => {
+          toast({ title: "Hata", description: "Tekrar dene.", variant: "destructive" });
+        },
       }
-    }, {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
-        toast({
-          title: "Sepete Eklendi",
-          description: `${product.name} sepetinize eklendi.`,
-        });
-      },
-      onError: () => {
-        toast({
-          title: "Hata",
-          description: "Ürün sepete eklenirken bir hata oluştu.",
-          variant: "destructive",
-        });
-      }
-    });
+    );
   };
 
-  const discountPercentage = product.originalPrice 
+  const discount = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
     : 0;
 
   return (
     <Link href={`/products/${product.id}`}>
       <motion.div
-        whileHover={{ y: -5, scale: 1.02 }}
-        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+        whileHover={{ y: -4 }}
+        transition={{ type: "spring", stiffness: 400, damping: 25 }}
         className="h-full"
       >
-        <Card className="h-full flex flex-col overflow-hidden bg-card/80 border-border/50 hover:border-primary/50 hover:shadow-[0_0_15px_rgba(0,255,65,0.15)] transition-all duration-300 relative group group-hover:bg-card">
-          <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity z-0 pointer-events-none" />
-          
-          <div className="relative aspect-square p-6 overflow-hidden flex items-center justify-center bg-black/40">
+        <div className="group h-full flex flex-col bg-[#0d0d0d] border border-white/8 hover:border-primary/60 transition-all duration-200 relative overflow-hidden"
+          style={{
+            clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))"
+          }}
+        >
+          {/* Top-right corner accent */}
+          <div className="absolute top-0 right-0 w-[10px] h-[10px] border-t-[2px] border-r-[2px] border-primary/60 z-20 pointer-events-none group-hover:border-primary transition-colors" />
+          {/* Bottom-left corner accent */}
+          <div className="absolute bottom-0 left-0 w-[10px] h-[10px] border-b-[2px] border-l-[2px] border-primary/30 z-20 pointer-events-none group-hover:border-primary/60 transition-colors" />
+
+          {/* Hover glow sweep */}
+          <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-0" />
+
+          {/* Image area */}
+          <div className="relative overflow-hidden bg-black/60" style={{ aspectRatio: "1/1" }}>
+            {/* Scan lines on image */}
+            <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent,transparent_3px,rgba(0,0,0,0.06)_3px,rgba(0,0,0,0.06)_4px)] z-10 pointer-events-none" />
+
+            {/* Badges */}
             {product.newArrival && (
-              <Badge className="absolute top-3 left-3 bg-secondary hover:bg-secondary text-secondary-foreground z-10 border-none shadow-[0_0_10px_rgba(170,0,255,0.5)]">
-                YENİ
-              </Badge>
+              <div className="absolute top-0 left-0 z-20">
+                <div className="bg-secondary text-white text-[9px] font-black tracking-widest px-2 py-1 uppercase"
+                  style={{ clipPath: "polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%)" }}>
+                  YENİ
+                </div>
+              </div>
             )}
-            {discountPercentage > 0 && (
-              <Badge className="absolute top-3 right-3 bg-destructive hover:bg-destructive text-destructive-foreground z-10 border-none shadow-[0_0_10px_rgba(255,0,0,0.5)]">
-                -{discountPercentage}%
-              </Badge>
+            {discount > 0 && (
+              <div className="absolute top-0 right-0 z-20 flex flex-col items-end">
+                <div className="bg-secondary text-white font-black px-2 py-1 text-xs"
+                  style={{ clipPath: "polygon(6px 0, 100% 0, 100% 100%, 0 100%)" }}>
+                  %{discount}
+                </div>
+              </div>
             )}
-            <motion.img 
-              src={product.imageUrl} 
-              alt={product.name} 
-              className="object-contain w-full h-full max-h-[200px] z-10 drop-shadow-2xl"
-              initial={{ scale: 0.9 }}
-              whileHover={{ scale: 1.1, rotate: 2 }}
-              transition={{ duration: 0.4 }}
+            {product.stock === 0 && (
+              <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/70">
+                <span className="text-white/60 font-mono font-bold text-xs tracking-widest border border-white/20 px-3 py-1">
+                  STOK YOK
+                </span>
+              </div>
+            )}
+
+            <motion.img
+              src={product.imageUrl}
+              alt={product.name}
+              className="w-full h-full object-contain p-4 z-10 relative"
+              whileHover={{ scale: 1.08 }}
+              transition={{ duration: 0.35 }}
             />
           </div>
-          
-          <CardContent className="p-4 flex-1 flex flex-col z-10">
-            <div className="text-xs text-muted-foreground font-mono mb-1">{product.brand}</div>
-            <h3 className="font-semibold text-sm leading-tight mb-2 line-clamp-2 text-foreground group-hover:text-primary transition-colors">
+
+          {/* Content */}
+          <div className="flex flex-col flex-1 p-3 gap-2 z-10">
+            {/* Brand */}
+            <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest">
+              {product.brand}
+            </span>
+
+            {/* Name */}
+            <h3 className="text-sm font-bold leading-tight line-clamp-2 text-foreground/85 group-hover:text-white transition-colors"
+              style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, fontSize: "0.9rem" }}>
               {product.name}
             </h3>
-            
-            <div className="flex items-center space-x-1 mt-auto pt-2">
-              <Star className="w-3.5 h-3.5 fill-primary text-primary" />
-              <span className="text-xs font-medium">{product.rating.toFixed(1)}</span>
-              <span className="text-xs text-muted-foreground">({product.reviewCount})</span>
+
+            {/* Rating */}
+            <div className="flex items-center gap-1 mt-auto">
+              {Array(5).fill(0).map((_, i) => (
+                <Star
+                  key={i}
+                  className={`w-2.5 h-2.5 ${i < Math.round(product.rating) ? "fill-primary text-primary" : "fill-muted text-muted"}`}
+                />
+              ))}
+              <span className="text-[10px] text-muted-foreground ml-1">({product.reviewCount})</span>
             </div>
-          </CardContent>
-          
-          <CardFooter className="p-4 pt-0 flex items-center justify-between z-10">
-            <div className="flex flex-col">
-              {product.originalPrice && product.originalPrice > product.price ? (
-                <>
-                  <span className="text-xs text-muted-foreground line-through font-mono">
-                    {product.originalPrice.toLocaleString('tr-TR')} ₺
+
+            {/* Price + Cart */}
+            <div className="flex items-end justify-between pt-2 border-t border-white/6 mt-1">
+              <div className="flex flex-col">
+                {product.originalPrice && product.originalPrice > product.price && (
+                  <span className="text-[10px] text-muted-foreground line-through font-mono">
+                    {product.originalPrice.toLocaleString("tr-TR")} ₺
                   </span>
-                  <span className="font-bold text-primary font-mono text-lg drop-shadow-[0_0_5px_rgba(0,255,65,0.3)]">
-                    {product.price.toLocaleString('tr-TR')} ₺
-                  </span>
-                </>
-              ) : (
-                <span className="font-bold text-foreground font-mono text-lg">
-                  {product.price.toLocaleString('tr-TR')} ₺
+                )}
+                <span
+                  className="font-black font-mono leading-none"
+                  style={{
+                    fontSize: "1.1rem",
+                    color: "#00ff41",
+                    textShadow: "0 0 8px rgba(0,255,65,0.5)",
+                  }}
+                >
+                  {product.price.toLocaleString("tr-TR")} ₺
                 </span>
-              )}
+              </div>
+
+              <button
+                onClick={handleAddToCart}
+                disabled={addToCartMutation.isPending || product.stock === 0}
+                className="relative flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed overflow-hidden transition-all"
+                style={{
+                  background: "transparent",
+                  border: "1px solid rgba(0,255,65,0.5)",
+                  color: "#00ff41",
+                  clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))",
+                }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLElement).style.background = "rgba(0,255,65,0.15)";
+                  (e.currentTarget as HTMLElement).style.boxShadow = "0 0 12px rgba(0,255,65,0.3)";
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLElement).style.background = "transparent";
+                  (e.currentTarget as HTMLElement).style.boxShadow = "none";
+                }}
+              >
+                <ShoppingCart className="w-3 h-3" />
+                Ekle
+              </button>
             </div>
-            
-            <Button 
-              size="icon" 
-              className="bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground border border-primary/30 transition-all rounded-full"
-              onClick={handleAddToCart}
-              disabled={addToCartMutation.isPending || product.stock === 0}
-            >
-              <ShoppingCart className="w-4 h-4" />
-              <span className="sr-only">Sepete Ekle</span>
-            </Button>
-          </CardFooter>
-        </Card>
+          </div>
+        </div>
       </motion.div>
     </Link>
   );
