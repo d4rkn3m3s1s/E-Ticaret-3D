@@ -213,15 +213,17 @@ export function Cart() {
                 {!couponApplied && <p className="text-[9px] text-white/15 text-center">TEKDEN10 kodunu dene (%10 indirim)</p>}
 
                 {/* Checkout button */}
-                <button
-                  className="w-full py-3.5 font-black text-sm uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-all flex items-center justify-center gap-2 mt-2"
-                  style={{
-                    clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))",
-                    boxShadow: "0 0 24px rgba(0,255,65,0.25)",
-                  }}
-                >
-                  Güvenli Ödeme Yap <ArrowRight className="h-4 w-4" />
-                </button>
+                <Link href="/checkout">
+                  <button
+                    className="w-full py-3.5 font-black text-sm uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-all flex items-center justify-center gap-2 mt-2"
+                    style={{
+                      clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))",
+                      boxShadow: "0 0 24px rgba(0,255,65,0.25)",
+                    }}
+                  >
+                    Güvenli Ödeme Yap <ArrowRight className="h-4 w-4" />
+                  </button>
+                </Link>
 
                 {/* Trust badges */}
                 <div className="flex items-center justify-center gap-3 pt-2">

@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { useGetCart } from "@workspace/api-client-react";
+import { useGetCart, useListProducts } from "@workspace/api-client-react";
 import { getSessionId } from "@/lib/cart-session";
 import {
   ShoppingCart, Monitor, Cpu, Zap, HardDrive, Wind, Box,
   Keyboard, Mouse, Headphones, MonitorPlay, Wifi, Package,
-  ChevronDown, Bot, ArrowRight, Wrench, Star, Search, Heart, Layers
+  ChevronDown, Bot, ArrowRight, Wrench, Star, Search, Heart, Layers, X
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
@@ -77,15 +77,25 @@ export function Navbar() {
   const menuRef = useRef<HTMLDivElement>(null);
   const itemCount = cart?.itemCount || 0;
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+
+  const { data: searchResults } = useListProducts(
+    { search: searchQuery, limit: 6 } as any,
+    { query: { enabled: searchQuery.length >= 2 } }
+  );
+
   useEffect(() => {
     function handle(e: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMegaOpen(false);
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) setSearchOpen(false);
     }
     document.addEventListener("mousedown", handle);
     return () => document.removeEventListener("mousedown", handle);
   }, []);
 
-  useEffect(() => { setMegaOpen(false); }, [location]);
+  useEffect(() => { setMegaOpen(false); setSearchOpen(false); setSearchQuery(""); }, [location]);
 
   return (
     <header className="sticky top-0 z-50 w-full bg-[#080808]/95 backdrop-blur border-b border-white/8"
@@ -132,23 +142,110 @@ export function Navbar() {
 
         <div className="flex-1" />
 
-        {/* Search bar */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const q = (e.currentTarget.elements.namedItem("q") as HTMLInputElement).value.trim();
-            if (q) window.location.href = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/products?search=${encodeURIComponent(q)}`;
-          }}
-          className="hidden md:flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 w-52 hover:border-primary/40 focus-within:border-primary/60 transition-colors"
-          style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}
-        >
-          <Search className="h-3.5 w-3.5 text-white/30 shrink-0" />
-          <input
-            name="q"
-            placeholder="Ürün ara..."
-            className="bg-transparent text-xs text-white/70 placeholder:text-white/25 outline-none w-full"
-          />
-        </form>
+        {/* Search bar with autocomplete */}
+        <div ref={searchRef} className="relative hidden md:block">
+          <div
+            className="flex items-center gap-2 bg-white/5 border px-3 py-1.5 w-56 transition-colors"
+            style={{
+              clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))",
+              borderColor: searchOpen ? "rgba(0,255,65,0.5)" : "rgba(255,255,255,0.10)",
+            }}
+          >
+            <Search className="h-3.5 w-3.5 text-white/30 shrink-0" />
+            <input
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setSearchOpen(true); }}
+              onFocus={() => setSearchOpen(true)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && searchQuery.trim()) {
+                  window.location.href = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/products?search=${encodeURIComponent(searchQuery.trim())}`;
+                  setSearchOpen(false);
+                }
+                if (e.key === "Escape") setSearchOpen(false);
+              }}
+              placeholder="Ürün, marka, model ara..."
+              className="bg-transparent text-xs text-white/70 placeholder:text-white/25 outline-none w-full"
+            />
+            {searchQuery && (
+              <button onClick={() => { setSearchQuery(""); setSearchOpen(false); }} className="shrink-0">
+                <X className="h-3 w-3 text-white/25 hover:text-white/60 transition-colors" />
+              </button>
+            )}
+          </div>
+
+          {/* Dropdown */}
+          <AnimatePresence>
+            {searchOpen && searchQuery.length >= 2 && (
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.12 }}
+                className="absolute top-full left-0 right-0 mt-1 z-50 border border-white/10 bg-[#0d0d0d] overflow-hidden"
+                style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))", boxShadow: "0 16px 48px rgba(0,0,0,0.9)" }}
+              >
+                {/* Top accent */}
+                <div className="h-[1px] bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
+
+                {!searchResults || searchResults.products.length === 0 ? (
+                  <div className="px-4 py-6 text-center">
+                    <Search className="h-6 w-6 text-white/10 mx-auto mb-2" />
+                    <p className="text-xs text-white/25">Sonuç bulunamadı</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="px-3 py-1.5 border-b border-white/5">
+                      <span className="text-[9px] font-mono font-black text-white/20 uppercase tracking-widest">
+                        {searchResults.products.length} sonuç bulundu
+                      </span>
+                    </div>
+                    <div className="max-h-72 overflow-y-auto">
+                      {searchResults.products.map((product) => {
+                        const disc = product.originalPrice
+                          ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0;
+                        return (
+                          <Link key={product.id} href={`/products/${product.id}`}>
+                            <div className="group flex items-center gap-3 px-3 py-2.5 hover:bg-white/4 border-b border-white/4 last:border-0 cursor-pointer transition-colors"
+                              onClick={() => setSearchOpen(false)}>
+                              <div className="w-9 h-9 bg-black/60 flex items-center justify-center border border-white/5 shrink-0">
+                                <img src={product.imageUrl} alt={product.name}
+                                  className="max-w-full max-h-full object-contain p-0.5" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-[9px] font-mono text-white/25 uppercase">{product.brand}</p>
+                                <p className="text-xs font-bold text-white/65 group-hover:text-white truncate transition-colors"
+                                  style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>
+                                  {product.name}
+                                </p>
+                              </div>
+                              <div className="text-right shrink-0">
+                                <p className="font-mono font-black text-xs text-primary">
+                                  {product.price.toLocaleString("tr-TR")} ₺
+                                </p>
+                                {disc > 0 && (
+                                  <span className="text-[8px] font-black text-white bg-secondary px-1">%{disc}</span>
+                                )}
+                              </div>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                    <Link href={`/products?search=${encodeURIComponent(searchQuery)}`}>
+                      <div className="flex items-center justify-center gap-1.5 px-3 py-2.5 border-t border-white/6 hover:bg-white/4 cursor-pointer transition-colors"
+                        onClick={() => setSearchOpen(false)}>
+                        <Search className="h-3 w-3 text-primary/50" />
+                        <span className="text-[10px] font-mono font-black text-primary/70">
+                          Tüm sonuçları gör →
+                        </span>
+                      </div>
+                    </Link>
+                  </>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         {/* Wishlist */}
         <Link href="/wishlist">
