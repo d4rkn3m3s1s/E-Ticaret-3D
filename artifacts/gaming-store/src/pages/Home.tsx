@@ -25,9 +25,11 @@ import { BrandShowcase } from "@/components/BrandShowcase";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { ScrollTicker } from "@/components/ScrollTicker";
 import { CampaignCountdown } from "@/components/CampaignCountdown";
+import { CompareBar } from "@/components/CompareBar";
+import { StockNotifyModal } from "@/components/StockNotifyModal";
 
 function RecentlyViewedCard({ id }: { id: number }) {
-  const { data: product } = useGetProduct(id, { query: { enabled: !!id } });
+  const { data: product } = useGetProduct(id, { query: { enabled: !!id, queryKey: ["product", id] } });
   if (!product) return null;
   const discount = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0;
@@ -238,6 +240,25 @@ function NewsletterSection() {
   );
 }
 
+function FeatureActionCard({ title, sub, href, color, icon: Icon }: { title: string; sub: string; href: string; color: string; icon: any }) {
+  return (
+    <Link href={href}>
+      <div className="p-4 border border-white/8 bg-[#0a0a0a] hover:border-primary/30 transition-colors cursor-pointer group"
+        style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+        <div className="flex items-start gap-3">
+          <div className="p-2 border shrink-0" style={{ borderColor: `${color}30`, background: `${color}10` }}>
+            <Icon className="h-4 w-4" style={{ color }} />
+          </div>
+          <div className="min-w-0">
+            <div className="font-mono font-black text-xs text-white/80 uppercase tracking-widest">{title}</div>
+            <div className="text-[9px] text-white/35 mt-1 leading-relaxed">{sub}</div>
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
 function SectionSkeleton({ count = 4 }: { count?: number }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -297,6 +318,7 @@ export function Home() {
 
   return (
     <div className="flex flex-col min-h-screen">
+      <CompareBar />
 
       {/* ── Trust bar ── */}
       <div className="bg-primary/5 border-b border-primary/10">
@@ -717,12 +739,13 @@ export function Home() {
       {/* ── "Neden Tekden?" Trust Strip ── */}
       <section className="py-8 border-y border-white/4 bg-[#060606]">
         <div className="container mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             {[
               { icon: Truck, title: "Ücretsiz Kargo", sub: "500₺ üzeri tüm siparişlere", color: "#00ff41" },
               { icon: ShieldCheck, title: "2 Yıl Garanti", sub: "Tüm ürünlerde üretici güvencesi", color: "#3b82f6" },
               { icon: Zap, title: "Aynı Gün Kargo", sub: "Saat 15:00'e kadar verilen siparişler", color: "#f59e0b" },
               { icon: Star, title: "7/24 Destek", sub: "Teknik danışmanlık ve satış desteği", color: "#a78bfa" },
+              { icon: Heart, title: "Favoriler", sub: "Beğendiğin ürünleri kaydet", color: "#ef4444" },
             ].map(({ icon: Icon, title, sub, color }) => (
               <div key={title} className="flex items-start gap-3 p-4 border border-white/6 hover:border-white/12 transition-colors bg-white/2"
                 style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
@@ -736,6 +759,14 @@ export function Home() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="container mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <FeatureActionCard title="Karşılaştır" sub="Ürünleri yan yana incele" href="/compare" color="#00aaff" icon={Star} />
+          <FeatureActionCard title="Favoriler" sub="Kaydedilen ürünlere dön" href="/wishlist" color="#ef4444" icon={Heart} />
+          <FeatureActionCard title="Stok Uyarısı" sub="Stok bitince bildirim al" href="/products" color="#00ff41" icon={Bell} />
         </div>
       </section>
 
