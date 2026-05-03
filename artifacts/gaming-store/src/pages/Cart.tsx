@@ -127,18 +127,19 @@ export function Cart() {
               {cart.total.toLocaleString("tr-TR")} ₺
             </div>
             {/* progress toward free shipping */}
-            {cart.total < 500 && (
+            {cart.total < 5000 && (
               <div className="hidden md:flex items-center gap-2 text-[8px] font-mono text-white/25">
                 <div className="w-20 h-1 bg-white/6 overflow-hidden" style={{ clipPath: "polygon(0 0,calc(100% - 2px) 0,100% 2px,100% 100%,2px 100%,0 calc(100% - 2px))" }}>
-                  <div className="h-full bg-primary/40 transition-all" style={{ width: `${Math.min(100, (cart.total / 500) * 100)}%` }} />
+                  <div className="h-full bg-primary/40 transition-all duration-700" style={{ width: `${Math.min(100, (cart.total / 5000) * 100)}%` }} />
                 </div>
-                Ücretsiz kargoya <span className="text-primary/60">{(500 - cart.total).toLocaleString("tr-TR")} ₺</span> kaldı
+                Ücretsiz kargoya <span className="text-primary/60">{(5000 - cart.total).toLocaleString("tr-TR")} ₺</span> kaldı
               </div>
             )}
-            {cart.total >= 500 && (
-              <span className="hidden md:flex items-center gap-1 text-[8px] font-mono text-primary/60">
+            {cart.total >= 5000 && (
+              <motion.span initial={{ scale: .8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                className="hidden md:flex items-center gap-1 text-[8px] font-mono text-primary/60">
                 <Truck className="h-2.5 w-2.5" /> Ücretsiz Kargo Kazandın!
-              </span>
+              </motion.span>
             )}
           </div>
         )}
@@ -398,12 +399,12 @@ export function Cart() {
                 </div>
 
                 {/* Savings callout */}
-                {(discount > 0 || cart.total >= 500) && (
+                {(discount > 0 || cart.total >= 5000) && (
                   <div className="flex items-center gap-2 px-3 py-2 bg-primary/8 border border-primary/20 text-[9px] font-mono"
                     style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
                     <span className="text-primary shrink-0">🎉</span>
                     <span className="text-primary/70">
-                      Bu siparişte toplam <span className="font-black text-primary">{(discount + (cart.total >= 500 ? Math.round(cart.total * 0.05) : 0)).toLocaleString("tr-TR")} ₺</span> tasarruf ettiniz!
+                      Bu siparişte toplam <span className="font-black text-primary">{(discount + (cart.total >= 5000 ? Math.round(cart.total * 0.05) : 0)).toLocaleString("tr-TR")} ₺</span> tasarruf ettiniz!
                     </span>
                   </div>
                 )}

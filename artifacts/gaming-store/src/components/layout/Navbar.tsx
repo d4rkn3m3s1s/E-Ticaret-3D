@@ -74,6 +74,24 @@ const popularConfigs = [
   { label: "4K Ultra", sub: "Amiral gemisi", href: "/products?category=hazir-sistem" },
 ];
 
+function OnlineCounter() {
+  const [count, setCount] = useState(() => {
+    const base = 142;
+    const variance = Math.floor(Math.sin(Date.now() / 60000) * 30);
+    return base + variance;
+  });
+  useEffect(() => {
+    const id = setInterval(() => {
+      setCount(c => {
+        const delta = Math.floor(Math.random() * 5) - 2;
+        return Math.max(80, Math.min(240, c + delta));
+      });
+    }, 8000);
+    return () => clearInterval(id);
+  }, []);
+  return <>{count}</>;
+}
+
 export function Navbar() {
   const sessionId = getSessionId();
   const { data: cart } = useGetCart({ sessionId });
@@ -86,7 +104,9 @@ export function Navbar() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
+  const cartRef = useRef<HTMLDivElement>(null);
 
   const { data: searchResults } = useListProducts(
     { search: searchQuery, limit: 6 } as any,
@@ -318,6 +338,15 @@ export function Navbar() {
           </AnimatePresence>
         </div>
 
+        {/* Online users badge */}
+        <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 border border-white/5 bg-white/2"
+          style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
+          <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+          <span className="text-[9px] font-mono text-white/25">
+            <OnlineCounter /> aktif
+          </span>
+        </div>
+
         {/* Admin shortcut */}
         <Link href="/admin">
           <button className="flex items-center gap-1.5 px-2 py-1.5 border border-white/8 hover:border-primary/40 transition-all group"
@@ -342,23 +371,115 @@ export function Navbar() {
           </button>
         </Link>
 
-        {/* Cart */}
-        <Link href="/cart">
-          <button className="relative flex items-center gap-2 px-3 py-1.5 border transition-all"
-            style={{
-              clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))",
-              borderColor: itemCount > 0 ? "rgba(0,255,65,0.6)" : "rgba(255,255,255,0.12)",
-              background: itemCount > 0 ? "rgba(0,255,65,0.08)" : "transparent",
-            }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(0,255,65,0.7)"; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = itemCount > 0 ? "rgba(0,255,65,0.6)" : "rgba(255,255,255,0.12)"; }}
-          >
-            <ShoppingCart className="h-4 w-4 text-white/70" />
-            {itemCount > 0 && (
-              <span className="text-xs font-mono font-black text-primary">{itemCount}</span>
+        {/* Cart with hover mini-preview */}
+        <div className="relative" ref={cartRef}
+          onMouseEnter={() => setCartOpen(true)}
+          onMouseLeave={() => setCartOpen(false)}>
+          <Link href="/cart">
+            <button className="relative flex items-center gap-2 px-3 py-1.5 border transition-all"
+              style={{
+                clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))",
+                borderColor: itemCount > 0 ? "rgba(0,255,65,0.6)" : "rgba(255,255,255,0.12)",
+                background: itemCount > 0 ? "rgba(0,255,65,0.08)" : "transparent",
+                boxShadow: itemCount > 0 ? "0 0 12px rgba(0,255,65,0.12)" : "none",
+              }}>
+              <ShoppingCart className="h-4 w-4 text-white/70" />
+              {itemCount > 0 && (
+                <motion.span key={itemCount} initial={{ scale: 1.6 }} animate={{ scale: 1 }}
+                  className="text-xs font-mono font-black text-primary">{itemCount}</motion.span>
+              )}
+            </button>
+          </Link>
+
+          {/* Mini cart dropdown */}
+          <AnimatePresence>
+            {cartOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -8, scale: .96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: .97 }}
+                transition={{ duration: .15 }}
+                className="absolute top-full right-0 mt-2 w-72 z-50 border border-white/10 bg-[#0d0d0d] overflow-hidden"
+                style={{ clipPath: "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))", boxShadow: "0 20px 60px rgba(0,0,0,.9), 0 0 0 1px rgba(0,255,65,0.08)" }}
+              >
+                <div className="h-[1px] bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
+
+                {/* Header */}
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/5">
+                  <span className="text-[9px] font-mono font-black text-white/30 uppercase tracking-widest">
+                    Sepetim
+                  </span>
+                  {itemCount > 0 && (
+                    <span className="text-[8px] font-mono text-primary/60">{itemCount} ürün</span>
+                  )}
+                </div>
+
+                {/* Cart items */}
+                {!cart || !cart.items || cart.items.length === 0 ? (
+                  <div className="px-4 py-8 text-center">
+                    <ShoppingCart className="h-8 w-8 text-white/8 mx-auto mb-2" />
+                    <p className="text-xs text-white/20 font-mono">Sepetiniz boş</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="max-h-60 overflow-y-auto divide-y divide-white/4">
+                      {cart.items.slice(0, 4).map((item: any) => (
+                        <div key={item.id} className="flex items-center gap-3 px-4 py-3 hover:bg-white/3 transition-colors">
+                          <div className="w-9 h-9 bg-black/50 border border-white/5 flex items-center justify-center shrink-0"
+                            style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                            <img src={item.product?.imageUrl || "/images/placeholder.png"} alt={item.product?.name || ""}
+                              className="max-w-full max-h-full object-contain p-0.5"
+                              onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/images/placeholder.png"; }} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[9px] font-bold text-white/55 truncate" style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>
+                              {item.product?.name}
+                            </p>
+                            <p className="text-[8px] font-mono text-white/25">{item.quantity} adet</p>
+                          </div>
+                          <div className="shrink-0">
+                            <p className="text-[10px] font-mono font-black text-primary">
+                              {((item.product?.price ?? 0) * item.quantity).toLocaleString("tr-TR")} ₺
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                      {cart.items.length > 4 && (
+                        <div className="px-4 py-2 text-center">
+                          <span className="text-[8px] font-mono text-white/20">+{cart.items.length - 4} ürün daha</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Total + CTA */}
+                    <div className="border-t border-white/6 px-4 py-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[9px] font-mono text-white/30 uppercase">Toplam</span>
+                        <span className="font-mono font-black text-sm text-primary">
+                          {(cart.total ?? 0).toLocaleString("tr-TR")} ₺
+                        </span>
+                      </div>
+                      <div className="flex gap-2">
+                        <Link href="/cart" className="flex-1">
+                          <button className="w-full py-2 text-[9px] font-black uppercase tracking-wider border border-white/15 text-white/50 hover:border-white/30 hover:text-white transition-all"
+                            style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
+                            Sepeti Gör
+                          </button>
+                        </Link>
+                        <Link href="/checkout" className="flex-1">
+                          <button className="w-full py-2 text-[9px] font-black uppercase tracking-wider bg-primary text-black hover:bg-primary/90 transition-all"
+                            style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
+                            Ödeme →
+                          </button>
+                        </Link>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </motion.div>
             )}
-          </button>
-        </Link>
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* ── Mobile Drawer ── */}
@@ -421,6 +542,8 @@ export function Navbar() {
                   { label: "Favoriler", href: "/wishlist" },
                   { label: "Sipariş Takip", href: "/order-tracking" },
                   { label: "Sepetim", href: "/cart" },
+                  { label: "Hakkımızda", href: "/about" },
+                  { label: "SSS", href: "/faq" },
                 ].map((item) => (
                   <Link key={item.label} href={item.href}>
                     <div className="flex items-center gap-2 px-2 py-2.5 text-sm font-bold text-white/55 hover:text-white hover:bg-white/4 transition-colors border-l-2 border-transparent hover:border-primary/40">

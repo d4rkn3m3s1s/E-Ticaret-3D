@@ -18,7 +18,7 @@ interface Announcement {
 
 const FALLBACK: Announcement[] = [
   { id: 1, message: "⚡ RTX 4090'da %10 indirim — bugün sona eriyor!", link: "/products?category=gpu", linkText: "İncele", color: "#00ff41", bgColor: "rgba(0,255,65,0.06)", icon: "⚡", active: true, sortOrder: 1 },
-  { id: 2, message: "🚀 500₺ üzeri alışverişlerde ÜCRETSİZ KARGO", link: "/products", linkText: "Alışverişe Başla", color: "#f59e0b", bgColor: "rgba(245,158,11,0.06)", icon: "🚀", active: true, sortOrder: 2 },
+  { id: 2, message: "🚀 5.000₺ üzeri alışverişlerde ÜCRETSİZ KARGO", link: "/products", linkText: "Alışverişe Başla", color: "#f59e0b", bgColor: "rgba(245,158,11,0.06)", icon: "🚀", active: true, sortOrder: 2 },
   { id: 3, message: "🔥 Ryzen 7 7800X3D STOKTA — Türkiye'nin en hızlı işlemcisi", link: "/products?category=cpu", linkText: "Sipariş Ver", color: "#ef4444", bgColor: "rgba(239,68,68,0.05)", icon: "🔥", active: true, sortOrder: 3 },
   { id: 4, message: "🎮 Hazır Gaming Sistemlerde 12 aya kadar 0 faiz taksit", link: "/products?category=hazir-sistem", linkText: "Keşfet", color: "#3b82f6", bgColor: "rgba(59,130,246,0.06)", icon: "🎮", active: true, sortOrder: 4 },
   { id: 5, message: "⭐ 10.000+ mutlu müşteri — Türkiye'nin #1 gaming mağazası", link: null, linkText: null, color: "#a78bfa", bgColor: "rgba(167,139,250,0.05)", icon: "⭐", active: true, sortOrder: 5 },

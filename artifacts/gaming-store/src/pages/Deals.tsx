@@ -270,7 +270,7 @@ export function Deals() {
           <div className="flex-1 overflow-hidden py-2.5 px-4">
             <motion.div animate={{ x: [0, -1100] }} transition={{ duration: 26, repeat: Infinity, ease: "linear" }}
               className="flex gap-10 whitespace-nowrap text-[10px] font-mono text-white/40">
-              {["⚡ RTX 4090 24GB — %15 indirim — Son 3 adet!", "🔥 AMD Ryzen 7 7800X3D — %12 indirim — Stoklar tükeniyor!", "💥 Corsair H150i Elite — %18 indirim — Bugün son gün!", "⚡ ASUS ROG Maximus Z790 — %10 indirim — 48 saat kaldı!", "🎯 Ücretsiz kargo — 500₺ üzeri tüm siparişlerde!", "🏆 Samsung 990 Pro 2TB — %22 indirim!", "⭐ Yeni üye kuponu: YENI15 — %15 indirim!",
+              {["⚡ RTX 4090 24GB — %15 indirim — Son 3 adet!", "🔥 AMD Ryzen 7 7800X3D — %12 indirim — Stoklar tükeniyor!", "💥 Corsair H150i Elite — %18 indirim — Bugün son gün!", "⚡ ASUS ROG Maximus Z790 — %10 indirim — 48 saat kaldı!", "🎯 Ücretsiz kargo — 5.000₺ üzeri tüm siparişlerde!", "🏆 Samsung 990 Pro 2TB — %22 indirim!", "⭐ Yeni üye kuponu: YENI15 — %15 indirim!",
                 "⚡ RTX 4090 24GB — %15 indirim — Son 3 adet!", "🔥 AMD Ryzen 7 7800X3D — %12 indirim!", "💥 Corsair H150i Elite — %18 indirim!",
               ].map((t, i) => <span key={i}>{t}</span>)}
             </motion.div>

@@ -34,8 +34,9 @@ export function FlashDeal() {
   const m = Math.floor((secs % 3600) / 60);
   const s = secs % 60;
 
-  // Pick first featured product with a discount
-  const deal = featured?.find((p) => p.originalPrice && p.originalPrice > p.price) ?? featured?.[0];
+  // Pick first featured product with a discount (guard against non-array shapes)
+  const featuredArr = Array.isArray(featured) ? featured : (featured as any)?.products ?? [];
+  const deal = featuredArr.find((p: any) => p.originalPrice && p.originalPrice > p.price) ?? featuredArr[0];
   if (!deal) return null;
 
   const discount = deal.originalPrice

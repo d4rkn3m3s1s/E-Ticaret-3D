@@ -225,6 +225,36 @@ export function Products() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      {/* Premium Stats Bar */}
+      {!isLoading && productData && (
+        <div className="flex items-center gap-1 mb-5 overflow-x-auto pb-1">
+          {[
+            { label: "Toplam Ürün", value: productData.total ?? 0, color: "#00ff41", suffix: "+" },
+            { label: "Marka", value: allBrands.length, color: "#00c8ff", suffix: "" },
+            { label: "Kampanyalı", value: productData.products?.filter((p) => p.originalPrice && p.originalPrice > p.price).length ?? 0, color: "#ef4444", suffix: "" },
+            { label: "Stokta", value: productData.products?.filter((p) => p.stock > 0).length ?? 0, color: "#a78bfa", suffix: "" },
+          ].map(({ label, value, color, suffix }) => (
+            <div key={label} className="flex items-center gap-2 px-3 py-1.5 border border-white/6 bg-[#0a0a0a] shrink-0"
+              style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
+              <span className="font-mono font-black text-xs" style={{ color }}>{value}{suffix}</span>
+              <span className="text-[8px] font-mono text-white/20 uppercase tracking-wider">{label}</span>
+            </div>
+          ))}
+          {activeCount > 0 && (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 border border-primary/25 bg-primary/5 shrink-0"
+              style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
+              <span className="font-mono font-black text-xs text-primary">{filtered.length}</span>
+              <span className="text-[8px] font-mono text-primary/40 uppercase tracking-wider">filtreli sonuç</span>
+              <button onClick={clearAll} className="text-[8px] text-secondary/60 hover:text-secondary ml-1 font-mono">✕ temizle</button>
+            </div>
+          )}
+          <div className="ml-auto shrink-0 flex items-center gap-1.5 text-[8px] font-mono text-white/10">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+            <span>Canlı stok</span>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-7">
         <div>

@@ -23,6 +23,8 @@ import { BlogPost } from "@/pages/BlogPost";
 import { Returns } from "@/pages/Returns";
 import { Search } from "@/pages/Search";
 import { FlashSalesPage } from "@/pages/FlashSalesPage";
+import { About } from "@/pages/About";
+import { FAQ } from "@/pages/FAQ";
 import NotFound from "@/pages/not-found";
 
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -56,6 +58,8 @@ function StoreRouter() {
         <Route path="/returns" component={Returns} />
         <Route path="/search" component={Search} />
         <Route path="/flash-sales" component={FlashSalesPage} />
+        <Route path="/about" component={About} />
+        <Route path="/faq" component={FAQ} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

@@ -629,7 +629,7 @@ const DEFAULT_TICKER = [
   { label: "Corsair H150i Elite 360mm — Yeni", value: "8.999 ₺", color: "rgba(0,200,255,0.6)" },
   { label: "G.Skill Trident Z5 DDR5 64GB", value: "7.499 ₺", color: "rgba(255,255,255,0.4)" },
   { label: "TEKDEN10 — %10 İndirim Kuponu", value: "AKTİF", color: "rgba(0,255,65,0.6)" },
-  { label: "Ücretsiz Kargo — 500₺ üzeri tüm siparişler", color: "rgba(255,255,255,0.3)" },
+  { label: "Ücretsiz Kargo — 5000₺ üzeri tüm siparişler", color: "rgba(255,255,255,0.3)" },
 ];
 
 export function Home() {
@@ -708,7 +708,7 @@ export function Home() {
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between py-2 gap-4 overflow-x-auto scrollbar-none">
             {[
-              { icon: Truck, label: "Ücretsiz Kargo", sub: "500₺ üzeri" },
+              { icon: Truck, label: "Ücretsiz Kargo", sub: "5.000₺ üzeri" },
               { icon: ShieldCheck, label: "Güvenli Ödeme", sub: "256-bit SSL" },
               { icon: Star, label: "Garantili Ürün", sub: "Resmi distribütör" },
               { icon: Zap, label: "Hızlı Teslimat", sub: "Aynı gün kargo" },
@@ -1133,7 +1133,7 @@ export function Home() {
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             {[
-              { icon: Truck, title: "Ücretsiz Kargo", sub: "500₺ üzeri tüm siparişlere", color: "#00ff41" },
+              { icon: Truck, title: "Ücretsiz Kargo", sub: "5.000₺ üzeri tüm siparişlere", color: "#00ff41" },
               { icon: ShieldCheck, title: "2 Yıl Garanti", sub: "Tüm ürünlerde üretici güvencesi", color: "#3b82f6" },
               { icon: Zap, title: "Aynı Gün Kargo", sub: "Saat 15:00'e kadar verilen siparişler", color: "#f59e0b" },
               { icon: Star, title: "7/24 Destek", sub: "Teknik danışmanlık ve satış desteği", color: "#a78bfa" },
@@ -1325,6 +1325,75 @@ export function Home() {
                 <div className="mt-3 h-0.5 w-0 group-hover:w-full transition-all duration-500" style={{ background: color }} />
               </motion.div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Tekden Puan Sistemi (Loyalty) ── */}
+      <section className="py-14 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-10">
+            <div className="text-[8px] font-mono text-primary/40 uppercase tracking-[0.35em] mb-2">/// LOYALTİ PROGRAMI</div>
+            <h2 className="font-mono font-black text-2xl md:text-3xl tracking-wider text-white">
+              TEKDEN <span style={{ color: "#00ff41", textShadow: "0 0 20px rgba(0,255,65,0.4)" }}>PUAN</span> SİSTEMİ
+            </h2>
+            <p className="text-white/30 text-sm mt-2 max-w-lg mx-auto">Her alışverişinde puan kazan, özel ayrıcalıklara ulaş</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {[
+              { tier: "BRONZE", points: "0–4.999", color: "#b87333", glow: "rgba(184,115,51,0.15)", perks: ["Her 100₺ = 1 puan", "%2 cashback", "Üye indirimleri"], icon: "🥉" },
+              { tier: "SILVER", points: "5.000–14.999", color: "#c0c0c0", glow: "rgba(192,192,192,0.12)", perks: ["Her 100₺ = 1.5 puan", "%3 cashback", "Öncelikli destek"], icon: "🥈" },
+              { tier: "GOLD", points: "15.000–49.999", color: "#f59e0b", glow: "rgba(245,158,11,0.15)", perks: ["Her 100₺ = 2 puan", "%5 cashback", "Erken erişim"], icon: "🥇" },
+              { tier: "ELITE", points: "50.000+", color: "#00ff41", glow: "rgba(0,255,65,0.12)", perks: ["Her 100₺ = 3 puan", "%8 cashback", "VIP danışman"], icon: "💎" },
+            ].map(({ tier, points, color, glow, perks, icon }, i) => (
+              <motion.div
+                key={tier}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.08 }}
+                whileHover={{ y: -4, scale: 1.02 }}
+                className="relative p-5 border bg-[#0a0a0a] overflow-hidden group cursor-default"
+                style={{
+                  borderColor: `${color}30`,
+                  clipPath: "polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))",
+                  boxShadow: `0 0 30px ${glow}`,
+                }}
+              >
+                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                  style={{ background: `radial-gradient(ellipse at 50% 0%, ${glow}, transparent 70%)` }} />
+                <div className="absolute top-0 right-[12px] w-[12px] h-[12px] border-t-[2px] border-r-[2px] transition-colors"
+                  style={{ borderColor: color }} />
+                <div className="text-3xl mb-3">{icon}</div>
+                <div className="font-mono font-black text-base tracking-widest mb-0.5" style={{ color }}>{tier}</div>
+                <div className="text-[8px] font-mono text-white/25 mb-4">{points} puan</div>
+                <div className="space-y-1.5">
+                  {perks.map(p => (
+                    <div key={p} className="flex items-center gap-2 text-[10px] text-white/50">
+                      <div className="w-1 h-1 rounded-full shrink-0" style={{ background: color }} />
+                      {p}
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 h-px w-full" style={{ background: `linear-gradient(90deg, transparent, ${color}40, transparent)` }} />
+              </motion.div>
+            ))}
+          </div>
+          <div className="text-center mt-8">
+            <Link href="/products">
+              <motion.button
+                whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                className="px-8 py-3 font-black text-sm uppercase tracking-widest relative overflow-hidden"
+                style={{
+                  clipPath: "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))",
+                  border: "1px solid rgba(0,255,65,0.3)",
+                  background: "rgba(0,255,65,0.06)",
+                  color: "#00ff41",
+                }}
+              >
+                Alışverişe Başla — Puan Kazan
+              </motion.button>
+            </Link>
           </div>
         </div>
       </section>
@@ -1574,6 +1643,164 @@ export function Home() {
           </div>
         </section>
       )}
+
+      {/* ── Gaming Setup of the Month ── */}
+      <section className="container mx-auto px-4 py-12">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="flex-1 h-px bg-white/5" />
+          <span className="text-[10px] font-mono font-black text-white/25 uppercase tracking-widest">/// AYDIN GAMING SETUP'I</span>
+          <div className="flex-1 h-px bg-white/5" />
+        </div>
+        <div className="relative overflow-hidden border border-white/8 p-6 md:p-8"
+          style={{
+            clipPath: "polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))",
+            background: "linear-gradient(135deg, #0a0f0a 0%, #080808 50%, #0a080f 100%)",
+          }}>
+          <div className="absolute inset-0 pointer-events-none opacity-[0.045]"
+            style={{ backgroundImage: "linear-gradient(rgba(0,255,65,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,65,.5) 1px,transparent 1px)", backgroundSize: "28px 28px" }} />
+          <div className="absolute top-0 right-[16px] w-4 h-4 border-t-2 border-r-2 border-primary/40 pointer-events-none" />
+          <div className="absolute bottom-0 left-[16px] w-4 h-4 border-b-2 border-l-2 border-primary/20 pointer-events-none" />
+          <div className="absolute right-0 top-0 bottom-0 w-64 pointer-events-none"
+            style={{ background: "linear-gradient(to left, rgba(170,0,255,0.05), transparent)" }} />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center relative z-10">
+            <div>
+              <div className="flex items-center gap-2 mb-4">
+                <div className="text-[8px] font-mono font-black text-amber-400 uppercase tracking-[.25em] flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />OCAK 2026 · SETUP OF THE MONTH
+                </div>
+              </div>
+              <h3 className="font-mono font-black text-2xl text-white mb-1">
+                Kaan'ın <span style={{ color: "#a78bfa" }}>4K Streaming</span> Kurulumu
+              </h3>
+              <p className="text-white/35 text-sm mb-5 leading-relaxed">
+                RTX 4090 + Ryzen 9 7950X3D kombinasyonu ile hem 4K oyun hem de 1080p60 streaming yapıyor. Tekden Gaming'den toplandı.
+              </p>
+              <div className="space-y-2 mb-6">
+                {[
+                  { label: "İşlemci", value: "AMD Ryzen 9 7950X3D", color: "#ef4444" },
+                  { label: "Ekran Kartı", value: "ASUS ROG RTX 4090 24GB", color: "#00ff41" },
+                  { label: "RAM", value: "Corsair Dominator 64GB DDR5", color: "#00c8ff" },
+                  { label: "Depolama", value: "Samsung 990 Pro 4TB NVMe", color: "#f59e0b" },
+                  { label: "Monitör", value: "ASUS ROG Swift OLED 4K 144Hz", color: "#a78bfa" },
+                ].map(({ label, value, color }) => (
+                  <div key={label} className="flex items-center gap-3 text-xs">
+                    <span className="w-20 text-white/25 font-mono shrink-0 text-[9px] uppercase tracking-wider">{label}</span>
+                    <div className="h-px flex-1 border-b border-dashed border-white/8" />
+                    <span className="font-bold shrink-0" style={{ color }}>{value}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="flex gap-3">
+                <Link href="/build">
+                  <button className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-all"
+                    style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+                    Benzer Kur →
+                  </button>
+                </Link>
+                <Link href="/products">
+                  <button className="px-4 py-2 text-[10px] font-black uppercase tracking-widest border border-white/12 text-white/40 hover:border-white/25 hover:text-white/70 transition-all"
+                    style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+                    Parçaları Gör
+                  </button>
+                </Link>
+              </div>
+            </div>
+            {/* Setup illustration */}
+            <div className="flex items-center justify-center">
+              <div className="relative w-full max-w-xs">
+                {/* Monitor mockup */}
+                <div className="relative mx-auto w-56 h-36 border-2 border-purple-500/40 bg-[#0d0018] flex items-center justify-center mb-2"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+                  <div className="absolute inset-0 bg-gradient-to-br from-purple-500/15 via-purple-900/10 to-transparent" />
+                  {/* Fake screen content */}
+                  <div className="relative z-10 w-full h-full p-3 overflow-hidden">
+                    <div className="text-[7px] font-mono text-green-400/40 leading-tight">
+                      {["GPU: RTX 4090 — 97% load", "VRAM: 23.4/24.0 GB", "FPS: 144.0 (4K Ultra)", "TEMP: 78°C", "POWER: 448W"].map((line, i) => (
+                        <motion.div key={line} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * .3, repeat: Infinity, repeatDelay: 5 }}>
+                          {line}
+                        </motion.div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="absolute top-1.5 right-2 flex gap-0.5">
+                    {["bg-red-500/60", "bg-yellow-500/60", "bg-green-500/60"].map(c => <div key={c} className={`w-1.5 h-1.5 rounded-full ${c}`} />)}
+                  </div>
+                </div>
+                {/* Stand */}
+                <div className="mx-auto w-8 h-6 border-b-2 border-x-2 border-purple-500/30 bg-purple-900/10" />
+                <div className="mx-auto w-20 h-1 bg-purple-500/20 rounded-full" />
+                {/* Floating badges */}
+                <div className="absolute -top-4 -right-4 px-2 py-1 border border-amber-400/40 bg-amber-400/8 text-[7px] font-mono font-black text-amber-400"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                  4K · 144Hz
+                </div>
+                <div className="absolute -bottom-2 -left-4 px-2 py-1 border border-primary/40 bg-primary/8 text-[7px] font-mono font-black text-primary"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                  RTX 4090
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Neden Tekden? Cyberpunk Feature Cards ── */}
+      <section className="container mx-auto px-4 pb-12">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="flex-1 h-px bg-white/5" />
+          <span className="text-[10px] font-mono font-black text-white/25 uppercase tracking-widest">/// NEDEN TEKDEN GAMING?</span>
+          <div className="flex-1 h-px bg-white/5" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[
+            {
+              icon: "⚡", title: "Aynı Gün Kargo", desc: "Saat 15:00'e kadar verilen tüm siparişler aynı gün kargoya verilir.",
+              stat: "2 Saat", statLabel: "Ortalama işlem", color: "#f59e0b",
+            },
+            {
+              icon: "🛡", title: "Resmi Distribütör", desc: "ASUS, MSI, Gigabyte için resmi distribütörlük. Sahte ürün sıfır tolerans.",
+              stat: "15+", statLabel: "Yetkili marka", color: "#00c8ff",
+            },
+            {
+              icon: "💎", title: "Fiyat Garantisi", desc: "Rakiplerde daha ucuz gördünüz mü? Fiyat farkını iade ediyoruz.",
+              stat: "%100", statLabel: "Fiyat iade", color: "#a78bfa",
+            },
+            {
+              icon: "🎮", title: "Uzman Danışmanlık", desc: "Gaming donanımı hakkında bilmek istediğiniz her şey için uzman ekibimiz yanınızda.",
+              stat: "7/24", statLabel: "Destek", color: "#00ff41",
+            },
+            {
+              icon: "♻", title: "14 Gün İade", desc: "Ürünü beğenmediniz mi? 14 gün içinde koşulsuz iade hakkınız var.",
+              stat: "14 Gün", statLabel: "İade süresi", color: "#ef4444",
+            },
+            {
+              icon: "💳", title: "12 Taksit", desc: "Tüm büyük kredi kartlarında faizsiz 12 taksit imkanı.",
+              stat: "0 Faiz", statLabel: "12 ay taksit", color: "#f97316",
+            },
+          ].map(({ icon, title, desc, stat, statLabel, color }, i) => (
+            <motion.div key={title}
+              initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+              transition={{ delay: i * .08 }}
+              className="relative p-5 border border-white/6 bg-[#0a0a0a] hover:border-white/15 transition-all group overflow-hidden"
+              style={{ clipPath: "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))" }}>
+              <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                style={{ background: `radial-gradient(ellipse at 0% 0%, ${color}10, transparent 70%)` }} />
+              <div className="flex items-start justify-between mb-3">
+                <span className="text-2xl">{icon}</span>
+                <div className="text-right">
+                  <div className="font-mono font-black text-lg leading-none" style={{ color }}>{stat}</div>
+                  <div className="text-[8px] font-mono text-white/20 uppercase tracking-wider">{statLabel}</div>
+                </div>
+              </div>
+              <h4 className="font-mono font-black text-sm text-white mb-1.5">{title}</h4>
+              <p className="text-[11px] text-white/30 leading-relaxed">{desc}</p>
+              <div className="absolute bottom-0 left-0 right-0 h-[1px] opacity-0 group-hover:opacity-100 transition-opacity"
+                style={{ background: `linear-gradient(to right, transparent, ${color}40, transparent)` }} />
+            </motion.div>
+          ))}
+        </div>
+      </section>
 
       {/* Recently Sold live ticker */}
       <RecentlySoldTicker />
