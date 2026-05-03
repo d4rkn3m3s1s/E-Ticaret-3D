@@ -168,6 +168,7 @@ export function Wishlist() {
   const [sortKey, setSortKey] = useState<SortKey>("added");
   const [showSortMenu, setShowSortMenu] = useState(false);
   const [wishSearch, setWishSearch] = useState("");
+  const [alertEmail, setAlertEmail] = useState("");
 
   const handleAddAll = () => {
     const sessionId = getSessionId();
@@ -248,6 +249,18 @@ export function Wishlist() {
               </button>
             )}
           </div>
+        </div>
+      </div>
+
+      <div className="mb-4 border border-white/8 bg-[#0a0a0a] p-3" style={{ clipPath: clip(8) }}>
+        <div className="flex items-center gap-2 mb-2">
+          <Bell className="h-3.5 w-3.5 text-primary/60" />
+          <span className="text-[8px] font-mono text-primary/50 uppercase tracking-widest">/// FİYAT ALARMI</span>
+        </div>
+        <div className="flex gap-2">
+          <input value={alertEmail} onChange={e => setAlertEmail(e.target.value)} placeholder="e-posta@adresiniz.com"
+            className="flex-1 px-3 py-2 text-xs bg-white/4 border border-white/10 text-white/70 placeholder:text-white/20 outline-none" />
+          <Link href="/products"><button className="px-3 py-2 text-[9px] font-black uppercase tracking-widest text-black bg-primary">Ürün Seç</button></Link>
         </div>
       </div>
 

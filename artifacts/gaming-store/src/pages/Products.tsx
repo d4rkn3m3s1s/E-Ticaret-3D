@@ -5,7 +5,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Search, SlidersHorizontal, X, ChevronDown, LayoutGrid, List,
-  Tag, Zap, Star, Package, TrendingUp, Scale, Trash2, Clock
+  Tag, Zap, Star, Package, TrendingUp, Scale, Trash2, Clock, Bell
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -54,6 +54,8 @@ const PRICE_PRESETS = [
   { label: "30-60K", lo: 30000, hi: 60000 },
   { label: "60K+", lo: 60000, hi: PRICE_MAX },
 ];
+
+const clip = (n: number) => `polygon(0 0,calc(100% - ${n}px) 0,100% ${n}px,100% 100%,${n}px 100%,0 calc(100% - ${n}px))`;
 
 function PriceRangeSlider({ lo, hi, onLoChange, onHiChange }: {
   lo: number; hi: number; onLoChange: (v: number) => void; onHiChange: (v: number) => void;
@@ -582,6 +584,37 @@ export function Products() {
               </div>
             </div>
           </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-4">
+        <div className="border border-white/8 bg-[#0a0a0a] p-3" style={{ clipPath: clip(8) }}>
+          <div className="text-[8px] font-mono text-primary/40 uppercase tracking-widest mb-1">/// HIZLI FİLTRE</div>
+          <div className="flex flex-wrap gap-1.5">
+            {["RTX 4090", "Ryzen 9", "DDR5", "Hazır PC"].map((q) => (
+              <button key={q} onClick={() => setSearch(q)} className="px-2 py-1 text-[9px] font-mono border border-white/8 text-white/35 hover:text-primary hover:border-primary/30 transition-colors" style={{ clipPath: clip(4) }}>
+                {q}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="border border-white/8 bg-[#0a0a0a] p-3" style={{ clipPath: clip(8) }}>
+          <div className="text-[8px] font-mono text-secondary/50 uppercase tracking-widest mb-1">/// FİYAT ALARMI</div>
+          <div className="flex gap-2">
+            <input value={priceAlertEmail} onChange={(e) => setPriceAlertEmail(e.target.value)} placeholder="e-posta"
+              className="flex-1 px-3 py-2 text-xs bg-white/4 border border-white/10 text-white/70 placeholder:text-white/20 outline-none" />
+            <button onClick={savePriceAlert} className="px-3 py-2 text-[9px] font-black uppercase tracking-widest text-black bg-primary flex items-center gap-1">
+              <Bell className="h-3 w-3" /> Kaydet
+            </button>
+          </div>
+        </div>
+        <div className="border border-white/8 bg-[#0a0a0a] p-3" style={{ clipPath: clip(8) }}>
+          <div className="text-[8px] font-mono text-white/40 uppercase tracking-widest mb-1">/// HIZLI EYLEM</div>
+          <div className="flex gap-2 flex-wrap">
+            <Link href="/wishlist"><span className="px-2 py-1 text-[9px] font-mono border border-white/8 text-white/35">Favoriler</span></Link>
+            <Link href="/compare"><span className="px-2 py-1 text-[9px] font-mono border border-white/8 text-white/35">Karşılaştır</span></Link>
+            <Link href="/order-tracking"><span className="px-2 py-1 text-[9px] font-mono border border-white/8 text-white/35">Sipariş Takip</span></Link>
+          </div>
+        </div>
+      </div>
         </aside>
 
         {/* ── Product grid ── */}
