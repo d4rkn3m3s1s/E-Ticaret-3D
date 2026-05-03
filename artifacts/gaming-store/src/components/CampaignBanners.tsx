@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Zap, Shield, Cpu } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 
@@ -14,9 +14,9 @@ const ACCENT_MAP: Record<string, { bg: string; border: string; accent: string }>
 };
 
 const FALLBACK = [
-  { id: "f1", title: "En İyi Kampanyalar", subtitle: "Tek Noktada", badge: "🏆", ctaHref: "/products?featured=true", accentColor: "#3b82f6" },
-  { id: "f2", title: "GeForce RTX 50 Serisi", subtitle: "Geleceğe Hazır Ol", badge: "🎮", ctaHref: "/products?category=ekran-kartlari", accentColor: "#00ff41" },
-  { id: "f3", title: "Ryzen 9000 Serisi", subtitle: "Zen 5 Devrimde", badge: "⚡", ctaHref: "/products?category=islemciler", accentColor: "#f97316" },
+  { id: "f1", title: "Flaş İndirimler", subtitle: "Bugün Yakala", badge: "⚡", ctaHref: "/products?sort=discount", accentColor: "#f97316" },
+  { id: "f2", title: "Hazır Sistemler", subtitle: "Kutu Aç, Oyna", badge: "🖥️", ctaHref: "/products?category=hazir-sistemler", accentColor: "#00ff41" },
+  { id: "f3", title: "Kurumsal Teklif", subtitle: "Toplu Alım Avantajı", badge: "🏢", ctaHref: "/products?category=kurumsal", accentColor: "#3b82f6" },
 ];
 
 type BannerData = {
@@ -26,15 +26,19 @@ type BannerData = {
 
 function BannerCard({ b }: { b: BannerData }) {
   const style = ACCENT_MAP[b.accentColor] ?? { bg: "from-white/5 to-white/0", border: "border-white/10", accent: "text-primary" };
+  const Icon = b.id === "f1" ? Zap : b.id === "f2" ? Cpu : Shield;
   return (
     <Link href={b.ctaHref ?? "/products"}>
       <div className={`group relative overflow-hidden rounded-xl bg-gradient-to-r ${style.bg} border ${style.border} p-4 cursor-pointer hover:brightness-110 transition-all h-full`}>
         <div className="flex items-start gap-3">
-          {b.badge && <span className="text-2xl shrink-0">{b.badge}</span>}
-          <div className="min-w-0">
+          <div className={`shrink-0 w-9 h-9 rounded-lg border ${style.border} flex items-center justify-center bg-black/20`}>
+            <Icon className={`h-4 w-4 ${style.accent}`} />
+          </div>
+          <div className="min-w-0 flex-1">
             <p className={`text-[10px] font-mono font-bold uppercase tracking-widest ${style.accent}`}>{b.subtitle}</p>
             <h3 className="font-mono font-bold text-sm text-foreground mt-0.5">{b.title}</h3>
           </div>
+          {b.badge && <span className="text-xl shrink-0">{b.badge}</span>}
         </div>
         <ArrowRight className={`absolute bottom-4 right-4 h-4 w-4 ${style.accent} opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all`} />
       </div>
