@@ -9,6 +9,11 @@ import authRouter from "./auth";
 import customersRouter from "./customers";
 import quotesRouter from "./quotes";
 import cargoRouter from "./cargo";
+import loyaltyRouter from "./loyalty";
+import chatRouter from "./chat";
+import rmaRouter from "./rma";
+import blogRouter from "./blog";
+import discountRulesRouter from "./discountRules";
 
 const router: IRouter = Router();
 
@@ -22,5 +27,10 @@ router.use(adminRouter);
 router.use(customersRouter);
 router.use(quotesRouter);
 router.use(cargoRouter);
+router.use(loyaltyRouter);
+router.use(chatRouter);
+router.use(rmaRouter);
+router.use(blogRouter);
+router.use(discountRulesRouter);
 
 export default router;

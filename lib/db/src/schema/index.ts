@@ -13,3 +13,8 @@ export * from "./priceAlerts";
 export * from "./stockNotifications";
 export * from "./contentBlocks";
 export * from "./brandPages";
+export * from "./loyalty";
+export * from "./chatMessages";
+export * from "./rmaRequests";
+export * from "./blogPosts";
+export * from "./discountRules";

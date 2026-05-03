@@ -147,6 +147,7 @@ export function Navbar() {
             { label: "Kategoriler", href: "/categories", accent: false },
             { label: "Markalar", href: "/brands", accent: false },
             { label: "Fırsatlar", href: "/deals", accent: false },
+            { label: "Blog", href: "/blog", accent: false },
             { label: "⚙ PC Kur", href: "/build", accent: true },
           ].map((item) => (
             <Link key={item.label} href={item.href}
@@ -354,6 +355,8 @@ export function Navbar() {
                   { label: "Yeni Gelenler", href: "/products?newArrival=true" },
                   { label: "Kategoriler", href: "/categories" },
                   { label: "Fırsatlar", href: "/deals" },
+                  { label: "Blog & Rehberler", href: "/blog" },
+                  { label: "İade & Değişim", href: "/returns" },
                   { label: "Favoriler", href: "/wishlist" },
                   { label: "Sipariş Takip", href: "/order-tracking" },
                   { label: "Sepetim", href: "/cart" },

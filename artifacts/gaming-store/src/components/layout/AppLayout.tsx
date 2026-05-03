@@ -7,6 +7,7 @@ import { CompareBar } from "@/components/CompareBar";
 import { SocialProofNotifications } from "@/components/SocialProofNotifications";
 import { ScrollProgress } from "@/components/ScrollProgress";
 import { NewsletterPopup } from "@/components/NewsletterPopup";
+import { LiveChatWidget } from "@/components/LiveChatWidget";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -26,6 +27,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       <SocialProofNotifications />
       <ScrollProgress />
       <NewsletterPopup />
+      <LiveChatWidget />
     </div>
   );
 }

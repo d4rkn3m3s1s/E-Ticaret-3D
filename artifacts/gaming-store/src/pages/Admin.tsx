@@ -21,7 +21,7 @@ import {
   CheckSquare, Square, Truck, Clock, Ban,
   Percent, Hash, ToggleLeft, ToggleRight, LogOut, Lock, Key,
   Bell, FileDown, Layers, MapPin, Phone, Receipt, ChevronRight, ExternalLink, Settings2, Copy,
-  Mail, Flame, Globe,
+  Mail, Flame, Globe, MessageSquare, RotateCcw, BookOpen,
 } from "lucide-react";
 import { AdminLogin, getAdminToken, clearAdminToken, ADMIN_TOKEN_KEY } from "./AdminLogin";
 import { CustomersTab } from "./admin/CustomersTab";
@@ -36,6 +36,11 @@ import { PriceAlertsTab } from "./admin/PriceAlertsTab";
 import { StockNotificationsTab } from "./admin/StockNotificationsTab";
 import { ContentBlocksTab } from "./admin/ContentBlocksTab";
 import { BrandPagesTab } from "./admin/BrandPagesTab";
+import { LoyaltyTab } from "./admin/LoyaltyTab";
+import { ChatTab } from "./admin/ChatTab";
+import { RmaTab } from "./admin/RmaTab";
+import { BlogTab } from "./admin/BlogTab";
+import { DiscountRulesTab } from "./admin/DiscountRulesTab";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 const fmt = (n: number) => n.toLocaleString("tr-TR");
@@ -427,12 +432,17 @@ const NAV_GROUPS = [
   { group: "Satış & CRM", items: [
     { id: "customers", label: "Müşteriler", icon: Users },
     { id: "newsletter", label: "Newsletter", icon: Mail },
+    { id: "loyalty", label: "Sadakat Puanları", icon: Star },
     { id: "price-alerts", label: "Fiyat Alarmları", icon: Bell },
     { id: "stock-notifications", label: "Stok Bildirimleri", icon: Package2 },
+    { id: "chat", label: "Canlı Chat", icon: MessageSquare },
+    { id: "rma", label: "İade / RMA", icon: RotateCcw },
+    { id: "discount-rules", label: "İndirim Kuralları", icon: Percent },
     { id: "quotes", label: "PC Teklif", icon: Tag },
     { id: "cargo", label: "Kargo", icon: Truck },
   ]},
   { group: "İçerik & Marka", items: [
+    { id: "blog", label: "Blog & İçerik", icon: BookOpen },
     { id: "content-blocks", label: "İçerik Blokları", icon: Layers },
     { id: "brand-pages", label: "Marka Sayfaları", icon: Globe },
   ]},
@@ -1458,6 +1468,21 @@ function AdminPanel() {
 
             {/* ═══ MARKA SAYFALARI ═══ */}
             {tab === "brand-pages" && <BrandPagesTab toast={toast} api={api} />}
+
+            {/* ═══ SADAKAT PROGRAMI ═══ */}
+            {tab === "loyalty" && <LoyaltyTab toast={toast} api={api} />}
+
+            {/* ═══ CANLI CHAT ═══ */}
+            {tab === "chat" && <ChatTab toast={toast} api={api} />}
+
+            {/* ═══ İADE / RMA ═══ */}
+            {tab === "rma" && <RmaTab toast={toast} api={api} />}
+
+            {/* ═══ BLOG ═══ */}
+            {tab === "blog" && <BlogTab toast={toast} api={api} />}
+
+            {/* ═══ İNDİRİM KURALLARI ═══ */}
+            {tab === "discount-rules" && <DiscountRulesTab toast={toast} api={api} />}
 
             {/* ═══ PC TEKLİF ═══ */}
             {tab === "quotes" && <QuoteBuilderTab toast={toast} />}
