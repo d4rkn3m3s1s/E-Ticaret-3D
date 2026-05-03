@@ -126,7 +126,7 @@ export function BulkPriceModalComp({ categories, brands, onClose, onApply }: Pro
             <div className="p-3 border border-white/6" style={{ clipPath: clip(6) }}>
               <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest mb-2">/// ÖNİZLEME (örnek fiyatlar)</div>
               <div className="grid grid-cols-2 gap-1">
-                {getPreviewText().map((t, i) => <div key={i} className="text-[9px] font-mono text-white/40">{t}</div>)}
+                {(Array.isArray(getPreviewText()) ? getPreviewText() as string[] : []).map((t, i) => <div key={i} className="text-[9px] font-mono text-white/40">{t}</div>)}
               </div>
             </div>
           )}

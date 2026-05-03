@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { seedDatabase } from "./routes/seed";
+import { extendedSeed } from "./routes/extendedSeed";
 
 const rawPort = process.env["PORT"];
 
@@ -23,5 +24,5 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
-  seedDatabase();
+  seedDatabase().then(() => extendedSeed());
 });

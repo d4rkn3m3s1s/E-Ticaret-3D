@@ -30,8 +30,13 @@ Dark-themed Turkish gaming e-commerce store (Tekden Gaming). Brand: #00ff41 neon
 
 **Admin Panel (`/admin`) — Enterprise System:**
 - Default token: `tekden2024admin` (localStorage `tg_admin_token`)
-- Dashboard with KPI metrics (real DB stats via `/api/admin/stats`), revenue chart, live order feed
-- Orders tab — CRUD, status update, InvoiceModal (PDF-style)
+- Dashboard with KPI metrics (real DB stats via `/api/admin/stats`), revenue chart, live order feed, KPI targets (3M ₺ gelir, 60 sipariş, 150 ürün), quick actions (8 nav buttons + 3 CSV exports)
+- **Analitik tab** (`AnalyticsTab.tsx`) — area/bar/line chart toggle, daily/weekly range, brand performance table, category breakdown, KPI summary strip (30-day window)
+- **Finansal Rapor tab** (`FinancialReportTab.tsx`) — payment method pie chart, city revenue bar chart, status breakdown, coupon stats
+- **KPI Raporu tab** (`KpiReportTab.tsx`) — 6 KPI cards (Aylık Gelir/Sipariş/Ürün/Rating/Newsletter/Yorumlar), radial overall score, category stock value bar chart, summary table with status badges; data from `/api/admin/kpi-report`
+- **Stok Yönetimi tab** (`InventoryTab.tsx`) — bulk stock update, CSV export, multi-select, category/brand/status filters, table/card view
+- **Envanter Raporu tab** (`InventoryReportTab.tsx`) — brand/category breakdown bar chart, low-stock list, summary KPIs
+- Orders tab — CRUD, status update (all 43 seeded orders), InvoiceModal (PDF-style)
 - Products tab — full CRUD, bulk price update (real DB)
 - Categories tab — CRUD
 - Coupons tab — full CRUD (real DB: TEKDEN10, GAMER5, RTX500, YENI15)
@@ -41,19 +46,20 @@ Dark-themed Turkish gaming e-commerce store (Tekden Gaming). Brand: #00ff41 neon
 - **Customers tab** — real DB (`customersTable`); profile modal fetches real orders by customer email via `/api/admin/orders?search=email`
 - Newsletter tab — subscriber list with CSV export (real DB `newsletter` table)
 - Quotes (PC teklif builder), Cargo tab (shipment tracking, DB `shipmentsTable`)
-- Settings tab (in-memory store config), Security tab, System tab
+- Loyalty, Chat, RMA, Blog, Brand Pages, Content Blocks, Discount Rules tabs
+- Settings tab (in-memory store config), Security tab, System tab (30+ API endpoint map)
 
 ### API Server (`artifacts/api-server`) — port 8080
 Express 5 REST API backed by PostgreSQL.
 
 ## Database Schema
 
-- `categories` — 10 product categories seeded on first run
-- `products` — 37 gaming hardware products seeded on first run; (id, name, slug, price, originalPrice, imageUrl, categoryId, brand, rating, reviewCount, stock, featured, newArrival, isReadySystem, specs jsonb)
+- `categories` — 17 product categories (GPU, CPU, RAM, Anakart, SSD, Kasa, Monitör, Periferiler, PSU, Hazır Sistem, Gaming Mouse, Gaming Klavye, Kulaklık, Mousepad & Aksesuar, Webcam & Yayın, Gaming Sandalye, Kontrolcü & Joystick)
+- `products` — 150 gaming hardware products seeded via `extendedSeed.ts`; (id, name, slug, price, originalPrice, imageUrl, categoryId, brand, rating, reviewCount, stock, featured, newArrival, isReadySystem, specs jsonb)
 - `cart_items` — shopping cart (sessionId, productId, quantity)
 - `customers` — 6 B2B + B2C customer profiles seeded (code, type, email, creditLimit, balance)
 - `quotes` — PC quote builder saved quotes
-- `orders` — 12 sample orders seeded (id TGM-XXXXXX, items jsonb, status, coupon, shipping)
+- `orders` — 43 seeded orders (TGM-001850 to TGM-001892), spread over last 44 days, total ~2.13M ₺ revenue
 - `coupons` — discount coupons (code, type fixed/percent, minCartAmount, maxUsage, usageCount)
 - `banners` — hero + campaign banners (bannerType: hero/campaign/promo)
 - `reviews` — product reviews (productId, reviewer, rating, title, body, verified, status pending/approved)
@@ -91,7 +97,11 @@ Express 5 REST API backed by PostgreSQL.
 
 ## Admin API Endpoints (require X-Admin-Token header)
 
-- `GET /api/admin/stats` — dashboard KPIs (products, orders, revenue, categories, top products)
+- `GET /api/admin/stats` — dashboard KPIs (products, orders, revenue, categories, top products, low-stock)
+- `GET /api/admin/analytics` — 30-day daily + 12-week revenue, brand stats, category breakdown
+- `GET /api/admin/financial-report` — order revenue, payment breakdown, city ranking, coupon stats
+- `GET /api/admin/inventory/report` — stock value by brand/category, low-stock list, summary
+- `POST /api/admin/products/bulk-stock` — bulk stock update for selected product IDs
 - `GET /api/admin/orders` — orders (filters: status, search by name/email/id)
 - `PATCH /api/admin/orders/:id/status` — update order status
 - `GET /api/admin/orders/:id` — order detail
@@ -104,20 +114,29 @@ Express 5 REST API backed by PostgreSQL.
 - `POST /api/admin/cargo/shipments` — create shipment
 - `PATCH /api/admin/cargo/shipments/:id/status` — update shipment status
 - `GET /api/admin/cargo/track/:trackingNumber` — track shipment
-- `GET /api/admin/export/products|orders|customers` — CSV export
+- `GET /api/admin/export/products|orders|customers` — CSV export (UTF-8 BOM, Content-Disposition attachment)
+- `GET /api/admin/kpi-report` — KPI tracking: 6 KPIs (targets vs actual), stock health, category breakdown, growth vs last month
+- `GET /api/admin/banners` — admin banner list
+- `POST /api/admin/banners` — create banner
+- `PUT /api/admin/banners/:id` — update banner
+- `DELETE /api/admin/banners/:id` — delete banner
+- `GET /api/admin/flash-sales` — admin flash sales
+- `GET /api/admin/rma` — return/RMA list
+- `GET /api/admin/loyalty` — loyalty points
+- `GET /api/admin/chat/sessions` — live chat sessions
+- `GET /api/admin/discount-rules` — discount rules
 
 ## Seed Data
 
-`artifacts/api-server/src/routes/seed.ts` — runs on API server start, idempotent (skips if categories already exist). Seeds:
-- 10 categories (GPU, CPU, RAM, Anakart, SSD, Kasa, Monitör, Periferiler, PSU, Hazır Sistem)
-- 37 products across all categories
-- 5 banners (hero + campaign)
+`artifacts/api-server/src/routes/extendedSeed.ts` — runs on API server start, idempotent (onConflictDoNothing). Seeds:
+- 18 categories (+ Soğutma Sistemi yeni eklendi)
+- 150 products across all categories (GPU, CPU, RAM, Anakart, SSD, NVMe Gen4/Gen5, SATA, Monitör, Periferiler, PSU, Hazır Sistem, Gaming Mouse, Gaming Klavye, Kulaklık, Mousepad, Webcam, Gaming Sandalye, Kontrolcü, Kasa, Soğutma Sistemi, Stream/Content Creation)
 
-Other seed data (orders, customers, coupons, brands) is in `artifacts/api-server/src/routes/admin.ts` — also idempotent.
+Other seed data (orders=43, customers=6, coupons=4, brands, banners) is in `artifacts/api-server/src/routes/admin.ts` — also idempotent (checks for existing rows before inserting).
 
 ## Admin Token
 
-Default token: `tekden2024admin` — stored in localStorage as `tg_admin_token`
+Default token: `tekden2024admin` — stored in localStorage as `tg_admin_token`, passed as `X-Admin-Token` header.
 
 ## Key Commands
 

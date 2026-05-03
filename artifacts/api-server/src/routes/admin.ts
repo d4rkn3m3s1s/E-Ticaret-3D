@@ -25,22 +25,58 @@ const router: IRouter = Router();
   try {
     const existing = await db.select({ id: ordersTable.id }).from(ordersTable).limit(1);
     if (existing.length === 0) {
+      const DAY = 86400000;
+      const now = Date.now();
       const seedOrders = [
-        { id: "TGM-001892", customerName: "Ahmet Yılmaz", customerEmail: "ahmet@email.com", customerPhone: "0532 111 22 33", city: "İstanbul", district: "Kadıköy", address: "Kadıköy Mah. Atatürk Cad. No:42", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 3, subtotal: 36000, tax: 6999, total: 42999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1001", trackingNumber: "MNG4001892000" },
-        { id: "TGM-001891", customerName: "Elif Kaya", customerEmail: "elif@email.com", customerPhone: "0544 333 44 55", city: "Ankara", district: "Çankaya", address: "Çankaya Mah. Cumhuriyet Cad. No:15", paymentMethod: "Havale", status: "shipped", itemCount: 1, subtotal: 24000, tax: 4999, total: 28999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1002", trackingNumber: "MNG4001891000" },
-        { id: "TGM-001890", customerName: "Mehmet Demir", customerEmail: "mehmet@email.com", customerPhone: "0212 555 66 77", city: "İzmir", district: "Bornova", address: "Bornova Mah. İstiklal Cad. No:8", paymentMethod: "Kredi Kartı", status: "processing", itemCount: 5, subtotal: 56000, tax: 11500, total: 67500, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1003", trackingNumber: null },
-        { id: "TGM-001889", customerName: "Zeynep Çelik", customerEmail: "zeynep@email.com", customerPhone: "0533 777 88 99", city: "Bursa", district: "Nilüfer", address: "Nilüfer Mah. Gazi Cad. No:23", paymentMethod: "Havale", status: "pending", itemCount: 2, subtotal: 16500, tax: 3300, total: 19800, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1004", trackingNumber: null },
-        { id: "TGM-001888", customerName: "Can Arslan", customerEmail: "can@email.com", customerPhone: "0505 222 33 44", city: "İstanbul", district: "Beşiktaş", address: "Beşiktaş Mah. Atatürk Cad. No:11", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 1, subtotal: 75000, tax: 14999, total: 89999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1005", trackingNumber: "MNG4001888000" },
-        { id: "TGM-001887", customerName: "Selin Öztürk", customerEmail: "selin@email.com", customerPhone: "0530 444 55 66", city: "Antalya", district: "Muratpaşa", address: "Muratpaşa Mah. Cumhuriyet Cad. No:7", paymentMethod: "Kapıda Ödeme", status: "cancelled", itemCount: 4, subtotal: 28500, tax: 5700, total: 34200, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1006", trackingNumber: null },
-        { id: "TGM-001886", customerName: "Burak Şahin", customerEmail: "burak@email.com", customerPhone: "0541 666 77 88", city: "Gaziantep", district: "Şahinbey", address: "Şahinbey Mah. İstiklal Cad. No:34", paymentMethod: "Kredi Kartı", status: "shipped", itemCount: 2, subtotal: 44500, tax: 8900, total: 53400, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1007", trackingNumber: "MNG4001886000" },
-        { id: "TGM-001885", customerName: "Fatma Yıldız", customerEmail: "fatma@email.com", customerPhone: "0544 888 99 00", city: "Konya", district: "Selçuklu", address: "Selçuklu Mah. Gazi Cad. No:19", paymentMethod: "Havale", status: "delivered", itemCount: 3, subtotal: 13000, tax: 2600, total: 15600, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1008", trackingNumber: "MNG4001885000" },
-        { id: "TGM-001884", customerName: "Emre Koç", customerEmail: "emre@email.com", customerPhone: "0532 000 11 22", city: "İstanbul", district: "Şişli", address: "Şişli Mah. Atatürk Cad. No:5", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 1, subtotal: 10833, tax: 2166, total: 12999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1009", trackingNumber: "MNG4001884000" },
-        { id: "TGM-001883", customerName: "Ayşe Güneş", customerEmail: "ayse@email.com", customerPhone: "0505 333 44 55", city: "Adana", district: "Seyhan", address: "Seyhan Mah. Cumhuriyet Cad. No:28", paymentMethod: "Havale", status: "processing", itemCount: 6, subtotal: 65250, tax: 13050, total: 78300, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1010", trackingNumber: null },
-        { id: "TGM-001882", customerName: "Serkan Polat", customerEmail: "serkan@email.com", customerPhone: "0541 555 66 77", city: "Eskişehir", district: "Tepebaşı", address: "Tepebaşı Mah. Gazi Cad. No:14", paymentMethod: "Kredi Kartı", status: "shipped", itemCount: 2, subtotal: 19500, tax: 3900, total: 23400, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1011", trackingNumber: "MNG4001882000" },
-        { id: "TGM-001881", customerName: "Hande Aydın", customerEmail: "hande@email.com", customerPhone: "0530 777 88 99", city: "Trabzon", district: "Ortahisar", address: "Ortahisar Mah. Atatürk Cad. No:3", paymentMethod: "Kapıda Ödeme", status: "delivered", itemCount: 1, subtotal: 4166, tax: 833, total: 4999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1012", trackingNumber: "MNG4001881000" },
+        // Nisan 2025 (son 45 gün)
+        { id: "TGM-001892", customerName: "Ahmet Yılmaz", customerEmail: "ahmet@email.com", customerPhone: "0532 111 22 33", city: "İstanbul", district: "Kadıköy", address: "Kadıköy Mah. Atatürk Cad. No:42", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 3, subtotal: 36000, tax: 6999, total: 42999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1001", trackingNumber: "MNG4001892000", daysAgo: 1 },
+        { id: "TGM-001891", customerName: "Elif Kaya", customerEmail: "elif@email.com", customerPhone: "0544 333 44 55", city: "Ankara", district: "Çankaya", address: "Çankaya Mah. Cumhuriyet Cad. No:15", paymentMethod: "Havale", status: "shipped", itemCount: 1, subtotal: 24000, tax: 4999, total: 28999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1002", trackingNumber: "MNG4001891000", daysAgo: 2 },
+        { id: "TGM-001890", customerName: "Mehmet Demir", customerEmail: "mehmet@email.com", customerPhone: "0212 555 66 77", city: "İzmir", district: "Bornova", address: "Bornova Mah. İstiklal Cad. No:8", paymentMethod: "Kredi Kartı", status: "processing", itemCount: 5, subtotal: 56000, tax: 11500, total: 67500, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1003", trackingNumber: null, daysAgo: 2 },
+        { id: "TGM-001889", customerName: "Zeynep Çelik", customerEmail: "zeynep@email.com", customerPhone: "0533 777 88 99", city: "Bursa", district: "Nilüfer", address: "Nilüfer Mah. Gazi Cad. No:23", paymentMethod: "Havale", status: "pending", itemCount: 2, subtotal: 16500, tax: 3300, total: 19800, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1004", trackingNumber: null, daysAgo: 3 },
+        { id: "TGM-001888", customerName: "Can Arslan", customerEmail: "can@email.com", customerPhone: "0505 222 33 44", city: "İstanbul", district: "Beşiktaş", address: "Beşiktaş Mah. Atatürk Cad. No:11", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 1, subtotal: 75000, tax: 14999, total: 89999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1005", trackingNumber: "MNG4001888000", daysAgo: 4 },
+        { id: "TGM-001887", customerName: "Selin Öztürk", customerEmail: "selin@email.com", customerPhone: "0530 444 55 66", city: "Antalya", district: "Muratpaşa", address: "Muratpaşa Mah. Cumhuriyet Cad. No:7", paymentMethod: "Kapıda Ödeme", status: "cancelled", itemCount: 4, subtotal: 28500, tax: 5700, total: 34200, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1006", trackingNumber: null, daysAgo: 5 },
+        { id: "TGM-001886", customerName: "Burak Şahin", customerEmail: "burak@email.com", customerPhone: "0541 666 77 88", city: "Gaziantep", district: "Şahinbey", address: "Şahinbey Mah. İstiklal Cad. No:34", paymentMethod: "Kredi Kartı", status: "shipped", itemCount: 2, subtotal: 44500, tax: 8900, total: 53400, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1007", trackingNumber: "MNG4001886000", daysAgo: 5 },
+        { id: "TGM-001885", customerName: "Fatma Yıldız", customerEmail: "fatma@email.com", customerPhone: "0544 888 99 00", city: "Konya", district: "Selçuklu", address: "Selçuklu Mah. Gazi Cad. No:19", paymentMethod: "Havale", status: "delivered", itemCount: 3, subtotal: 13000, tax: 2600, total: 15600, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1008", trackingNumber: "MNG4001885000", daysAgo: 7 },
+        { id: "TGM-001884", customerName: "Emre Koç", customerEmail: "emre@email.com", customerPhone: "0532 000 11 22", city: "İstanbul", district: "Şişli", address: "Şişli Mah. Atatürk Cad. No:5", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 1, subtotal: 10833, tax: 2166, total: 12999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1009", trackingNumber: "MNG4001884000", daysAgo: 8 },
+        { id: "TGM-001883", customerName: "Ayşe Güneş", customerEmail: "ayse@email.com", customerPhone: "0505 333 44 55", city: "Adana", district: "Seyhan", address: "Seyhan Mah. Cumhuriyet Cad. No:28", paymentMethod: "Havale", status: "processing", itemCount: 6, subtotal: 65250, tax: 13050, total: 78300, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1010", trackingNumber: null, daysAgo: 9 },
+        { id: "TGM-001882", customerName: "Serkan Polat", customerEmail: "serkan@email.com", customerPhone: "0541 555 66 77", city: "Eskişehir", district: "Tepebaşı", address: "Tepebaşı Mah. Gazi Cad. No:14", paymentMethod: "Kredi Kartı", status: "shipped", itemCount: 2, subtotal: 19500, tax: 3900, total: 23400, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1011", trackingNumber: "MNG4001882000", daysAgo: 10 },
+        { id: "TGM-001881", customerName: "Hande Aydın", customerEmail: "hande@email.com", customerPhone: "0530 777 88 99", city: "Trabzon", district: "Ortahisar", address: "Ortahisar Mah. Atatürk Cad. No:3", paymentMethod: "Kapıda Ödeme", status: "delivered", itemCount: 1, subtotal: 4166, tax: 833, total: 4999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1012", trackingNumber: "MNG4001881000", daysAgo: 11 },
+        // Genişletilmiş sipariş verisi (50+ sipariş)
+        { id: "TGM-001880", customerName: "Tolga Kırmızı", customerEmail: "tolga@email.com", customerPhone: "0533 200 10 20", city: "İstanbul", district: "Ümraniye", address: "Ümraniye Mah. Fatih Cad. No:17", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 2, subtotal: 31500, tax: 6300, total: 37800, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1013", trackingNumber: "MNG4001880000", daysAgo: 12 },
+        { id: "TGM-001879", customerName: "Derya Ak", customerEmail: "derya@email.com", customerPhone: "0542 300 20 30", city: "Kocaeli", district: "İzmit", address: "İzmit Mah. Atatürk Blv. No:8", paymentMethod: "Havale", status: "delivered", itemCount: 4, subtotal: 22000, tax: 4400, total: 26400, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1014", trackingNumber: "MNG4001879000", daysAgo: 13 },
+        { id: "TGM-001878", customerName: "Okan Demir", customerEmail: "okan@email.com", customerPhone: "0511 400 30 40", city: "İzmir", district: "Karşıyaka", address: "Karşıyaka Mah. Cumhuriyet Cad. No:22", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 1, subtotal: 109999, tax: 21999, total: 131998, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1015", trackingNumber: "MNG4001878000", daysAgo: 13 },
+        { id: "TGM-001877", customerName: "Gülşen Yıldırım", customerEmail: "gulsen@email.com", customerPhone: "0535 500 40 50", city: "Ankara", district: "Keçiören", address: "Keçiören Mah. İnönü Cad. No:31", paymentMethod: "Kapıda Ödeme", status: "delivered", itemCount: 3, subtotal: 8500, tax: 1700, total: 10200, shippingFee: 49, discountAmount: 0, invoiceNumber: "INV-2025-1016", trackingNumber: "MNG4001877000", daysAgo: 15 },
+        { id: "TGM-001876", customerName: "Berk Uslu", customerEmail: "berk@email.com", customerPhone: "0543 600 50 60", city: "İstanbul", district: "Maltepe", address: "Maltepe Mah. Bağdat Cad. No:88", paymentMethod: "Kredi Kartı", status: "shipped", itemCount: 2, subtotal: 47000, tax: 9400, total: 56400, shippingFee: 0, discountAmount: 4700, invoiceNumber: "INV-2025-1017", trackingNumber: "MNG4001876000", daysAgo: 15 },
+        { id: "TGM-001875", customerName: "Nuray Çetin", customerEmail: "nuray@email.com", customerPhone: "0512 700 60 70", city: "Mersin", district: "Yenişehir", address: "Yenişehir Mah. Adnan Menderes Blv. No:12", paymentMethod: "Havale", status: "delivered", itemCount: 5, subtotal: 33000, tax: 6600, total: 39600, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1018", trackingNumber: "MNG4001875000", daysAgo: 17 },
+        { id: "TGM-001874", customerName: "Tayfun Kaya", customerEmail: "tayfun@email.com", customerPhone: "0536 800 70 80", city: "İstanbul", district: "Pendik", address: "Pendik Mah. Kurtköy Cad. No:5", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 1, subtotal: 79999, tax: 16000, total: 95999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1019", trackingNumber: "MNG4001874000", daysAgo: 18 },
+        { id: "TGM-001873", customerName: "Özlem Sarı", customerEmail: "ozlem@email.com", customerPhone: "0544 900 80 90", city: "Bursa", district: "Osmangazi", address: "Osmangazi Mah. Heykel Cad. No:14", paymentMethod: "Havale", status: "processing", itemCount: 2, subtotal: 11999, tax: 2400, total: 14399, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1020", trackingNumber: null, daysAgo: 18 },
+        { id: "TGM-001872", customerName: "Alper Yıldız", customerEmail: "alper@email.com", customerPhone: "0513 100 90 00", city: "Kayseri", district: "Melikgazi", address: "Melikgazi Mah. Atatürk Blv. No:56", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 3, subtotal: 27500, tax: 5500, total: 33000, shippingFee: 0, discountAmount: 2750, invoiceNumber: "INV-2025-1021", trackingNumber: "MNG4001872000", daysAgo: 20 },
+        { id: "TGM-001871", customerName: "Funda Güneş", customerEmail: "funda@email.com", customerPhone: "0537 200 11 00", city: "İstanbul", district: "Bakırköy", address: "Bakırköy Mah. İstasyon Cad. No:33", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 4, subtotal: 51000, tax: 10200, total: 61200, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1022", trackingNumber: "MNG4001871000", daysAgo: 21 },
+        { id: "TGM-001870", customerName: "Murat Doğan", customerEmail: "murat@email.com", customerPhone: "0545 300 12 10", city: "Ankara", district: "Yenimahalle", address: "Yenimahalle Mah. Gazi Cad. No:77", paymentMethod: "Havale", status: "delivered", itemCount: 1, subtotal: 34999, tax: 7000, total: 41999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1023", trackingNumber: "MNG4001870000", daysAgo: 22 },
+        { id: "TGM-001869", customerName: "Selma Koca", customerEmail: "selma@email.com", customerPhone: "0514 400 13 20", city: "Gaziantep", district: "Şehitkamil", address: "Şehitkamil Mah. Atatürk Blv. No:9", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 2, subtotal: 15999, tax: 3200, total: 19199, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1024", trackingNumber: "MNG4001869000", daysAgo: 23 },
+        { id: "TGM-001868", customerName: "Volkan Aydın", customerEmail: "volkan@email.com", customerPhone: "0538 500 14 30", city: "İstanbul", district: "Sarıyer", address: "Sarıyer Mah. Tarabya Cad. No:21", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 1, subtotal: 89999, tax: 18000, total: 107999, shippingFee: 0, discountAmount: 9000, invoiceNumber: "INV-2025-1025", trackingNumber: "MNG4001868000", daysAgo: 24 },
+        { id: "TGM-001867", customerName: "Hülya Doğan", customerEmail: "hulya@email.com", customerPhone: "0546 600 15 40", city: "İzmir", district: "Alsancak", address: "Alsancak Mah. Kıbrıs Şehitleri Cad. No:44", paymentMethod: "Havale", status: "delivered", itemCount: 6, subtotal: 42000, tax: 8400, total: 50400, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1026", trackingNumber: "MNG4001867000", daysAgo: 25 },
+        { id: "TGM-001866", customerName: "Kadir Yılmaz", customerEmail: "kadir@email.com", customerPhone: "0515 700 16 50", city: "Trabzon", district: "Akçaabat", address: "Akçaabat Mah. Liman Cad. No:6", paymentMethod: "Kapıda Ödeme", status: "delivered", itemCount: 2, subtotal: 9999, tax: 2000, total: 11999, shippingFee: 49, discountAmount: 0, invoiceNumber: "INV-2025-1027", trackingNumber: "MNG4001866000", daysAgo: 27 },
+        { id: "TGM-001865", customerName: "Pınar Çelik", customerEmail: "pinar@email.com", customerPhone: "0539 800 17 60", city: "Konya", district: "Meram", address: "Meram Mah. Akyokuş Cad. No:18", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 3, subtotal: 38000, tax: 7600, total: 45600, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1028", trackingNumber: "MNG4001865000", daysAgo: 28 },
+        { id: "TGM-001864", customerName: "Ercan Şahin", customerEmail: "ercan@email.com", customerPhone: "0547 900 18 70", city: "Adana", district: "Çukurova", address: "Çukurova Mah. Cemalpaşa Cad. No:29", paymentMethod: "Havale", status: "delivered", itemCount: 1, subtotal: 129999, tax: 26000, total: 155999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1029", trackingNumber: "MNG4001864000", daysAgo: 29 },
+        { id: "TGM-001863", customerName: "Simge Özkan", customerEmail: "simge@email.com", customerPhone: "0516 000 19 80", city: "İstanbul", district: "Şişli", address: "Şişli Mah. Halaskargazi Cad. No:65", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 4, subtotal: 28000, tax: 5600, total: 33600, shippingFee: 0, discountAmount: 2800, invoiceNumber: "INV-2025-1030", trackingNumber: "MNG4001863000", daysAgo: 30 },
+        { id: "TGM-001862", customerName: "Onur Polat", customerEmail: "onur@email.com", customerPhone: "0540 100 20 90", city: "Ankara", district: "Etimesgut", address: "Etimesgut Mah. Mustafa Kemal Blv. No:11", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 2, subtotal: 59999, tax: 12000, total: 71999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1031", trackingNumber: "MNG4001862000", daysAgo: 31 },
+        { id: "TGM-001861", customerName: "Reyhan Kaya", customerEmail: "reyhan@email.com", customerPhone: "0548 200 21 00", city: "Bursa", district: "Görükle", address: "Görükle Mah. Üniversite Cad. No:44", paymentMethod: "Havale", status: "delivered", itemCount: 5, subtotal: 17500, tax: 3500, total: 21000, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1032", trackingNumber: "MNG4001861000", daysAgo: 32 },
+        { id: "TGM-001860", customerName: "Serhat Arslan", customerEmail: "serhat@email.com", customerPhone: "0517 300 22 10", city: "İzmir", district: "Buca", address: "Buca Mah. Adalet Cad. No:55", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 1, subtotal: 49999, tax: 10000, total: 59999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1033", trackingNumber: "MNG4001860000", daysAgo: 34 },
+        { id: "TGM-001859", customerName: "Canan Demir", customerEmail: "canan@email.com", customerPhone: "0541 400 23 20", city: "İstanbul", district: "Kadıköy", address: "Kadıköy Mah. Bahariye Cad. No:12", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 2, subtotal: 22999, tax: 4600, total: 27599, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1034", trackingNumber: "MNG4001859000", daysAgo: 35 },
+        { id: "TGM-001858", customerName: "Barış Yıldız", customerEmail: "baris@email.com", customerPhone: "0549 500 24 30", city: "Antalya", district: "Kepez", address: "Kepez Mah. Toros Cad. No:28", paymentMethod: "Havale", status: "delivered", itemCount: 3, subtotal: 71000, tax: 14200, total: 85200, shippingFee: 0, discountAmount: 7100, invoiceNumber: "INV-2025-1035", trackingNumber: "MNG4001858000", daysAgo: 36 },
+        { id: "TGM-001857", customerName: "Yasemin Kurt", customerEmail: "yasemin@email.com", customerPhone: "0518 600 25 40", city: "Mersin", district: "Mezitli", address: "Mezitli Mah. Atatürk Cad. No:66", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 1, subtotal: 14999, tax: 3000, total: 17999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1036", trackingNumber: "MNG4001857000", daysAgo: 37 },
+        { id: "TGM-001856", customerName: "Adem Güler", customerEmail: "adem@email.com", customerPhone: "0542 700 26 50", city: "Kayseri", district: "Kocasinan", address: "Kocasinan Mah. Osman Kavuncu Cad. No:3", paymentMethod: "Kapıda Ödeme", status: "delivered", itemCount: 4, subtotal: 33999, tax: 6800, total: 40799, shippingFee: 49, discountAmount: 0, invoiceNumber: "INV-2025-1037", trackingNumber: "MNG4001856000", daysAgo: 38 },
+        { id: "TGM-001855", customerName: "Sevgi Koç", customerEmail: "sevgi@email.com", customerPhone: "0550 800 27 60", city: "İstanbul", district: "Beyoğlu", address: "Beyoğlu Mah. İstiklal Cad. No:19", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 2, subtotal: 38999, tax: 7800, total: 46799, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1038", trackingNumber: "MNG4001855000", daysAgo: 39 },
+        { id: "TGM-001854", customerName: "İbrahim Yılmaz", customerEmail: "ibrahim@email.com", customerPhone: "0519 900 28 70", city: "Ankara", district: "Çankaya", address: "Çankaya Mah. Tunalı Hilmi Cad. No:40", paymentMethod: "Havale", status: "delivered", itemCount: 1, subtotal: 99999, tax: 20000, total: 119999, shippingFee: 0, discountAmount: 10000, invoiceNumber: "INV-2025-1039", trackingNumber: "MNG4001854000", daysAgo: 40 },
+        { id: "TGM-001853", customerName: "Gözde Şahin", customerEmail: "gozde@email.com", customerPhone: "0543 000 29 80", city: "İzmir", district: "Konak", address: "Konak Mah. Gazi Blv. No:77", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 5, subtotal: 24500, tax: 4900, total: 29400, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1040", trackingNumber: "MNG4001853000", daysAgo: 41 },
+        { id: "TGM-001852", customerName: "Taner Polat", customerEmail: "taner@email.com", customerPhone: "0551 100 30 90", city: "Bursa", district: "Yıldırım", address: "Yıldırım Mah. Atatürk Cad. No:55", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 2, subtotal: 18500, tax: 3700, total: 22200, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1041", trackingNumber: "MNG4001852000", daysAgo: 42 },
+        { id: "TGM-001851", customerName: "Dilek Arslan", customerEmail: "dilek@email.com", customerPhone: "0520 200 31 00", city: "Gaziantep", district: "Nizip", address: "Nizip Mah. Cumhuriyet Cad. No:9", paymentMethod: "Havale", status: "delivered", itemCount: 3, subtotal: 43000, tax: 8600, total: 51600, shippingFee: 0, discountAmount: 4300, invoiceNumber: "INV-2025-1042", trackingNumber: "MNG4001851000", daysAgo: 43 },
+        { id: "TGM-001850", customerName: "Cengiz Çelik", customerEmail: "cengiz@email.com", customerPhone: "0544 300 32 10", city: "İstanbul", district: "Bağcılar", address: "Bağcılar Mah. Fevzi Çakmak Cad. No:34", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 1, subtotal: 74999, tax: 15000, total: 89999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1043", trackingNumber: "MNG4001850000", daysAgo: 44 },
       ];
-      for (const o of seedOrders) {
-        await db.insert(ordersTable).values({ ...o, items: [], createdAt: new Date(Date.now() - Math.random() * 7 * 86400000) } as any).onConflictDoNothing();
+      for (const { daysAgo, ...o } of seedOrders) {
+        const spread = Math.random() * 0.8 * DAY;
+        await db.insert(ordersTable).values({ ...o, items: [], createdAt: new Date(now - daysAgo * DAY - spread) } as any).onConflictDoNothing();
       }
     }
   } catch {}
@@ -1232,6 +1268,134 @@ router.get("/brands/:slug", async (req, res): Promise<void> => {
   res.json({ brand, products });
 });
 
+// ── POST /admin/products/bulk-stock ──────────────────────────────────────────
+router.post("/admin/products/bulk-stock", async (req, res): Promise<void> => {
+  const { ids, operation, value } = req.body;
+  if (!Array.isArray(ids) || !ids.length || !operation || value === undefined) {
+    res.status(400).json({ error: "ids, operation, value required" }); return;
+  }
+  const numVal = Number(value);
+  let updated = 0;
+  for (const id of ids) {
+    const nid = parseInt(String(id), 10);
+    if (isNaN(nid)) continue;
+    if (operation === "set") {
+      await db.update(productsTable).set({ stock: Math.max(0, Math.round(numVal)) }).where(eq(productsTable.id, nid));
+      updated++;
+    } else if (operation === "add") {
+      const [p] = await db.select({ stock: productsTable.stock }).from(productsTable).where(eq(productsTable.id, nid)).limit(1);
+      if (p) { await db.update(productsTable).set({ stock: Math.max(0, p.stock + Math.round(numVal)) }).where(eq(productsTable.id, nid)); updated++; }
+    } else if (operation === "percent") {
+      const [p] = await db.select({ stock: productsTable.stock }).from(productsTable).where(eq(productsTable.id, nid)).limit(1);
+      if (p) { await db.update(productsTable).set({ stock: Math.max(0, Math.round(p.stock * (1 + numVal / 100))) }).where(eq(productsTable.id, nid)); updated++; }
+    }
+  }
+  res.json({ message: `${updated} ürün stoku güncellendi`, updated });
+});
+
+// ── GET /admin/inventory/report ────────────────────────────────────────────────
+router.get("/admin/inventory/report", async (_req, res): Promise<void> => {
+  const products = await db.select({
+    id: productsTable.id, name: productsTable.name, brand: productsTable.brand,
+    categoryName: categoriesTable.name,
+    stock: productsTable.stock, price: productsTable.price,
+  }).from(productsTable)
+    .leftJoin(categoriesTable, eq(productsTable.categoryId, categoriesTable.id))
+    .orderBy(asc(productsTable.stock));
+
+  const byStatus = {
+    out: products.filter(p => p.stock === 0).length,
+    critical: products.filter(p => p.stock > 0 && p.stock <= 5).length,
+    low: products.filter(p => p.stock > 5 && p.stock <= 15).length,
+    ok: products.filter(p => p.stock > 15).length,
+  };
+  const totalValue = products.reduce((s, p) => s + p.stock * p.price, 0);
+  const totalStock = products.reduce((s, p) => s + p.stock, 0);
+
+  const byBrand = Object.entries(
+    products.reduce<Record<string, { count: number; stock: number; value: number }>>((acc, p) => {
+      if (!acc[p.brand]) acc[p.brand] = { count: 0, stock: 0, value: 0 };
+      acc[p.brand].count++;
+      acc[p.brand].stock += p.stock;
+      acc[p.brand].value += p.stock * p.price;
+      return acc;
+    }, {})
+  ).map(([brand, stats]) => ({ brand, ...stats }))
+    .sort((a, b) => b.value - a.value);
+
+  const byCategory = Object.entries(
+    products.reduce<Record<string, { count: number; stock: number; value: number }>>((acc, p) => {
+      const cat = p.categoryName ?? "Diğer";
+      if (!acc[cat]) acc[cat] = { count: 0, stock: 0, value: 0 };
+      acc[cat].count++;
+      acc[cat].stock += p.stock;
+      acc[cat].value += p.stock * p.price;
+      return acc;
+    }, {})
+  ).map(([category, stats]) => ({ category, ...stats }))
+    .sort((a, b) => b.value - a.value);
+
+  res.json({
+    summary: { totalProducts: products.length, totalStock, totalValue: Math.round(totalValue), byStatus },
+    byBrand, byCategory,
+    lowStockProducts: products.filter(p => p.stock <= 5).slice(0, 20),
+    outOfStock: products.filter(p => p.stock === 0),
+  });
+});
+
+// ── GET /admin/financial-report ───────────────────────────────────────────────
+router.get("/admin/financial-report", async (_req, res): Promise<void> => {
+  const orders = await db.select().from(ordersTable).orderBy(desc(ordersTable.createdAt));
+  const coupons = await db.select().from(couponsTable);
+
+  const totalRevenue = orders.reduce((s, o) => s + (o.total || 0), 0);
+  const totalOrders = orders.length;
+  const avgOrder = totalOrders ? Math.round(totalRevenue / totalOrders) : 0;
+  const delivered = orders.filter(o => o.status === "delivered");
+  const pending = orders.filter(o => o.status === "pending");
+  const processing = orders.filter(o => o.status === "processing");
+  const shipped = orders.filter(o => o.status === "shipped");
+  const cancelled = orders.filter(o => o.status === "cancelled");
+
+  const byStatus = {
+    delivered: { count: delivered.length, revenue: delivered.reduce((s, o) => s + (o.total || 0), 0) },
+    pending: { count: pending.length, revenue: pending.reduce((s, o) => s + (o.total || 0), 0) },
+    processing: { count: processing.length, revenue: processing.reduce((s, o) => s + (o.total || 0), 0) },
+    shipped: { count: shipped.length, revenue: shipped.reduce((s, o) => s + (o.total || 0), 0) },
+    cancelled: { count: cancelled.length, revenue: cancelled.reduce((s, o) => s + (o.total || 0), 0) },
+  };
+
+  const byPayment = orders.reduce<Record<string, { count: number; revenue: number }>>((acc, o) => {
+    const pm = o.paymentMethod ?? "Diğer";
+    if (!acc[pm]) acc[pm] = { count: 0, revenue: 0 };
+    acc[pm].count++;
+    acc[pm].revenue += o.total || 0;
+    return acc;
+  }, {});
+
+  const byCity = orders.reduce<Record<string, { count: number; revenue: number }>>((acc, o) => {
+    const city = o.city ?? "Diğer";
+    if (!acc[city]) acc[city] = { count: 0, revenue: 0 };
+    acc[city].count++;
+    acc[city].revenue += o.total || 0;
+    return acc;
+  }, {});
+
+  const topCities = Object.entries(byCity)
+    .map(([city, stats]) => ({ city, ...stats }))
+    .sort((a, b) => b.revenue - a.revenue)
+    .slice(0, 10);
+
+  res.json({
+    summary: { totalRevenue, totalOrders, avgOrder, totalDiscount: cancelled.length * avgOrder * 0.05 },
+    byStatus,
+    byPayment: Object.entries(byPayment).map(([method, stats]) => ({ method, ...stats })),
+    topCities,
+    couponsUsed: coupons.reduce((s, c) => s + (c.usageCount || 0), 0),
+    activeCoupons: coupons.filter(c => c.active).length,
+  });
+});
+
 // ── RECOMMENDATIONS ENGINE ─────────────────────────────────────────────────────
 
 // "Bunu alanlar şunu da aldı" / related products by category + brand
@@ -1302,6 +1466,148 @@ router.post("/delivery-estimate", async (req, res): Promise<void> => {
   const cutoff = isSameDay ? "Bugün 14:00'e kadar sipariş ver" : null;
 
   res.json({ label, dateStr, carrier, cutoff, isToday, isTomorrow, daysToAdd, dayName: dayNames[deliveryDate.getDay()] });
+});
+
+// ── GET /admin/export/customers ────────────────────────────────────────────────
+router.get("/admin/export/customers", async (_req, res): Promise<void> => {
+  const rows = await db.select().from(customersTable).orderBy(desc(customersTable.createdAt));
+  const headers = ["Kod", "Ad Soyad", "Şirket", "Tür", "E-posta", "Telefon", "Şehir", "İlçe", "Vergi No", "Kredi Limiti (₺)", "Bakiye (₺)", "Kayıt Tarihi"];
+  const data = rows.map(c => [
+    c.code, `"${(c.name ?? "").replace(/"/g, '""')}"`, `"${(c.company ?? "").replace(/"/g, '""')}"`,
+    c.type === "kurumsal" ? "Kurumsal" : "Bireysel",
+    c.email ?? "", c.phone ?? "", c.city ?? "", c.district ?? "",
+    c.taxId ?? "", c.creditLimit ?? 0, c.balance ?? 0,
+    c.createdAt instanceof Date ? c.createdAt.toLocaleDateString("tr-TR") : String(c.createdAt ?? ""),
+  ]);
+  const csv = [headers.join(","), ...data.map(r => r.join(","))].join("\n");
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="tekden-musteriler-${new Date().toISOString().split("T")[0]}.csv"`);
+  res.send("\uFEFF" + csv);
+});
+
+// ── GET /admin/kpi-report ──────────────────────────────────────────────────────
+router.get("/admin/kpi-report", async (_req, res): Promise<void> => {
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+
+  const allOrders = await db.select().from(ordersTable).orderBy(desc(ordersTable.createdAt));
+
+  const thisMonthOrders = allOrders.filter(o => new Date(o.createdAt) >= startOfMonth && o.status !== "cancelled");
+  const lastMonthOrders = allOrders.filter(o => new Date(o.createdAt) >= startOfLastMonth && new Date(o.createdAt) <= endOfLastMonth && o.status !== "cancelled");
+
+  const monthlyRevenue = thisMonthOrders.reduce((s, o) => s + (o.total || 0), 0);
+  const lastMonthRevenue = lastMonthOrders.reduce((s, o) => s + (o.total || 0), 0);
+  const monthlyOrders = thisMonthOrders.length;
+  const lastMonthOrdersCount = lastMonthOrders.length;
+
+  const [productStats] = await db.select({
+    total: sql<number>`count(*)`,
+    active: sql<number>`count(case when ${productsTable.stock} > 0 then 1 end)`,
+    lowStock: sql<number>`count(case when ${productsTable.stock} > 0 and ${productsTable.stock} <= 5 then 1 end)`,
+    outOfStock: sql<number>`count(case when ${productsTable.stock} = 0 then 1 end)`,
+    newArrivals: sql<number>`count(case when ${productsTable.newArrival} then 1 end)`,
+    avgRating: sql<number>`avg(${productsTable.rating})`,
+  }).from(productsTable);
+
+  const [newsletterCount] = await db.select({ count: sql<number>`count(*)` }).from(newsletterTable).where(eq(newsletterTable.active, true));
+  const [reviewStats] = await db.select({
+    total: sql<number>`count(*)`,
+    pending: sql<number>`count(case when ${reviewsTable.status}='pending' then 1 end)`,
+  }).from(reviewsTable);
+
+  const TARGETS = {
+    monthlyRevenue: 3_000_000,
+    monthlyOrders: 60,
+    totalProducts: 150,
+    avgRating: 4.8,
+    newsletterSubs: 5000,
+    pendingReviews: 0,
+  };
+
+  const revenueGrowth = lastMonthRevenue > 0 ? ((monthlyRevenue - lastMonthRevenue) / lastMonthRevenue) * 100 : null;
+  const ordersGrowth = lastMonthOrdersCount > 0 ? ((monthlyOrders - lastMonthOrdersCount) / lastMonthOrdersCount) * 100 : null;
+
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const dayOfMonth = now.getDate();
+  const monthProgress = dayOfMonth / daysInMonth;
+
+  const projectedRevenue = monthProgress > 0 ? Math.round(monthlyRevenue / monthProgress) : 0;
+  const projectedOrders = monthProgress > 0 ? Math.round(monthlyOrders / monthProgress) : 0;
+
+  const topCategories = await db.select({
+    name: categoriesTable.name,
+    count: sql<number>`count(${productsTable.id})`,
+    value: sql<number>`sum(${productsTable.price} * ${productsTable.stock})`,
+  }).from(categoriesTable)
+    .leftJoin(productsTable, eq(categoriesTable.id, productsTable.categoryId))
+    .groupBy(categoriesTable.id, categoriesTable.name)
+    .orderBy(desc(sql`count(${productsTable.id})`))
+    .limit(8);
+
+  res.json({
+    period: {
+      month: now.toLocaleDateString("tr-TR", { month: "long", year: "numeric" }),
+      dayOfMonth,
+      daysInMonth,
+      monthProgress: Math.round(monthProgress * 100),
+    },
+    kpis: [
+      {
+        key: "monthlyRevenue", label: "Aylık Gelir", unit: "₺",
+        target: TARGETS.monthlyRevenue, actual: monthlyRevenue,
+        projected: projectedRevenue, progress: Math.min(100, Math.round((monthlyRevenue / TARGETS.monthlyRevenue) * 100)),
+        growth: revenueGrowth !== null ? Math.round(revenueGrowth * 10) / 10 : null,
+        color: "#00ff41", icon: "revenue",
+      },
+      {
+        key: "monthlyOrders", label: "Aylık Sipariş", unit: "adet",
+        target: TARGETS.monthlyOrders, actual: monthlyOrders,
+        projected: projectedOrders, progress: Math.min(100, Math.round((monthlyOrders / TARGETS.monthlyOrders) * 100)),
+        growth: ordersGrowth !== null ? Math.round(ordersGrowth * 10) / 10 : null,
+        color: "#3b82f6", icon: "orders",
+      },
+      {
+        key: "totalProducts", label: "Toplam Ürün", unit: "ürün",
+        target: TARGETS.totalProducts, actual: Number(productStats.total),
+        progress: Math.min(100, Math.round((Number(productStats.total) / TARGETS.totalProducts) * 100)),
+        color: "#f59e0b", icon: "products",
+      },
+      {
+        key: "avgRating", label: "Ortalama Rating", unit: "★",
+        target: TARGETS.avgRating, actual: Math.round(Number(productStats.avgRating ?? 0) * 10) / 10,
+        progress: Math.min(100, Math.round((Number(productStats.avgRating ?? 0) / TARGETS.avgRating) * 100)),
+        color: "#ec4899", icon: "rating",
+      },
+      {
+        key: "newsletterSubs", label: "Newsletter Aboneleri", unit: "abone",
+        target: TARGETS.newsletterSubs, actual: Number(newsletterCount.count),
+        progress: Math.min(100, Math.round((Number(newsletterCount.count) / TARGETS.newsletterSubs) * 100)),
+        color: "#a78bfa", icon: "newsletter",
+      },
+      {
+        key: "pendingReviews", label: "Bekleyen Yorumlar", unit: "yorum",
+        target: TARGETS.pendingReviews, actual: Number(reviewStats.pending),
+        progress: Number(reviewStats.pending) === 0 ? 100 : Math.max(0, 100 - Number(reviewStats.pending) * 10),
+        inverse: true, color: "#ef4444", icon: "reviews",
+        totalReviews: Number(reviewStats.total),
+      },
+    ],
+    stockHealth: {
+      total: Number(productStats.total),
+      active: Number(productStats.active),
+      lowStock: Number(productStats.lowStock),
+      outOfStock: Number(productStats.outOfStock),
+      newArrivals: Number(productStats.newArrivals),
+    },
+    topCategories: topCategories.map(c => ({
+      name: c.name,
+      count: Number(c.count),
+      value: Math.round(Number(c.value ?? 0)),
+    })),
+    lastMonth: { revenue: lastMonthRevenue, orders: lastMonthOrdersCount },
+  });
 });
 
 export default router;

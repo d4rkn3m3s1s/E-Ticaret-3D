@@ -173,9 +173,9 @@ export function Products() {
   useEffect(() => { setVisibleCount(12); }, [search, category, sort, minPrice, maxPrice, selectedBrands.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps  
 
   // Extract unique brands
-  const allBrands = useMemo(() => {
+  const allBrands = useMemo((): string[] => {
     if (!productData?.products) return [];
-    return Array.from(new Set(productData.products.map((p) => p.brand))).sort();
+    return Array.from(new Set(productData.products.map((p) => String(p.brand ?? "")))).filter(Boolean).sort();
   }, [productData]);
 
   // Top brand by product count

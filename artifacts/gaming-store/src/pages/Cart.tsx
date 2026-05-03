@@ -22,9 +22,9 @@ export function Cart() {
   }>(null);
   const [couponLoading, setCouponLoading] = useState(false);
 
-  const handleRemove = (productId: number, productName: string) => {
+  const handleRemove = (itemId: number, productName: string) => {
     removeFromCartMutation.mutate(
-      { data: { sessionId, productId } },
+      { itemId },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });

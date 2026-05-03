@@ -9,7 +9,7 @@ import { Product } from "@workspace/api-client-react";
 import { motion } from "framer-motion";
 
 function useProductData(id: number | undefined) {
-  return useGetProduct(id!, { query: { enabled: !!id } });
+  return useGetProduct(id!, { query: { enabled: !!id } as any });
 }
 
 const COMPARE_SPECS = [

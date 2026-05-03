@@ -268,7 +268,7 @@ export function CargoTab({ toast }: { toast: (t: any) => void }) {
                       <div className="font-mono font-black text-xl" style={{ color: i === 0 ? "#00ff41" : "rgba(255,255,255,0.7)" }}>{fmt(r.cost)} ₺</div>
                       <div className="text-[8px] font-mono text-white/25">KDV dahil</div>
                     </div>
-                    <Btn size="sm" variant={i === 0 ? "primary" : "ghost"} onClick={() => { setSelectedCarrier(r.code); setSubTab("new"); }}>
+                    <Btn variant={i === 0 ? "primary" : "ghost"} onClick={() => { setSelectedCarrier(r.code); setSubTab("new"); }}>
                       Seç →
                     </Btn>
                   </div>

@@ -20,7 +20,7 @@ import { DeliveryEstimate } from "@/components/DeliveryEstimate";
 import { ProductRecommendations } from "@/components/ProductRecommendations";
 
 function RecentCard({ id }: { id: number }) {
-  const { data: prod } = useGetProduct(id, { query: { enabled: !!id } });
+  const { data: prod } = useGetProduct(id, { query: { enabled: !!id } as any });
   if (!prod) return <div className="h-24 bg-white/2 border border-white/6 animate-pulse" style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }} />;
   return (
     <Link href={`/products/${prod.id}`}>
@@ -46,14 +46,14 @@ export function ProductDetail() {
   useTrackProduct(productId || undefined);
 
   const { data: product, isLoading, error } = useGetProduct(productId, {
-    query: { enabled: !!productId }
+    query: { enabled: !!productId } as any
   });
 
   const { data: relatedProducts } = useListProducts({
     category: product?.categoryName ? product.categoryName.toLowerCase().replace(/ /g, '-') : undefined,
     limit: 4
   } as any, {
-    query: { enabled: !!product?.categoryName }
+    query: { enabled: !!product?.categoryName } as any
   });
 
   const [quantity, setQuantity] = useState(1);
@@ -134,7 +134,7 @@ export function ProductDetail() {
         isPending={addToCartMutation.isPending}
         onWishlist={() => wishToggle(product.id)}
         inWishlist={inWishlist}
-        onCompare={() => compareToggle(product)}
+        onCompare={() => compareToggle(product.id)}
         inCompare={inCompare}
       />
 

@@ -5,7 +5,7 @@ import { X, GitCompare, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 function CompareSlot({ id, onRemove }: { id: number; onRemove: () => void }) {
-  const { data: p } = useGetProduct(id, { query: { enabled: !!id } });
+  const { data: p } = useGetProduct(id, { query: { enabled: !!id } as any });
   if (!p) return (
     <div className="w-32 h-16 border border-white/10 bg-white/3 animate-pulse"
       style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }} />
