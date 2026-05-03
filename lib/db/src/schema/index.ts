@@ -9,3 +9,7 @@ export * from "./banners";
 export * from "./reviews";
 export * from "./flashSales";
 export * from "./newsletter";
+export * from "./priceAlerts";
+export * from "./stockNotifications";
+export * from "./contentBlocks";
+export * from "./brandPages";

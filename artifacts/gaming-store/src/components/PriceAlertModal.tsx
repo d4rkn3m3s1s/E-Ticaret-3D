@@ -1,28 +1,47 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bell, X, CheckCircle, Mail, Zap } from "lucide-react";
+import { Bell, X, CheckCircle, Mail, Zap, Loader2 } from "lucide-react";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 
 interface PriceAlertModalProps {
   open: boolean;
   onClose: () => void;
   productName: string;
   currentPrice: number;
+  productId?: number;
 }
 
-export function PriceAlertModal({ open, onClose, productName, currentPrice }: PriceAlertModalProps) {
+export function PriceAlertModal({ open, onClose, productName, currentPrice, productId }: PriceAlertModalProps) {
   const [email, setEmail] = useState("");
   const [threshold, setThreshold] = useState(Math.round(currentPrice * 0.9).toString());
   const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
-    // Store in localStorage
-    const alerts = JSON.parse(localStorage.getItem("tg_price_alerts") || "[]");
-    alerts.push({ email, productName, threshold: Number(threshold), date: new Date().toISOString() });
-    localStorage.setItem("tg_price_alerts", JSON.stringify(alerts));
-    setSaved(true);
-    setTimeout(() => { setSaved(false); onClose(); }, 2000);
+    setLoading(true); setError("");
+    try {
+      if (productId) {
+        const r = await fetch(`${BASE}/api/price-alerts`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim(), productId, targetPrice: parseFloat(threshold) }),
+        });
+        const d = await r.json();
+        if (!r.ok) { setError(d.error ?? "Hata oluştu"); return; }
+        if (d.alreadyReached) { setError(`Ürün zaten ${d.currentPrice?.toLocaleString("tr-TR")} ₺ fiyatında, alarm fiyatının altında!`); return; }
+      } else {
+        const alerts = JSON.parse(localStorage.getItem("tg_price_alerts") || "[]");
+        alerts.push({ email, productName, threshold: Number(threshold), date: new Date().toISOString() });
+        localStorage.setItem("tg_price_alerts", JSON.stringify(alerts));
+      }
+      setSaved(true);
+      setTimeout(() => { setSaved(false); onClose(); }, 2500);
+    } catch { setError("Bağlantı hatası, tekrar dene."); }
+    finally { setLoading(false); }
   };
 
   return (
@@ -44,14 +63,9 @@ export function PriceAlertModal({ open, onClose, productName, currentPrice }: Pr
             className="w-full max-w-sm border border-white/10 bg-[#0a0a0a] relative"
             style={{ clipPath: "polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px))" }}
           >
-            {/* Top accent */}
             <div className="h-[1px] bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
-
-            {/* Corner */}
             <div className="absolute top-0 right-[14px] w-[14px] h-[14px] border-t-2 border-r-2 border-primary/50 pointer-events-none" />
-
-            <button onClick={onClose}
-              className="absolute top-3 right-3 p-1 text-white/30 hover:text-white/70 transition-colors z-10">
+            <button onClick={onClose} className="absolute top-3 right-3 p-1 text-white/30 hover:text-white/70 transition-colors z-10">
               <X className="h-4 w-4" />
             </button>
 
@@ -86,10 +100,7 @@ export function PriceAlertModal({ open, onClose, productName, currentPrice }: Pr
                         <Mail className="h-3 w-3" /> E-posta Adresin
                       </label>
                       <input
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
                         placeholder="kaan@tekden.com"
                         className="w-full px-3 py-2.5 text-sm bg-white/4 border border-white/10 text-white/80 placeholder:text-white/20 outline-none focus:border-primary/50 transition-colors"
                         style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }}
@@ -102,10 +113,7 @@ export function PriceAlertModal({ open, onClose, productName, currentPrice }: Pr
                       </label>
                       <div className="relative">
                         <input
-                          type="number"
-                          required
-                          value={threshold}
-                          onChange={(e) => setThreshold(e.target.value)}
+                          type="number" required value={threshold} onChange={(e) => setThreshold(e.target.value)}
                           className="w-full px-3 py-2.5 text-sm bg-white/4 border border-white/10 text-white/80 outline-none focus:border-primary/50 transition-colors"
                           style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }}
                         />
@@ -123,21 +131,17 @@ export function PriceAlertModal({ open, onClose, productName, currentPrice }: Pr
                       </div>
                     </div>
 
-                    <button type="submit"
-                      className="w-full py-3 font-mono font-black text-xs uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
-                      style={{
-                        clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))",
-                        boxShadow: "0 0 16px rgba(0,255,65,0.2)",
-                      }}>
-                      <Bell className="h-3.5 w-3.5" /> Alarmı Kur
+                    {error && <p className="text-[10px] text-secondary font-mono">{error}</p>}
+
+                    <button type="submit" disabled={loading}
+                      className="w-full py-3 font-mono font-black text-xs uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+                      style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))", boxShadow: "0 0 16px rgba(0,255,65,0.2)" }}>
+                      {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Bell className="h-3.5 w-3.5" /> Alarmı Kur</>}
                     </button>
                   </form>
                 </>
               ) : (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="text-center py-6">
+                <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-6">
                   <CheckCircle className="h-12 w-12 text-primary mx-auto mb-3" />
                   <p className="font-mono font-black text-white text-base">Alarm Kuruldu!</p>
                   <p className="text-xs text-white/40 mt-1">{email} adresine bildirim gönderilecek.</p>

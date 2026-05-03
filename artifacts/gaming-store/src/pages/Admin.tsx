@@ -21,7 +21,7 @@ import {
   CheckSquare, Square, Truck, Clock, Ban,
   Percent, Hash, ToggleLeft, ToggleRight, LogOut, Lock, Key,
   Bell, FileDown, Layers, MapPin, Phone, Receipt, ChevronRight, ExternalLink, Settings2, Copy,
-  Mail, Flame,
+  Mail, Flame, Globe,
 } from "lucide-react";
 import { AdminLogin, getAdminToken, clearAdminToken, ADMIN_TOKEN_KEY } from "./AdminLogin";
 import { CustomersTab } from "./admin/CustomersTab";
@@ -32,6 +32,10 @@ import { InvoiceModal } from "./admin/InvoiceModal";
 import { ReviewsTab } from "./admin/ReviewsTab";
 import { FlashSalesTab } from "./admin/FlashSalesTab";
 import { NewsletterTab } from "./admin/NewsletterTab";
+import { PriceAlertsTab } from "./admin/PriceAlertsTab";
+import { StockNotificationsTab } from "./admin/StockNotificationsTab";
+import { ContentBlocksTab } from "./admin/ContentBlocksTab";
+import { BrandPagesTab } from "./admin/BrandPagesTab";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 const fmt = (n: number) => n.toLocaleString("tr-TR");
@@ -423,8 +427,14 @@ const NAV_GROUPS = [
   { group: "Satış & CRM", items: [
     { id: "customers", label: "Müşteriler", icon: Users },
     { id: "newsletter", label: "Newsletter", icon: Mail },
+    { id: "price-alerts", label: "Fiyat Alarmları", icon: Bell },
+    { id: "stock-notifications", label: "Stok Bildirimleri", icon: Package2 },
     { id: "quotes", label: "PC Teklif", icon: Tag },
     { id: "cargo", label: "Kargo", icon: Truck },
+  ]},
+  { group: "İçerik & Marka", items: [
+    { id: "content-blocks", label: "İçerik Blokları", icon: Layers },
+    { id: "brand-pages", label: "Marka Sayfaları", icon: Globe },
   ]},
   { group: "Sistem", items: [
     { id: "settings", label: "Mağaza Ayarları", icon: Settings2 },
@@ -1436,6 +1446,18 @@ function AdminPanel() {
 
             {/* ═══ NEWSLETTER ═══ */}
             {tab === "newsletter" && <NewsletterTab toast={toast} api={api} />}
+
+            {/* ═══ FİYAT ALARMLARI ═══ */}
+            {tab === "price-alerts" && <PriceAlertsTab toast={toast} api={api} />}
+
+            {/* ═══ STOK BİLDİRİMLERİ ═══ */}
+            {tab === "stock-notifications" && <StockNotificationsTab toast={toast} api={api} />}
+
+            {/* ═══ İÇERİK BLOKLARI ═══ */}
+            {tab === "content-blocks" && <ContentBlocksTab toast={toast} api={api} />}
+
+            {/* ═══ MARKA SAYFALARI ═══ */}
+            {tab === "brand-pages" && <BrandPagesTab toast={toast} api={api} />}
 
             {/* ═══ PC TEKLİF ═══ */}
             {tab === "quotes" && <QuoteBuilderTab toast={toast} />}

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, sql, desc, lte, asc, and, gte, like, ilike, or } from "drizzle-orm";
-import { db, productsTable, categoriesTable, cartItemsTable, ordersTable, couponsTable, bannersTable, reviewsTable, flashSalesTable, newsletterTable } from "@workspace/db";
+import { db, productsTable, categoriesTable, cartItemsTable, ordersTable, couponsTable, bannersTable, reviewsTable, flashSalesTable, newsletterTable, priceAlertsTable, stockNotificationsTable, contentBlocksTable, brandPagesTable } from "@workspace/db";
 
 const router: IRouter = Router();
 
@@ -987,6 +987,262 @@ router.get("/banners/:type", async (req, res): Promise<void> => {
     .where(and(eq(bannersTable.active, true), eq(bannersTable.bannerType, type)))
     .orderBy(asc(bannersTable.sortOrder));
   res.json(rows);
+});
+
+// ── PRICE ALERTS ───────────────────────────────────────────────────────────────
+
+router.get("/admin/price-alerts", async (_req, res): Promise<void> => {
+  const rows = await db.select().from(priceAlertsTable).orderBy(desc(priceAlertsTable.createdAt));
+  const products = await db.select({ id: productsTable.id, name: productsTable.name, price: productsTable.price, imageUrl: productsTable.imageUrl }).from(productsTable);
+  const pm = Object.fromEntries(products.map(p => [p.id, p]));
+  res.json(rows.map(r => ({ ...r, product: pm[r.productId] ?? null })));
+});
+
+router.delete("/admin/price-alerts/:id", async (req, res): Promise<void> => {
+  await db.delete(priceAlertsTable).where(eq(priceAlertsTable.id, parseInt(req.params.id, 10)));
+  res.sendStatus(204);
+});
+
+// Public: subscribe price alert
+router.post("/price-alerts", async (req, res): Promise<void> => {
+  const { email, productId, targetPrice } = req.body;
+  if (!email || !productId || !targetPrice) { res.status(400).json({ error: "email, productId ve targetPrice gerekli" }); return; }
+  // Check if product price already at or below target
+  const [product] = await db.select().from(productsTable).where(eq(productsTable.id, parseInt(productId, 10))).limit(1);
+  if (!product) { res.status(404).json({ error: "Ürün bulunamadı" }); return; }
+  if (product.price <= parseFloat(targetPrice)) {
+    res.json({ ok: true, alreadyReached: true, currentPrice: product.price });
+    return;
+  }
+  await db.insert(priceAlertsTable).values({
+    email: email.toLowerCase(), productId: parseInt(productId, 10),
+    targetPrice: parseFloat(targetPrice), triggered: false, active: true,
+  });
+  res.status(201).json({ ok: true, currentPrice: product.price });
+});
+
+// ── STOCK NOTIFICATIONS ────────────────────────────────────────────────────────
+
+router.get("/admin/stock-notifications", async (_req, res): Promise<void> => {
+  const rows = await db.select().from(stockNotificationsTable).orderBy(desc(stockNotificationsTable.createdAt));
+  const products = await db.select({ id: productsTable.id, name: productsTable.name, stock: productsTable.stock, imageUrl: productsTable.imageUrl }).from(productsTable);
+  const pm = Object.fromEntries(products.map(p => [p.id, p]));
+  res.json(rows.map(r => ({ ...r, product: pm[r.productId] ?? null })));
+});
+
+router.delete("/admin/stock-notifications/:id", async (req, res): Promise<void> => {
+  await db.delete(stockNotificationsTable).where(eq(stockNotificationsTable.id, parseInt(req.params.id, 10)));
+  res.sendStatus(204);
+});
+
+// Public: subscribe stock notification
+router.post("/stock-notify", async (req, res): Promise<void> => {
+  const { email, productId } = req.body;
+  if (!email || !productId) { res.status(400).json({ error: "email ve productId gerekli" }); return; }
+  const pid = parseInt(productId, 10);
+  const [product] = await db.select().from(productsTable).where(eq(productsTable.id, pid)).limit(1);
+  if (!product) { res.status(404).json({ error: "Ürün bulunamadı" }); return; }
+  if (product.stock > 0) { res.json({ ok: true, inStock: true }); return; }
+  // Upsert
+  const existing = await db.select().from(stockNotificationsTable)
+    .where(and(eq(stockNotificationsTable.email, email.toLowerCase()), eq(stockNotificationsTable.productId, pid))).limit(1);
+  if (existing.length > 0) { res.json({ ok: true, alreadyRegistered: true }); return; }
+  await db.insert(stockNotificationsTable).values({ email: email.toLowerCase(), productId: pid, notified: false, active: true });
+  res.status(201).json({ ok: true });
+});
+
+// ── CONTENT BLOCKS ─────────────────────────────────────────────────────────────
+
+// Seed default content blocks
+(async () => {
+  try {
+    const existing = await db.select({ id: contentBlocksTable.id }).from(contentBlocksTable).limit(1);
+    if (existing.length === 0) {
+      await db.insert(contentBlocksTable).values([
+        { key: "hero_announcement", title: "Hero Duyuru Metni", blockType: "text", content: "🔥 TEKDEN10 koduyla %10 indirim — sınırlı süre!", active: true, sortOrder: 1 },
+        { key: "footer_cta", title: "Footer Çağrı Butonu", blockType: "text", content: "Hayalindeki Gaming PC'yi hemen kurdurmak için bize ulaş", active: true, sortOrder: 2 },
+        { key: "promo_banner_text", title: "Promo Banner Metni", blockType: "text", content: "Yeni Nesil RTX 50 Serisi Stokta!", active: true, sortOrder: 3 },
+        { key: "trust_bar", title: "Güven Çubuğu İçeriği", blockType: "json", content: '["Resmi distribütör","2 yıl garanti","Aynı gün kargo","7/24 destek"]', active: true, sortOrder: 4 },
+        { key: "about_text", title: "Hakkımızda Metni", blockType: "text", content: "Tekden Gaming, Türkiye'nin en büyük gaming hardware mağazasıdır. 2018'den bu yana 50.000+ müşteriye hizmet veriyoruz.", active: true, sortOrder: 5 },
+      ]);
+    }
+  } catch {}
+})();
+
+router.get("/admin/content-blocks", async (_req, res): Promise<void> => {
+  const rows = await db.select().from(contentBlocksTable).orderBy(asc(contentBlocksTable.sortOrder));
+  res.json(rows);
+});
+
+router.post("/admin/content-blocks", async (req, res): Promise<void> => {
+  const { key, title, blockType, content, meta, active, sortOrder } = req.body;
+  if (!key || !title) { res.status(400).json({ error: "key ve title gerekli" }); return; }
+  const [row] = await db.insert(contentBlocksTable).values({
+    key, title, blockType: blockType ?? "text", content: content ?? "", meta: meta ?? {},
+    active: active !== false, sortOrder: parseInt(sortOrder) || 0,
+    updatedAt: new Date(),
+  }).returning();
+  res.status(201).json(row);
+});
+
+router.put("/admin/content-blocks/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const { title, blockType, content, meta, active, sortOrder } = req.body;
+  const [row] = await db.update(contentBlocksTable).set({
+    title, blockType, content, meta, active, sortOrder: parseInt(sortOrder) || 0, updatedAt: new Date(),
+  }).where(eq(contentBlocksTable.id, id)).returning();
+  res.json(row);
+});
+
+router.delete("/admin/content-blocks/:id", async (req, res): Promise<void> => {
+  await db.delete(contentBlocksTable).where(eq(contentBlocksTable.id, parseInt(req.params.id, 10)));
+  res.sendStatus(204);
+});
+
+// Public: get content block by key
+router.get("/content/:key", async (req, res): Promise<void> => {
+  const [row] = await db.select().from(contentBlocksTable)
+    .where(and(eq(contentBlocksTable.key, req.params.key), eq(contentBlocksTable.active, true))).limit(1);
+  if (!row) { res.status(404).json({ error: "Bulunamadı" }); return; }
+  res.json(row);
+});
+
+// ── BRAND PAGES ────────────────────────────────────────────────────────────────
+
+// Seed brand pages
+(async () => {
+  try {
+    const existing = await db.select({ id: brandPagesTable.id }).from(brandPagesTable).limit(1);
+    if (existing.length === 0) {
+      await db.insert(brandPagesTable).values([
+        { slug: "asus", name: "ASUS", coverColor: "#00a3e0", description: "ASUS, Tayvan merkezli bir donanım ve elektronik firmasıdır. ROG (Republic of Gamers) serisi ile gaming dünyasında öncü bir konumdadır.", heroText: "ROG - Republic of Gamers", founded: "1989", origin: "Tayvan", featured: true, sortOrder: 1, active: true },
+        { slug: "msi", name: "MSI", coverColor: "#e4002b", description: "MSI (Micro-Star International), gaming ve iş dünyası için yüksek performanslı laptop ve masaüstü bileşenleri üretmektedir.", heroText: "True Gaming", founded: "1986", origin: "Tayvan", featured: true, sortOrder: 2, active: true },
+        { slug: "gigabyte", name: "Gigabyte AORUS", coverColor: "#f2a900", description: "Gigabyte Technology, AORUS serisini gaming segmentine adayan Tayvan merkezli bir donanım firmasıdır.", heroText: "AORUS - Born to Win", founded: "1986", origin: "Tayvan", featured: true, sortOrder: 3, active: true },
+        { slug: "corsair", name: "Corsair", coverColor: "#ffde00", description: "Corsair, RAM kitlerinden yüksek kaliteli güç kaynaklarına, soğutma sistemlerine ve gaming aksesuarlarına kadar geniş bir ürün yelpazesi sunar.", heroText: "Designed to Dominate", founded: "1994", origin: "ABD", featured: true, sortOrder: 4, active: true },
+        { slug: "samsung", name: "Samsung", coverColor: "#1428a0", description: "Samsung Electronics, dünya genelinde depolama ve bellek konusunda lider konumdadır. 990 Pro NVMe serisinin yanında DDR5 RAM üreticiliği ile dikkat çekmektedir.", heroText: "Innovation for Everyone", founded: "1969", origin: "Güney Kore", featured: false, sortOrder: 5, active: true },
+        { slug: "nzxt", name: "NZXT", coverColor: "#00baad", description: "NZXT, minimalist tasarım anlayışıyla yüksek performanslı kasa, soğutma ve kontrol cihazları üretmektedir.", heroText: "Built for Builders", founded: "2004", origin: "ABD", featured: false, sortOrder: 6, active: true },
+      ]);
+    }
+  } catch {}
+})();
+
+router.get("/admin/brand-pages", async (_req, res): Promise<void> => {
+  const rows = await db.select().from(brandPagesTable).orderBy(asc(brandPagesTable.sortOrder));
+  res.json(rows);
+});
+
+router.post("/admin/brand-pages", async (req, res): Promise<void> => {
+  const { slug, name, logo, coverColor, description, heroText, founded, origin, featured, sortOrder, active } = req.body;
+  if (!slug || !name) { res.status(400).json({ error: "slug ve name gerekli" }); return; }
+  const [row] = await db.insert(brandPagesTable).values({
+    slug, name, logo, coverColor: coverColor ?? "#00ff41", description, heroText, founded, origin,
+    featured: featured !== false, sortOrder: parseInt(sortOrder) || 0, active: active !== false,
+  }).returning();
+  res.status(201).json(row);
+});
+
+router.put("/admin/brand-pages/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const { slug, name, logo, coverColor, description, heroText, founded, origin, featured, sortOrder, active } = req.body;
+  const [row] = await db.update(brandPagesTable).set({
+    slug, name, logo, coverColor, description, heroText, founded, origin,
+    featured, sortOrder: parseInt(sortOrder) || 0, active,
+  }).where(eq(brandPagesTable.id, id)).returning();
+  res.json(row);
+});
+
+router.delete("/admin/brand-pages/:id", async (req, res): Promise<void> => {
+  await db.delete(brandPagesTable).where(eq(brandPagesTable.id, parseInt(req.params.id, 10)));
+  res.sendStatus(204);
+});
+
+// Public: list brand pages
+router.get("/brands", async (_req, res): Promise<void> => {
+  const rows = await db.select().from(brandPagesTable).where(eq(brandPagesTable.active, true)).orderBy(asc(brandPagesTable.sortOrder));
+  res.json(rows);
+});
+
+// Public: single brand page with products
+router.get("/brands/:slug", async (req, res): Promise<void> => {
+  const [brand] = await db.select().from(brandPagesTable)
+    .where(and(eq(brandPagesTable.slug, req.params.slug), eq(brandPagesTable.active, true))).limit(1);
+  if (!brand) { res.status(404).json({ error: "Marka bulunamadı" }); return; }
+  const products = await db.select().from(productsTable)
+    .where(ilike(productsTable.brand, `%${brand.name.split(" ")[0]}%`))
+    .orderBy(desc(productsTable.rating)).limit(20);
+  res.json({ brand, products });
+});
+
+// ── RECOMMENDATIONS ENGINE ─────────────────────────────────────────────────────
+
+// "Bunu alanlar şunu da aldı" / related products by category + brand
+router.get("/recommendations/:productId", async (req, res): Promise<void> => {
+  const pid = parseInt(req.params.productId, 10);
+  const [product] = await db.select().from(productsTable).where(eq(productsTable.id, pid)).limit(1);
+  if (!product) { res.status(404).json({ error: "Ürün bulunamadı" }); return; }
+
+  // Same category, different product, highest rated
+  const sameCat = await db.select().from(productsTable)
+    .where(and(eq(productsTable.categoryId, product.categoryId!), sql`${productsTable.id} != ${pid}`, sql`${productsTable.stock} > 0`))
+    .orderBy(desc(productsTable.rating)).limit(4);
+
+  // Same brand, different product
+  const sameBrand = await db.select().from(productsTable)
+    .where(and(eq(productsTable.brand, product.brand), sql`${productsTable.id} != ${pid}`, sql`${productsTable.stock} > 0`))
+    .orderBy(desc(productsTable.featured)).limit(4);
+
+  // Trending (featured, not same)
+  const trending = await db.select().from(productsTable)
+    .where(and(eq(productsTable.featured, true), sql`${productsTable.id} != ${pid}`))
+    .orderBy(desc(productsTable.reviewCount)).limit(4);
+
+  res.json({ sameCat, sameBrand, trending });
+});
+
+// ── DELIVERY ESTIMATE ──────────────────────────────────────────────────────────
+router.post("/delivery-estimate", async (req, res): Promise<void> => {
+  const { city } = req.body;
+  const now = new Date();
+  const hour = now.getHours();
+  // Same-day cutoff: 14:00
+  const isSameDay = hour < 14;
+  const dayNames = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+
+  const getCityDays = (c: string): number => {
+    const fastCities = ["istanbul", "ankara", "izmir", "bursa", "antalya", "kocaeli", "gebze"];
+    const medCities = ["adana", "gaziantep", "konya", "eskişehir", "mersin", "kayseri"];
+    const cl = (c ?? "").toLowerCase().trim();
+    if (fastCities.some(fc => cl.includes(fc))) return isSameDay ? 0 : 1;
+    if (medCities.some(mc => cl.includes(mc))) return 1;
+    return 2;
+  };
+
+  const addWorkdays = (date: Date, days: number): Date => {
+    const d = new Date(date);
+    let added = 0;
+    while (added < days) {
+      d.setDate(d.getDate() + 1);
+      if (d.getDay() !== 0 && d.getDay() !== 6) added++;
+    }
+    return d;
+  };
+
+  const daysToAdd = getCityDays(city);
+  let deliveryDate: Date;
+  if (daysToAdd === 0) {
+    deliveryDate = now;
+  } else {
+    deliveryDate = addWorkdays(now, daysToAdd);
+  }
+
+  const isToday = daysToAdd === 0;
+  const isTomorrow = daysToAdd === 1;
+  const label = isToday ? "Bugün teslim" : isTomorrow ? "Yarın teslim" : `${dayNames[deliveryDate.getDay()]} teslim`;
+  const dateStr = deliveryDate.toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+  const carrier = "MNG Kargo";
+  const cutoff = isSameDay ? "Bugün 14:00'e kadar sipariş ver" : null;
+
+  res.json({ label, dateStr, carrier, cutoff, isToday, isTomorrow, daysToAdd, dayName: dayNames[deliveryDate.getDay()] });
 });
 
 export default router;

@@ -145,6 +145,7 @@ export function Navbar() {
             { label: "Hazır PC", href: "/products?category=hazir-sistemler", accent: false },
             { label: "Yeni", href: "/products?newArrival=true", accent: false },
             { label: "Kategoriler", href: "/categories", accent: false },
+            { label: "Markalar", href: "/brands", accent: false },
             { label: "Fırsatlar", href: "/deals", accent: false },
             { label: "⚙ PC Kur", href: "/build", accent: true },
           ].map((item) => (

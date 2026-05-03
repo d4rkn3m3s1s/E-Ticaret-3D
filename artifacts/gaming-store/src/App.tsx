@@ -16,6 +16,8 @@ import { Checkout } from "@/pages/Checkout";
 import { OrderSuccess } from "@/pages/OrderSuccess";
 import { Deals } from "@/pages/Deals";
 import { OrderTracking } from "@/pages/OrderTracking";
+import { Brands } from "@/pages/Brands";
+import { BrandPage } from "@/pages/BrandPage";
 import NotFound from "@/pages/not-found";
 
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -42,6 +44,8 @@ function StoreRouter() {
         <Route path="/order-success" component={OrderSuccess} />
         <Route path="/deals" component={Deals} />
         <Route path="/order-tracking" component={OrderTracking} />
+        <Route path="/brands" component={Brands} />
+        <Route path="/brands/:slug" component={BrandPage} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

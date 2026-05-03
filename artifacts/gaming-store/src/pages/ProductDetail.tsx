@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCard } from "@/components/ProductCard";
-import { ShoppingCart, Star, ShieldCheck, Truck, RotateCcw, ChevronRight, Heart, GitCompare, Zap, Cpu } from "lucide-react";
+import { ShoppingCart, Star, ShieldCheck, Truck, RotateCcw, ChevronRight, Heart, GitCompare, Zap, Cpu, Bell } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTrackProduct, getRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import { useWishlist } from "@/hooks/useWishlist";
@@ -15,6 +15,9 @@ import { ProductReviews } from "@/components/ProductReviews";
 import { StickyATCBar } from "@/components/StickyATCBar";
 import { PriceAlertModal } from "@/components/PriceAlertModal";
 import { ShippingCountdown } from "@/components/ShippingCountdown";
+import { StockNotifyModal } from "@/components/StockNotifyModal";
+import { DeliveryEstimate } from "@/components/DeliveryEstimate";
+import { ProductRecommendations } from "@/components/ProductRecommendations";
 
 function RecentCard({ id }: { id: number }) {
   const { data: prod } = useGetProduct(id, { query: { enabled: !!id } });
@@ -55,6 +58,7 @@ export function ProductDetail() {
 
   const [quantity, setQuantity] = useState(1);
   const [priceAlertOpen, setPriceAlertOpen] = useState(false);
+  const [stockNotifyOpen, setStockNotifyOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"specs" | "reviews" | "shipping">("specs");
   const [recentIds, setRecentIds] = useState<number[]>([]);
   useEffect(() => {
@@ -227,7 +231,14 @@ export function ProductDetail() {
             {/* Stock status */}
             <div className="flex items-center gap-2 mt-2">
               {product.stock === 0 ? (
-                <span className="text-[10px] font-bold text-secondary">⚠ STOK YOK</span>
+                <div className="flex items-center gap-3">
+                  <span className="text-[10px] font-bold text-secondary">⚠ STOK YOK</span>
+                  <button onClick={() => setStockNotifyOpen(true)}
+                    className="flex items-center gap-1 text-[9px] font-mono text-primary/60 hover:text-primary border border-primary/20 hover:border-primary/50 px-2 py-0.5 transition-colors"
+                    style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                    <Bell className="h-2.5 w-2.5" /> Gelince Bildir
+                  </button>
+                </div>
               ) : isLowStock ? (
                 <span className="text-[10px] font-bold text-orange-400 flex items-center gap-1">
                   <Zap className="h-2.5 w-2.5" /> Son {product.stock} adet — hızlı ol!
@@ -249,6 +260,9 @@ export function ProductDetail() {
 
           {/* Shipping countdown */}
           <ShippingCountdown />
+
+          {/* Delivery Estimate */}
+          <DeliveryEstimate />
 
           {/* Quantity + Add to cart */}
           <div className="flex items-center gap-3">
@@ -364,6 +378,15 @@ export function ProductDetail() {
         onClose={() => setPriceAlertOpen(false)}
         productName={product.name}
         currentPrice={product.price}
+        productId={product.id}
+      />
+
+      {/* Stock Notify Modal */}
+      <StockNotifyModal
+        open={stockNotifyOpen}
+        onClose={() => setStockNotifyOpen(false)}
+        productId={product.id}
+        productName={product.name}
       />
 
       {/* ── Tabs: Teknik / Yorumlar / Kargo ── */}
@@ -543,21 +566,15 @@ export function ProductDetail() {
         </div>
       )}
 
-      {/* ── Related products ── */}
-      {relatedProducts && relatedProducts.products.filter(p => p.id !== product.id).length > 0 && (
-        <div>
-          <div className="flex items-center gap-3 mb-5">
-            <div className="flex-1 h-px bg-white/5" />
-            <span className="text-[9px] font-mono font-black text-white/25 uppercase tracking-widest">/// BENZER ÜRÜNLER</span>
-            <div className="flex-1 h-px bg-white/5" />
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {relatedProducts.products.filter(p => p.id !== product.id).slice(0, 4).map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
+      {/* ── AI Recommendations ── */}
+      <div className="mb-12">
+        <div className="flex items-center gap-2 mb-2">
+          <div className="w-1 h-5 bg-primary" />
+          <span className="text-[9px] font-mono font-black text-white/30 uppercase tracking-widest">/// TAVSİYE MOTORU</span>
+          <div className="flex-1 h-px bg-white/5" />
         </div>
-      )}
+        <ProductRecommendations productId={product.id} />
+      </div>
     </div>
   );
 }
