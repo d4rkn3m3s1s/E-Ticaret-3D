@@ -58,11 +58,11 @@ const HOME_BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 
 function QuickPicksSection() {
   const { data: featuredProducts } = useGetFeaturedProducts();
-  const picks = featuredProducts?.slice(0, 4) ?? [];
+  const picks = featuredProducts?.slice(0, 6) ?? [];
   if (!picks.length) return null;
   return (
     <section className="container mx-auto px-4 py-2">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {picks.map((p) => (
           <Link key={p.id} href={`/products/${p.id}`}>
             <div className="p-3 bg-[#0d0d0d] border border-white/8 hover:border-primary/40 transition-all"
