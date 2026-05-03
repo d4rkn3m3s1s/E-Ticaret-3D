@@ -14,6 +14,8 @@ import chatRouter from "./chat";
 import rmaRouter from "./rma";
 import blogRouter from "./blog";
 import discountRulesRouter from "./discountRules";
+import brandsRouter from "./brands";
+import recommendationsRouter from "./recommendations";
 
 const router: IRouter = Router();
 
@@ -32,5 +34,7 @@ router.use(chatRouter);
 router.use(rmaRouter);
 router.use(blogRouter);
 router.use(discountRulesRouter);
+router.use(brandsRouter);
+router.use(recommendationsRouter);
 
 export default router;

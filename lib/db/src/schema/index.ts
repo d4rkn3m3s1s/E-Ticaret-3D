@@ -18,3 +18,4 @@ export * from "./chatMessages";
 export * from "./rmaRequests";
 export * from "./blogPosts";
 export * from "./discountRules";
+export * from "./shipments";

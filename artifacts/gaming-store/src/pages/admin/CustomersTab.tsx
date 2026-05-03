@@ -1,10 +1,11 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Users, Plus, Edit, Trash2, Search, X, Save, Building2, User,
   Phone, Mail, MapPin, CreditCard, Wallet, FileText,
-  ArrowUpRight, ArrowDownRight, Check, AlertTriangle,
+  ArrowUpRight, ArrowDownRight, Check, AlertTriangle, Loader2,
 } from "lucide-react";
+import { getAdminToken } from "../AdminLogin";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 const fmt = (n: number) => n.toLocaleString("tr-TR");
@@ -176,13 +177,7 @@ function BalanceModal({ customer, onClose, onSaved, toast }: {
   );
 }
 
-const MOCK_ORDERS = [
-  { id: "TGM-001892", date: "01.05.2024", total: 42999, status: "delivered", items: 3 },
-  { id: "TGM-001755", date: "14.04.2024", total: 18500, status: "delivered", items: 2 },
-  { id: "TGM-001633", date: "28.03.2024", total: 67200, status: "delivered", items: 4 },
-  { id: "TGM-001511", date: "10.03.2024", total: 9800, status: "cancelled", items: 1 },
-  { id: "TGM-001390", date: "20.02.2024", total: 31500, status: "delivered", items: 2 },
-];
+type OrderRow = { id: string; createdAt: string; total: number; itemCount: number; status: string };
 
 const ORDER_STATUS_COLORS: Record<string, string> = {
   delivered: "#00ff41", shipped: "#a78bfa", processing: "#3b82f6", pending: "#f59e0b", cancelled: "#ef4444",
@@ -196,8 +191,22 @@ function CustomerProfileModal({ customer, onClose, onEdit, onBalance }: {
 }) {
   const creditUsed = customer.creditLimit > 0 ? Math.max(0, -customer.balance) : 0;
   const creditPct = customer.creditLimit > 0 ? Math.min(100, (creditUsed / customer.creditLimit) * 100) : 0;
-  const totalSpent = MOCK_ORDERS.filter(o => o.status !== "cancelled").reduce((s, o) => s + o.total, 0);
-  const ordersCount = MOCK_ORDERS.length;
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+
+  useEffect(() => {
+    if (!customer.email) return;
+    setOrdersLoading(true);
+    const token = getAdminToken() ?? "";
+    fetch(`${BASE}/api/admin/orders?search=${encodeURIComponent(customer.email)}`, { headers: { "X-Admin-Token": token } })
+      .then(r => r.json())
+      .then(data => setOrders(Array.isArray(data) ? data : []))
+      .catch(() => setOrders([]))
+      .finally(() => setOrdersLoading(false));
+  }, [customer.email]);
+
+  const totalSpent = useMemo(() => orders.filter(o => o.status !== "cancelled").reduce((s, o) => s + o.total, 0), [orders]);
+  const ordersCount = orders.length;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -311,12 +320,18 @@ function CustomerProfileModal({ customer, onClose, onEdit, onBalance }: {
             <table className="w-full text-[10px] font-mono">
               <thead><tr className="border-b border-white/6 bg-white/2">{["Sipariş No", "Tarih", "Tutar", "Ürün", "Durum"].map(h => <th key={h} className="text-left px-4 py-2 text-[8px] text-white/25 font-black uppercase tracking-widest">{h}</th>)}</tr></thead>
               <tbody>
-                {MOCK_ORDERS.map(o => (
+                {ordersLoading ? (
+                  <tr><td colSpan={5} className="px-4 py-6 text-center text-white/25">
+                    <Loader2 className="h-4 w-4 animate-spin inline mr-2" />Yükleniyor...
+                  </td></tr>
+                ) : orders.length === 0 ? (
+                  <tr><td colSpan={5} className="px-4 py-6 text-center text-white/20 font-mono text-[10px]">Sipariş bulunamadı</td></tr>
+                ) : orders.map(o => (
                   <tr key={o.id} className="border-b border-white/4 hover:bg-white/2 transition-colors">
                     <td className="px-4 py-2.5 text-primary/70 font-black">{o.id}</td>
-                    <td className="px-4 py-2.5 text-white/35">{o.date}</td>
+                    <td className="px-4 py-2.5 text-white/35">{new Date(o.createdAt).toLocaleDateString("tr-TR")}</td>
                     <td className="px-4 py-2.5 font-black text-white/70">{fmt(o.total)} ₺</td>
-                    <td className="px-4 py-2.5 text-white/35">{o.items} ürün</td>
+                    <td className="px-4 py-2.5 text-white/35">{o.itemCount} ürün</td>
                     <td className="px-4 py-2.5">
                       <span className="px-1.5 py-0.5 text-[8px] font-black uppercase"
                         style={{ background: `${ORDER_STATUS_COLORS[o.status]}15`, border: `1px solid ${ORDER_STATUS_COLORS[o.status]}30`, color: ORDER_STATUS_COLORS[o.status], clipPath: clip(3) }}>

@@ -21,6 +21,8 @@ export const ListProductsQueryParams = zod.object({
   category: zod.coerce.string().optional(),
   featured: zod.coerce.boolean().optional(),
   newArrival: zod.coerce.boolean().optional(),
+  isReadySystem: zod.coerce.boolean().optional(),
+  brand: zod.coerce.string().optional(),
   search: zod.coerce.string().optional(),
   minPrice: zod.coerce.number().optional(),
   maxPrice: zod.coerce.number().optional(),

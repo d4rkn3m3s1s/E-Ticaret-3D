@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, sql, desc, lte, asc, and, gte, like, ilike, or } from "drizzle-orm";
-import { db, productsTable, categoriesTable, cartItemsTable, ordersTable, couponsTable, bannersTable, reviewsTable, flashSalesTable, newsletterTable, priceAlertsTable, stockNotificationsTable, contentBlocksTable, brandPagesTable } from "@workspace/db";
+import { db, productsTable, categoriesTable, cartItemsTable, ordersTable, couponsTable, bannersTable, reviewsTable, flashSalesTable, newsletterTable, priceAlertsTable, stockNotificationsTable, contentBlocksTable, brandPagesTable, customersTable } from "@workspace/db";
 
 const router: IRouter = Router();
 
@@ -513,72 +513,72 @@ router.get("/admin/export/products", async (_req, res): Promise<void> => {
   res.send("\uFEFF" + csv);
 });
 
-// ── In-memory customers store ─────────────────────────────────────────────────
-let customerIdSeq = 100;
-let customers: Array<{
-  id: number; code: string; name: string; company?: string; type: string;
-  email?: string; phone?: string; address?: string; city?: string; district?: string;
-  taxId?: string; taxOffice?: string; notes?: string; creditLimit: number; balance: number;
-  createdAt: string;
-}> = [
-  { id: 1, code: "MUS-001", name: "Ahmet Yılmaz", company: undefined, type: "bireysel", email: "ahmet@email.com", phone: "0532 111 22 33", address: "Kadıköy Mah.", city: "İstanbul", district: "Kadıköy", taxId: undefined, taxOffice: undefined, notes: "VIP müşteri", creditLimit: 50000, balance: 12500, createdAt: "2024-01-15T10:00:00" },
-  { id: 2, code: "MUS-002", name: "Elif Kaya", company: undefined, type: "bireysel", email: "elif@email.com", phone: "0544 333 44 55", address: "Çankaya Mah.", city: "Ankara", district: "Çankaya", taxId: undefined, taxOffice: undefined, notes: "", creditLimit: 20000, balance: 3200, createdAt: "2024-02-01T09:00:00" },
-  { id: 3, code: "MUS-003", name: "Mert Demir", company: "TechSol A.Ş.", type: "kurumsal", email: "mert@techsol.com", phone: "0212 555 66 77", address: "Maslak Cad. No:10", city: "İstanbul", district: "Sarıyer", taxId: "1234567890", taxOffice: "Maslak VD", notes: "Kurumsal sözleşme var", creditLimit: 200000, balance: -45000, createdAt: "2024-01-20T14:00:00" },
-  { id: 4, code: "MUS-004", name: "Zeynep Çelik", company: undefined, type: "bireysel", email: "zeynep@email.com", phone: "0533 777 88 99", address: "Bornova Mah.", city: "İzmir", district: "Bornova", taxId: undefined, taxOffice: undefined, notes: "", creditLimit: 10000, balance: 0, createdAt: "2024-02-15T11:00:00" },
-  { id: 5, code: "MUS-005", name: "Can Arslan", company: "GameZone Ltd.", type: "kurumsal", email: "can@gamezone.com", phone: "0224 000 11 22", address: "Nilüfer Cad. No:5", city: "Bursa", district: "Nilüfer", taxId: "9876543210", taxOffice: "Nilüfer VD", notes: "Bayilik anlaşması", creditLimit: 500000, balance: 87000, createdAt: "2023-12-10T08:00:00" },
-  { id: 6, code: "MUS-006", name: "Selin Öztürk", company: undefined, type: "bireysel", email: "selin@email.com", phone: "0505 222 33 44", address: "Muratpaşa Mah.", city: "Antalya", district: "Muratpaşa", taxId: undefined, taxOffice: undefined, notes: "", creditLimit: 15000, balance: 5600, createdAt: "2024-03-01T15:00:00" },
-];
+// ── Seed customers on first run ───────────────────────────────────────────────
+(async () => {
+  try {
+    const existing = await db.select({ id: customersTable.id }).from(customersTable).limit(1);
+    if (existing.length === 0) {
+      await db.insert(customersTable).values([
+        { code: "MUS-001", name: "Ahmet Yılmaz", type: "bireysel", email: "ahmet@email.com", phone: "0532 111 22 33", address: "Kadıköy Mah.", city: "İstanbul", district: "Kadıköy", notes: "VIP müşteri", creditLimit: 50000, balance: 12500 },
+        { code: "MUS-002", name: "Elif Kaya", type: "bireysel", email: "elif@email.com", phone: "0544 333 44 55", address: "Çankaya Mah.", city: "Ankara", district: "Çankaya", notes: "", creditLimit: 20000, balance: 3200 },
+        { code: "MUS-003", name: "Mert Demir", company: "TechSol A.Ş.", type: "kurumsal", email: "mert@techsol.com", phone: "0212 555 66 77", address: "Maslak Cad. No:10", city: "İstanbul", district: "Sarıyer", taxId: "1234567890", taxOffice: "Maslak VD", notes: "Kurumsal sözleşme var", creditLimit: 200000, balance: -45000 },
+        { code: "MUS-004", name: "Zeynep Çelik", type: "bireysel", email: "zeynep@email.com", phone: "0533 777 88 99", address: "Bornova Mah.", city: "İzmir", district: "Bornova", notes: "", creditLimit: 10000, balance: 0 },
+        { code: "MUS-005", name: "Can Arslan", company: "GameZone Ltd.", type: "kurumsal", email: "can@gamezone.com", phone: "0224 000 11 22", address: "Nilüfer Cad. No:5", city: "Bursa", district: "Nilüfer", taxId: "9876543210", taxOffice: "Nilüfer VD", notes: "Bayilik anlaşması", creditLimit: 500000, balance: 87000 },
+        { code: "MUS-006", name: "Selin Öztürk", type: "bireysel", email: "selin@email.com", phone: "0505 222 33 44", address: "Muratpaşa Mah.", city: "Antalya", district: "Muratpaşa", notes: "", creditLimit: 15000, balance: 5600 },
+      ]);
+    }
+  } catch {}
+})();
 
 // ── GET /admin/customers ──────────────────────────────────────────────────────
-router.get("/admin/customers", (req, res): void => {
-  const search = typeof req.query.search === "string" ? req.query.search.toLowerCase() : undefined;
-  const type = typeof req.query.type === "string" ? req.query.type : undefined;
+router.get("/admin/customers", async (req, res): Promise<void> => {
+  const search = typeof req.query.search === "string" ? req.query.search : undefined;
+  const type = typeof req.query.type === "string" && req.query.type !== "all" ? req.query.type : undefined;
 
-  let result = [...customers];
-  if (search) result = result.filter(c =>
-    c.name.toLowerCase().includes(search) ||
-    (c.company ?? "").toLowerCase().includes(search) ||
-    (c.email ?? "").toLowerCase().includes(search) ||
-    c.code.toLowerCase().includes(search)
-  );
-  if (type && type !== "all") result = result.filter(c => c.type === type);
-  res.json(result);
+  const conditions = [];
+  if (search) conditions.push(or(ilike(customersTable.name, `%${search}%`), ilike(customersTable.code, `%${search}%`), ilike(customersTable.email, `%${search}%`), ilike(customersTable.company, `%${search}%`)));
+  if (type) conditions.push(eq(customersTable.type, type));
+
+  const rows = await db.select().from(customersTable).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(customersTable.createdAt));
+  res.json(rows);
 });
 
 // ── POST /admin/customers ─────────────────────────────────────────────────────
-router.post("/admin/customers", (req, res): void => {
+router.post("/admin/customers", async (req, res): Promise<void> => {
   const { name, company, type, email, phone, address, city, district, taxId, taxOffice, notes, creditLimit } = req.body;
   if (!name) { res.status(400).json({ error: "Ad gerekli" }); return; }
-  const id = ++customerIdSeq;
-  const code = `MUS-${String(id).padStart(3, "0")}`;
-  const customer = { id, code, name, company, type: type ?? "bireysel", email, phone, address, city, district, taxId, taxOffice, notes, creditLimit: Number(creditLimit) || 0, balance: 0, createdAt: new Date().toISOString() };
-  customers.push(customer);
+  const [last] = await db.select({ id: customersTable.id }).from(customersTable).orderBy(desc(customersTable.id)).limit(1);
+  const nextId = (last?.id ?? 0) + 1;
+  const code = `MUS-${String(nextId).padStart(3, "0")}`;
+  const [customer] = await db.insert(customersTable).values({ code, name, company, type: type ?? "bireysel", email, phone, address, city, district, taxId, taxOffice, notes, creditLimit: Number(creditLimit) || 0, balance: 0 }).returning();
   res.status(201).json(customer);
 });
 
 // ── PUT /admin/customers/:id ──────────────────────────────────────────────────
-router.put("/admin/customers/:id", (req, res): void => {
+router.put("/admin/customers/:id", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id);
-  const idx = customers.findIndex(c => c.id === id);
-  if (idx === -1) { res.status(404).json({ error: "Müşteri bulunamadı" }); return; }
-  customers[idx] = { ...customers[idx], ...req.body, id, code: customers[idx].code, balance: customers[idx].balance, createdAt: customers[idx].createdAt };
-  res.json(customers[idx]);
+  const [existing] = await db.select().from(customersTable).where(eq(customersTable.id, id));
+  if (!existing) { res.status(404).json({ error: "Müşteri bulunamadı" }); return; }
+  const { name, company, type, email, phone, address, city, district, taxId, taxOffice, notes, creditLimit } = req.body;
+  const [updated] = await db.update(customersTable).set({ name, company, type, email, phone, address, city, district, taxId, taxOffice, notes, creditLimit: Number(creditLimit) || existing.creditLimit }).where(eq(customersTable.id, id)).returning();
+  res.json(updated);
 });
 
 // ── DELETE /admin/customers/:id ───────────────────────────────────────────────
-router.delete("/admin/customers/:id", (req, res): void => {
+router.delete("/admin/customers/:id", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id);
-  customers = customers.filter(c => c.id !== id);
+  await db.delete(customersTable).where(eq(customersTable.id, id));
   res.status(204).send();
 });
 
 // ── PATCH /admin/customers/:id/balance ───────────────────────────────────────
-router.patch("/admin/customers/:id/balance", (req, res): void => {
+router.patch("/admin/customers/:id/balance", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id);
-  const customer = customers.find(c => c.id === id);
-  if (!customer) { res.status(404).json({ error: "Müşteri bulunamadı" }); return; }
-  customer.balance += Number(req.body.amount) || 0;
-  res.json(customer);
+  const [existing] = await db.select().from(customersTable).where(eq(customersTable.id, id));
+  if (!existing) { res.status(404).json({ error: "Müşteri bulunamadı" }); return; }
+  const newBalance = existing.balance + (Number(req.body.amount) || 0);
+  const [updated] = await db.update(customersTable).set({ balance: newBalance }).where(eq(customersTable.id, id)).returning();
+  res.json(updated);
 });
 
 // ── GET /admin/export/orders ──────────────────────────────────────────────────

@@ -45,12 +45,14 @@ router.get("/products", async (req, res): Promise<void> => {
     return;
   }
 
-  const { category, featured, newArrival, search, minPrice, maxPrice, sort, limit = 50, offset = 0 } = parsed.data;
+  const { category, featured, newArrival, isReadySystem, brand, search, minPrice, maxPrice, sort, limit = 50, offset = 0 } = parsed.data;
 
   const conditions = [];
   if (category) conditions.push(eq(categoriesTable.slug, category));
   if (featured !== undefined) conditions.push(eq(productsTable.featured, featured));
   if (newArrival !== undefined) conditions.push(eq(productsTable.newArrival, newArrival));
+  if (isReadySystem !== undefined) conditions.push(eq(productsTable.isReadySystem, isReadySystem));
+  if (brand) conditions.push(ilike(productsTable.brand, brand));
   if (search) conditions.push(ilike(productsTable.name, `%${search}%`));
   if (minPrice !== undefined) conditions.push(gte(productsTable.price, minPrice));
   if (maxPrice !== undefined) conditions.push(lte(productsTable.price, maxPrice));

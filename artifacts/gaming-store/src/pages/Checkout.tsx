@@ -9,27 +9,40 @@ import {
   Tag, Check
 } from "lucide-react";
 
-const VALID_COUPONS: Record<string, number> = {
-  "TEKDEN10": 10, "GAMING20": 20, "YENI15": 15, "FLASH25": 25,
-};
-
 function CouponInput({ total, onApply, appliedDiscount }: {
-  total: number; onApply: (discount: number) => void; appliedDiscount: number;
+  total: number; onApply: (discount: number, couponCode?: string) => void; appliedDiscount: number;
 }) {
   const [code, setCode] = useState("");
-  const [status, setStatus] = useState<"idle"|"ok"|"error">("idle");
+  const [status, setStatus] = useState<"idle"|"ok"|"error"|"loading">("idle");
   const [msg, setMsg] = useState("");
 
-  const apply = () => {
-    const pct = VALID_COUPONS[code.toUpperCase().trim()];
-    if (pct) {
-      onApply(pct);
-      setStatus("ok");
-      setMsg(`%${pct} indirim uygulandı — ${Math.round(total * pct / 100).toLocaleString("tr-TR")} ₺ tasarruf!`);
-    } else {
-      onApply(0);
+  const apply = async () => {
+    const trimmed = code.toUpperCase().trim();
+    if (!trimmed) return;
+    setStatus("loading");
+    try {
+      const r = await fetch(`${BASE}/api/coupons/validate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: trimmed, cartTotal: total }),
+      });
+      const data = await r.json();
+      if (!r.ok) {
+        onApply(0);
+        setStatus("error");
+        setMsg(data.error ?? "Geçersiz kupon kodu.");
+      } else {
+        const pct = data.type === "percent" ? data.discount : 0;
+        onApply(pct, data.code);
+        setStatus("ok");
+        const label = data.type === "percent"
+          ? `%${data.discount} indirim uygulandı — ${Math.round(total * data.discount / 100).toLocaleString("tr-TR")} ₺ tasarruf!`
+          : `${data.discountAmount?.toLocaleString("tr-TR") ?? ""} ₺ indirim uygulandı!`;
+        setMsg(label);
+      }
+    } catch {
       setStatus("error");
-      setMsg("Geçersiz kupon kodu.");
+      setMsg("Kupon doğrulanamadı, lütfen tekrar deneyin.");
     }
   };
 
@@ -57,10 +70,13 @@ function CouponInput({ total, onApply, appliedDiscount }: {
           <>
             <div className="flex gap-2">
               <input value={code} onChange={e => setCode(e.target.value)} onKeyDown={e => e.key === "Enter" && apply()}
-                placeholder="Kupon kodunu girin..." className="flex-1 px-2.5 py-1.5 text-[10px] font-mono bg-black/40 border border-white/8 focus:border-primary/40 text-white/60 placeholder:text-white/15 outline-none transition-colors uppercase tracking-wider"
+                disabled={status === "loading"}
+                placeholder="Kupon kodunu girin..." className="flex-1 px-2.5 py-1.5 text-[10px] font-mono bg-black/40 border border-white/8 focus:border-primary/40 text-white/60 placeholder:text-white/15 outline-none transition-colors uppercase tracking-wider disabled:opacity-50"
                 style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }} />
-              <button onClick={apply} className="px-3 py-1.5 text-[9px] font-black text-black bg-primary hover:bg-primary/90 transition-colors uppercase tracking-wider"
-                style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}>Uygula</button>
+              <button onClick={apply} disabled={status === "loading"} className="px-3 py-1.5 text-[9px] font-black text-black bg-primary hover:bg-primary/90 transition-colors uppercase tracking-wider disabled:opacity-60"
+                style={{ clipPath: "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px))" }}>
+                {status === "loading" ? "..." : "Uygula"}
+              </button>
             </div>
             {status === "error" && <div className="text-[8px] text-red-400 font-mono mt-1.5">{msg}</div>}
           </>
