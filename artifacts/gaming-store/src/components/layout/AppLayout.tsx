@@ -34,6 +34,7 @@ import { CyberLiveChat } from "@/components/CyberLiveChat";
 import { CyberNewsletterPopup } from "@/components/CyberNewsletterPopup";
 import { CyberScrollProgress } from "@/components/CyberScrollProgress";
 import { CyberChatBubble } from "@/components/CyberChatBubble";
+import { CyberComparisonDrawer } from "@/components/CyberComparisonDrawer";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -80,6 +81,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       <CyberNewsletterPopup />
       <CyberScrollProgress showPercent />
       <CyberChatBubble />
+      <CyberComparisonDrawer />
     </div>
   );
 }

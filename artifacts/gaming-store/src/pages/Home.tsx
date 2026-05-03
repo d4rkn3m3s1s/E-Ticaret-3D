@@ -87,6 +87,9 @@ import { CyberGameShowcase } from "@/components/CyberGameCard";
 import { CyberTechNews } from "@/components/CyberTechNews";
 import { CyberTopSellers } from "@/components/CyberTopSellers";
 import { CyberYouMightLike } from "@/components/CyberYouMightLike";
+import { CyberGiftGuide } from "@/components/CyberGiftGuide";
+import { CyberProductReels } from "@/components/CyberProductReels";
+import { CyberBudgetBuilder } from "@/components/CyberBudgetBuilder";
 
 const FALLBACK_IMAGE = "/images/placeholder.png";
 

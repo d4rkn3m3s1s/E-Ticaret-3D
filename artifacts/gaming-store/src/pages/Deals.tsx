@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { FlashDealGrid } from "@/components/FlashDealGrid";
+import { CyberSearchFilter } from "@/components/CyberSearchFilter";
+import { CyberGiftGuide } from "@/components/CyberGiftGuide";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 async function apiFetch(path: string) {
