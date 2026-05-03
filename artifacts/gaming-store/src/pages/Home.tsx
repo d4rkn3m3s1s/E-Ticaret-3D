@@ -54,6 +54,28 @@ function RecentlyViewedCard({ id }: { id: number }) {
 
 const HOME_BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 
+function QuickPicksSection() {
+  const { data: featuredProducts } = useGetFeaturedProducts();
+  const picks = featuredProducts?.slice(0, 4) ?? [];
+  if (!picks.length) return null;
+  return (
+    <section className="container mx-auto px-4 py-2">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {picks.map((p) => (
+          <Link key={p.id} href={`/products/${p.id}`}>
+            <div className="p-3 bg-[#0d0d0d] border border-white/8 hover:border-primary/40 transition-all"
+              style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+              <div className="text-[8px] font-mono text-primary/50 uppercase mb-1">Öne Çıkan</div>
+              <div className="text-xs font-bold text-white/70 line-clamp-2" style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>{p.name}</div>
+              <div className="mt-2 font-mono font-black text-primary text-sm">{p.price.toLocaleString("tr-TR")} ₺</div>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
@@ -323,6 +345,8 @@ export function Home() {
           </div>
         </div>
       </div>
+
+      <QuickPicksSection />
 
       {/* ── Brand logos strip ── */}
       <div className="container mx-auto px-4 py-6">

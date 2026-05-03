@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
+const PRODUCTS_BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+
 function RecentlyViewedStrip({ ids, products }: { ids: number[]; products: { id: number; name: string; price: number; imageUrl?: string; brand?: string }[] }) {
   const recentProducts = ids.map(id => products.find(p => p.id === id)).filter(Boolean);
   if (recentProducts.length === 0) return null;
@@ -133,6 +135,8 @@ export function Products() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [visibleCount, setVisibleCount] = useState(12);
   const [compareIds, setCompareIds] = useState<number[]>([]);
+  const [priceAlertEmail, setPriceAlertEmail] = useState("");
+  const [priceAlertProduct, setPriceAlertProduct] = useState<string>("");
   const [recentlyViewed, setRecentlyViewed] = useState<number[]>(() => {
     try { return JSON.parse(localStorage.getItem("tg_recently_viewed") ?? "[]"); } catch { return []; }
   });
@@ -203,6 +207,17 @@ export function Products() {
 
   const toggleBrand = (b: string) =>
     setSelectedBrands((prev) => prev.includes(b) ? prev.filter((x) => x !== b) : [...prev, b]);
+
+  const savePriceAlert = async () => {
+    if (!priceAlertEmail || !priceAlertProduct) return;
+    await fetch(`${PRODUCTS_BASE}/api/price-alerts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: priceAlertEmail, productId: Number(priceAlertProduct) }),
+    });
+    setPriceAlertEmail("");
+    setPriceAlertProduct("");
+  };
 
   return (
     <div className="container mx-auto px-4 py-8">

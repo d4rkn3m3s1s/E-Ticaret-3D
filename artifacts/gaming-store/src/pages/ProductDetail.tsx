@@ -17,7 +17,6 @@ import { PriceAlertModal } from "@/components/PriceAlertModal";
 import { ShippingCountdown } from "@/components/ShippingCountdown";
 
 function RecentCard({ id }: { id: number }) {
-  const { data: p } = useListProducts({ limit: 50 } as any, { query: { enabled: false } });
   const { data: prod } = useGetProduct(id, { query: { enabled: !!id } });
   if (!prod) return <div className="h-24 bg-white/2 border border-white/6 animate-pulse" style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }} />;
   return (
@@ -36,7 +35,6 @@ function RecentCard({ id }: { id: number }) {
       </div>
     </Link>
   );
-  void p;
 }
 
 export function ProductDetail() {
