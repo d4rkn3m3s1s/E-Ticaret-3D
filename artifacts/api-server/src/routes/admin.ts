@@ -380,20 +380,20 @@ router.put("/admin/products/:id/newArrival", async (req, res): Promise<void> => 
 // ── GET /admin/orders/:id ─────────────────────────────────────────────────────
 const orderItemPool = [
   { name: "ASUS ROG STRIX RTX 4080 Super", brand: "ASUS", price: 32999, imageUrl: "/images/gpu.png" },
-  { name: "ASUS TUF Gaming RTX 4070 Ti", brand: "ASUS", price: 24999, imageUrl: "/images/gpu2.png" },
   { name: "AMD Ryzen 9 7900X", brand: "AMD", price: 8999, imageUrl: "/images/cpu.png" },
-  { name: "AMD Ryzen 7 7800X3D", brand: "AMD", price: 13999, imageUrl: "/images/cpu2.png" },
   { name: "Corsair Vengeance DDR5 32GB", brand: "Corsair", price: 3299, imageUrl: "/images/ram.png" },
-  { name: "G.Skill Trident Z5 RGB 64GB", brand: "G.Skill", price: 5999, imageUrl: "/images/ram2.png" },
   { name: "Samsung 980 Pro 2TB NVMe", brand: "Samsung", price: 2499, imageUrl: "/images/ssd.png" },
-  { name: "WD Black SN850X 4TB NVMe", brand: "Western Digital", price: 4999, imageUrl: "/images/ssd2.png" },
   { name: "MSI MEG X670E GODLIKE", brand: "MSI", price: 14999, imageUrl: "/images/mb.png" },
-  { name: "ASUS ROG Strix Z790-E", brand: "ASUS", price: 12999, imageUrl: "/images/mb2.png" },
   { name: "Noctua NH-D15 CPU Cooler", brand: "Noctua", price: 1799, imageUrl: "/images/cooler.png" },
-  { name: "DeepCool LS720 AIO", brand: "DeepCool", price: 2999, imageUrl: "/images/cooler2.png" },
   { name: "Corsair HX1000i 1000W PSU", brand: "Corsair", price: 3599, imageUrl: "/images/psu.png" },
-  { name: "Seasonic Vertex PX-1300", brand: "Seasonic", price: 6299, imageUrl: "/images/psu2.png" },
   { name: "Lian Li O11 Dynamic EVO", brand: "Lian Li", price: 2999, imageUrl: "/images/case.png" },
+  { name: "ASUS TUF Gaming RTX 4070 Ti", brand: "ASUS", price: 24999, imageUrl: "/images/gpu2.png" },
+  { name: "AMD Ryzen 7 7800X3D", brand: "AMD", price: 13999, imageUrl: "/images/cpu2.png" },
+  { name: "G.Skill Trident Z5 RGB 64GB", brand: "G.Skill", price: 5999, imageUrl: "/images/ram2.png" },
+  { name: "WD Black SN850X 4TB NVMe", brand: "Western Digital", price: 4999, imageUrl: "/images/ssd2.png" },
+  { name: "ASUS ROG Strix Z790-E", brand: "ASUS", price: 12999, imageUrl: "/images/mb2.png" },
+  { name: "DeepCool LS720 AIO", brand: "DeepCool", price: 2999, imageUrl: "/images/cooler2.png" },
+  { name: "Seasonic Vertex PX-1300", brand: "Seasonic", price: 6299, imageUrl: "/images/psu2.png" },
   { name: "NZXT H9 Flow", brand: "NZXT", price: 4599, imageUrl: "/images/case2.png" },
 ];
 const districts: Record<string, string[]> = {
