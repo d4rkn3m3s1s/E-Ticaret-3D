@@ -10,6 +10,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
 
+const FALLBACK_IMAGE = "/images/placeholder.png";
+
 const menuSections = [
   {
     heading: "İŞLEM & PERFORMANS",
@@ -84,7 +86,7 @@ export function Navbar() {
 
   const { data: searchResults } = useListProducts(
     { search: searchQuery, limit: 6 } as any,
-    { query: { enabled: searchQuery.length >= 2 } }
+    { query: { enabled: searchQuery.length >= 2, queryKey: ["search-products", searchQuery] } }
   );
 
   useEffect(() => {
@@ -225,7 +227,7 @@ export function Navbar() {
                             <div className="group flex items-center gap-3 px-3 py-2.5 hover:bg-white/4 border-b border-white/4 last:border-0 cursor-pointer transition-colors"
                               onClick={() => setSearchOpen(false)}>
                               <div className="w-9 h-9 bg-black/60 flex items-center justify-center border border-white/5 shrink-0">
-                                <img src={product.imageUrl} alt={product.name}
+                                <img src={product.imageUrl || FALLBACK_IMAGE} alt={product.name}
                                   className="max-w-full max-h-full object-contain p-0.5" />
                               </div>
                               <div className="flex-1 min-w-0">

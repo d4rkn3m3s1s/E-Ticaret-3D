@@ -11,6 +11,8 @@ import { useWishlist } from "@/hooks/useWishlist";
 import { useCompare } from "@/hooks/useCompare";
 import { QuickViewModal } from "@/components/QuickViewModal";
 
+const FALLBACK_IMAGE = "/images/placeholder.png";
+
 interface ProductCardProps {
   product: Product;
 }
@@ -145,9 +147,14 @@ export function ProductCard({ product }: ProductCardProps) {
               )}
 
               <motion.img
-                src={product.imageUrl}
+                src={product.imageUrl || FALLBACK_IMAGE}
                 alt={product.name}
                 className="w-full h-full object-contain p-4 z-10 relative"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (img.src.endsWith(FALLBACK_IMAGE)) return;
+                  img.src = FALLBACK_IMAGE;
+                }}
                 whileHover={{ scale: 1.08 }}
                 transition={{ duration: 0.35 }}
               />

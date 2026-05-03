@@ -8,6 +8,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useWishlist } from "@/hooks/useWishlist";
 import { Heart } from "lucide-react";
 
+const FALLBACK_IMAGE = "/images/placeholder.png";
+
 interface QuickViewModalProps {
   product: Product | null;
   onClose: () => void;
@@ -84,9 +86,14 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
                   </div>
                 )}
                 <motion.img
-                  src={product.imageUrl}
+                  src={product.imageUrl || FALLBACK_IMAGE}
                   alt={product.name}
                   className="max-h-[200px] object-contain drop-shadow-2xl relative z-10"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (img.src.endsWith(FALLBACK_IMAGE)) return;
+                    img.src = FALLBACK_IMAGE;
+                  }}
                   initial={{ scale: 0.8 }}
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", stiffness: 300 }}

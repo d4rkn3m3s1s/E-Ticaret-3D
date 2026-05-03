@@ -8,6 +8,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getGetCartQueryKey } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 
+const FALLBACK_IMAGE = "/images/placeholder.png";
+
 function pad(n: number) {
   return String(n).padStart(2, "0");
 }
@@ -86,9 +88,14 @@ export function FlashDeal() {
               </div>
             )}
             <img
-              src={deal.imageUrl}
+              src={deal.imageUrl || FALLBACK_IMAGE}
               alt={deal.name}
               className="object-contain max-h-full max-w-full drop-shadow-2xl group-hover:scale-105 transition-transform duration-300"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (img.src.endsWith(FALLBACK_IMAGE)) return;
+                img.src = FALLBACK_IMAGE;
+              }}
             />
           </div>
         </Link>

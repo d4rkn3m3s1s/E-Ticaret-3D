@@ -28,6 +28,8 @@ import { CampaignCountdown } from "@/components/CampaignCountdown";
 import { CompareBar } from "@/components/CompareBar";
 import { StockNotifyModal } from "@/components/StockNotifyModal";
 
+const FALLBACK_IMAGE = "/images/placeholder.png";
+
 function RecentlyViewedCard({ id }: { id: number }) {
   const { data: product } = useGetProduct(id, { query: { enabled: !!id, queryKey: ["product", id] } });
   if (!product) return null;
@@ -474,7 +476,7 @@ export function Home() {
                       <div className="w-12 h-12 flex items-center justify-center border border-white/8 group-hover:border-white/20 transition-all"
                         style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
                         {category.imageUrl ? (
-                          <img src={category.imageUrl} alt={category.name} className="w-7 h-7 object-contain" />
+                          <img src={category.imageUrl || FALLBACK_IMAGE} alt={category.name} className="w-7 h-7 object-contain" />
                         ) : (
                           <Cpu className="w-6 h-6" style={{ color: c }} />
                         )}

@@ -14,6 +14,8 @@ interface StickyATCBarProps {
   inCompare: boolean;
 }
 
+const FALLBACK_IMAGE = "/images/placeholder.png";
+
 export function StickyATCBar({
   product, anchorRef, onAddToCart, isPending,
   onWishlist, inWishlist, onCompare, inCompare,
@@ -50,7 +52,16 @@ export function StickyATCBar({
             {/* Product info */}
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <div className="w-9 h-9 bg-black/60 border border-white/8 flex items-center justify-center shrink-0">
-                <img src={product.imageUrl} alt={product.name} className="max-w-full max-h-full object-contain p-0.5" />
+                <img
+                  src={product.imageUrl || FALLBACK_IMAGE}
+                  alt={product.name}
+                  className="max-w-full max-h-full object-contain p-0.5"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (img.src.endsWith(FALLBACK_IMAGE)) return;
+                    img.src = FALLBACK_IMAGE;
+                  }}
+                />
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-white/70 truncate"
