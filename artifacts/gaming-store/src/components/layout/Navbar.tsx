@@ -10,6 +10,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
 import { useWishlist } from "@/hooks/useWishlist";
+import { NotificationCenter } from "@/components/NotificationCenter";
+import { CyberFlashSaleBanner } from "@/components/CyberFlashSaleBanner";
 
 const FALLBACK_IMAGE = "/images/placeholder.png";
 
@@ -129,6 +131,8 @@ export function Navbar() {
       style={{ boxShadow: "0 1px 0 rgba(0,255,65,0.15), 0 4px 24px rgba(0,0,0,0.8)" }}>
       {/* Top accent line */}
       <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-primary to-transparent opacity-70" />
+      {/* Flash Sale Banner */}
+      <CyberFlashSaleBanner discount={25} label="FLASH SATIŞ — Seçili ürünlerde" />
 
       <div className="container mx-auto flex h-14 items-center px-4 gap-6">
         {/* Mobile hamburger */}
@@ -175,6 +179,8 @@ export function Navbar() {
             { label: "Fırsatlar", href: "/deals", accent: false },
             { label: "⚡ Flash", href: "/flash-sales", accent: true },
             { label: "Blog", href: "/blog", accent: false },
+            { label: "Topluluk", href: "/community", accent: false },
+            { label: "📊 Stats", href: "/stats", accent: false },
             { label: "⚙ PC Kur", href: "/build", accent: true },
           ].map((item) => (
             <Link key={item.label} href={item.href}
@@ -345,6 +351,11 @@ export function Navbar() {
           <span className="text-[9px] font-mono text-white/25">
             <OnlineCounter /> aktif
           </span>
+        </div>
+
+        {/* Notification Center */}
+        <div className="hidden md:block">
+          <NotificationCenter />
         </div>
 
         {/* Admin shortcut */}
@@ -538,6 +549,11 @@ export function Navbar() {
                   { label: "Kategoriler", href: "/categories" },
                   { label: "Fırsatlar", href: "/deals" },
                   { label: "Blog & Rehberler", href: "/blog" },
+                  { label: "Gaming Haberleri", href: "/news" },
+                  { label: "Setup Galerisi", href: "/gaming-setup" },
+                  { label: "Liderlik Tablosu", href: "/leaderboard" },
+                  { label: "Puan Sistemi", href: "/loyalty" },
+                  { label: "Arkadaşını Davet Et", href: "/referral" },
                   { label: "İade & Değişim", href: "/returns" },
                   { label: "Favoriler", href: "/wishlist" },
                   { label: "Sipariş Takip", href: "/order-tracking" },

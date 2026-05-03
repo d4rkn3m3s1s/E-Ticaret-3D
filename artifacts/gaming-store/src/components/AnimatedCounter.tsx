@@ -1,37 +1,37 @@
 import { useEffect, useRef, useState } from "react";
+import { useInView } from "framer-motion";
 
-interface AnimatedCounterProps {
-  target: number;
+interface Props {
+  from?: number;
+  to: number;
   duration?: number;
-  suffix?: string;
+  decimals?: number;
   prefix?: string;
+  suffix?: string;
+  className?: string;
 }
 
-export function AnimatedCounter({ target, duration = 1800, suffix = "", prefix = "" }: AnimatedCounterProps) {
-  const [count, setCount] = useState(0);
-  const [started, setStarted] = useState(false);
+export function AnimatedCounter({ from = 0, to, duration = 1.5, decimals = 0, prefix = "", suffix = "", className = "" }: Props) {
+  const [value, setValue] = useState(from);
   const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true });
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { setStarted(true); observer.disconnect(); } },
-      { threshold: 0.3 }
-    );
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!started) return;
-    const startTime = performance.now();
-    const tick = (now: number) => {
-      const progress = Math.min((now - startTime) / duration, 1);
+    if (!inView) return;
+    const start = Date.now();
+    const step = () => {
+      const elapsed = (Date.now() - start) / 1000;
+      const progress = Math.min(1, elapsed / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setCount(Math.round(eased * target));
-      if (progress < 1) requestAnimationFrame(tick);
+      setValue(from + (to - from) * eased);
+      if (progress < 1) requestAnimationFrame(step);
     };
-    requestAnimationFrame(tick);
-  }, [started, target, duration]);
+    requestAnimationFrame(step);
+  }, [inView, from, to, duration]);
 
-  return <span ref={ref}>{prefix}{count.toLocaleString("tr-TR")}{suffix}</span>;
+  return (
+    <span ref={ref} className={className}>
+      {prefix}{value.toFixed(decimals)}{suffix}
+    </span>
+  );
 }

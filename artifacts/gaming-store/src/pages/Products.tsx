@@ -7,6 +7,7 @@ import {
   Search, SlidersHorizontal, X, ChevronDown, LayoutGrid, List,
   Tag, Zap, Star, Package, TrendingUp, Scale, Trash2, Clock, Bell
 } from "lucide-react";
+import { QuickFilters } from "@/components/QuickFilters";
 import { motion, AnimatePresence } from "framer-motion";
 
 const PRODUCTS_BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
@@ -254,6 +255,19 @@ export function Products() {
           </div>
         </div>
       )}
+
+      {/* Quick Filters */}
+      <div className="mb-5">
+        <QuickFilters
+          active={discountOnly ? "on-sale" : inStockOnly ? "in-stock" : newArrival ? "new" : featured ? "popular" : ""}
+          onSelect={(val) => {
+            setDiscountOnly(val === "on-sale");
+            setInStockOnly(val === "in-stock");
+            setNewArrival(val === "new");
+            setFeatured(val === "popular");
+          }}
+        />
+      </div>
 
       {/* Header */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-7">

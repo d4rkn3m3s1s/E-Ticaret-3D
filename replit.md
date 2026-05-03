@@ -79,6 +79,22 @@ Express 5 REST API backed by PostgreSQL.
 - `bundle_deals` — admin-managed product bundles with pricing/discount (title, description, badge, productIds, discountType, discountPercent/Amount, accentColor, endsAt)
 - `wishlist_items` — server-backed wishlist (sessionId, productId, priceAtAdd)
 
+## Cyber UI Component Library (90 Components)
+
+All located in `artifacts/gaming-store/src/components/Cyber*.tsx`. Key components integrated across pages:
+
+**Home.tsx:** CyberFlashSaleBanner (Navbar), CyberGameShowcase, CyberTechNews, CyberTopSellers, CyberYouMightLike, CyberAIRecommend, CyberCountdown, CyberDealOfDay, CyberNewArrivals, CyberBrandShowcase, CyberFAQ, CyberCategoryShowcase, CyberTrustBadges
+
+**Stats.tsx:** CyberTechNews, CyberTopSellers, CyberAnalyticsCard, CyberCategoryMenu, CyberPriceHistory, CyberRadarChart, CyberBenchmarkBar, CyberSpeedTest, CyberCompareWidget, CyberOrderTracker, CyberHeatBar, CyberSystemStatus, CyberTerminal
+
+**Profile.tsx:** CyberCouponVault, CyberRecentlyViewed, CyberYouMightLike, CyberWallet, CyberPointsShop, CyberGamingStats, CyberWishlistPanel, CyberPriceDropAlert, CyberMilestoneTracker, CyberBadgeCollection, CyberInventoryGrid, CyberReferralPanel, CyberLoyaltyProgress
+
+**Community.tsx:** CyberLeaderboard, CyberNotificationFeed, CyberBuildsShowcase
+
+**AppLayout.tsx (global):** CyberScrollProgress, CyberChatBubble
+
+**New Components (Sprint T006):** CyberSearchFilter, CyberAnalyticsCard (rewritten), CyberPriceHistory (rewritten), CyberCouponVault, CyberRecentlyViewed, CyberYouMightLike
+
 ## New Features (8-hour Sprint)
 
 ### Storefront Features

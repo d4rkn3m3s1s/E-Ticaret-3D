@@ -8,6 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ShoppingCart, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Truck, RotateCcw, Zap, TrendingUp, Plus, Minus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ProductCard } from "@/components/ProductCard";
+import { CheckoutProgress } from "@/components/CheckoutProgress";
+import { CartUpsellStrip } from "@/components/CartUpsellStrip";
 
 export function Cart() {
   const sessionId = getSessionId();
@@ -102,6 +104,11 @@ export function Cart() {
 
   return (
     <div className="container mx-auto px-4 py-8 pb-24">
+      {/* Checkout Progress */}
+      <div className="max-w-lg mx-auto mb-8">
+        <CheckoutProgress currentStep={0} />
+      </div>
+
       {/* Header */}
       <div className="flex items-center gap-4 mb-8">
         <div className="p-2 border border-primary/30 bg-primary/8 relative"
@@ -518,6 +525,9 @@ export function Cart() {
                 </div>
               );
             })()}
+
+            {/* Upsell strip */}
+            <CartUpsellStrip cartTotal={finalTotal} />
 
             {/* Install plan */}
             <div className="border border-secondary/20 bg-secondary/4 p-4"

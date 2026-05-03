@@ -222,6 +222,17 @@ export function Footer() {
               ],
             },
             {
+              heading: "TOPLULUK",
+              links: [
+                { label: "🏆 Liderlik Tablosu", href: "/leaderboard" },
+                { label: "🎮 Setup Galerisi", href: "/gaming-setup" },
+                { label: "📰 Gaming Haberleri", href: "/news" },
+                { label: "💎 Puan Sistemi", href: "/loyalty" },
+                { label: "👥 Arkadaşını Davet Et", href: "/referral" },
+                { label: "Blog & Rehberler", href: "/blog" },
+              ],
+            },
+            {
               heading: "KURUMSAL",
               links: [
                 { label: "Hakkımızda", href: "/about" },
@@ -229,7 +240,6 @@ export function Footer() {
                 { label: "Kariyer", href: "#" },
                 { label: "Bayi Başvurusu", href: "#" },
                 { label: "OEM Paketler", href: "#" },
-                { label: "Blog & Rehberler", href: "/blog" },
               ],
             },
             {

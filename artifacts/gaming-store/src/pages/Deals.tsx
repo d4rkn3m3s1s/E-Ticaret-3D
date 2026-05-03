@@ -8,6 +8,7 @@ import {
   Copy, Check, ArrowRight, Timer, BarChart3, Gift, Percent, Bell,
 } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
+import { FlashDealGrid } from "@/components/FlashDealGrid";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 async function apiFetch(path: string) {
@@ -476,6 +477,18 @@ export function Deals() {
           </button>
         ))}
         {products.length > 0 && <span className="ml-auto text-[9px] font-mono text-white/25">{products.length} indirimli ürün</span>}
+      </div>
+
+      {/* Flash Deal Grid */}
+      <div className="mb-10">
+        <div className="flex items-center gap-3 mb-5">
+          <div className="p-1.5 border border-primary/30 bg-primary/8" style={{ clipPath: clip(4) }}>
+            <Zap className="h-3.5 w-3.5 text-primary" />
+          </div>
+          <h2 className="font-mono font-black text-xl tracking-wider">FLAŞ FIRSATLAR</h2>
+          <div className="flex-1 h-px bg-white/5" />
+        </div>
+        <FlashDealGrid />
       </div>
 
       {/* Deal Alarm Banner */}

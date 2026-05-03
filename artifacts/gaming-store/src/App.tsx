@@ -25,6 +25,15 @@ import { Search } from "@/pages/Search";
 import { FlashSalesPage } from "@/pages/FlashSalesPage";
 import { About } from "@/pages/About";
 import { FAQ } from "@/pages/FAQ";
+import { Referral } from "@/pages/Referral";
+import { Loyalty } from "@/pages/Loyalty";
+import { GamingSetup } from "@/pages/GamingSetup";
+import { GamingNews } from "@/pages/GamingNews";
+import { Leaderboard } from "@/pages/Leaderboard";
+import { Profile } from "@/pages/Profile";
+import { Tournaments } from "@/pages/Tournaments";
+import { Stats } from "@/pages/Stats";
+import { Community } from "@/pages/Community";
 import NotFound from "@/pages/not-found";
 
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -60,6 +69,15 @@ function StoreRouter() {
         <Route path="/flash-sales" component={FlashSalesPage} />
         <Route path="/about" component={About} />
         <Route path="/faq" component={FAQ} />
+        <Route path="/referral" component={Referral} />
+        <Route path="/loyalty" component={Loyalty} />
+        <Route path="/gaming-setup" component={GamingSetup} />
+        <Route path="/news" component={GamingNews} />
+        <Route path="/leaderboard" component={Leaderboard} />
+        <Route path="/profile" component={Profile} />
+        <Route path="/tournaments" component={Tournaments} />
+        <Route path="/stats" component={Stats} />
+        <Route path="/community" component={Community} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

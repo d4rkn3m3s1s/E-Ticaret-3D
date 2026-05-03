@@ -37,6 +37,56 @@ import { MostViewedProducts } from "@/components/MostViewedProducts";
 import { FlashSalesBanner } from "@/components/FlashSalesBanner";
 import { RecentlySoldTicker } from "@/components/RecentlySoldTicker";
 import { FeaturedReviews } from "@/components/FeaturedReviews";
+import { GameLeaderboard } from "@/components/GameLeaderboard";
+import { LiveStockCounter } from "@/components/LiveStockCounter";
+import { DailySpotlight } from "@/components/DailySpotlight";
+import { PlatformStats } from "@/components/PlatformStats";
+import { GamingChallenges } from "@/components/GamingChallenges";
+import { TrustBadges } from "@/components/TrustBadges";
+import { GamingAchievements } from "@/components/GamingAchievements";
+import { CategoryHeroBanner } from "@/components/CategoryHeroBanner";
+import { LiveActivityFeed } from "@/components/LiveActivityFeed";
+import { GamingNewsletter } from "@/components/GamingNewsletter";
+import { FlashSaleCountdown } from "@/components/FlashSaleCountdown";
+import { GamingEventsBanner } from "@/components/GamingEventsBanner";
+import { BrandShowcaseBanner } from "@/components/BrandShowcaseBanner";
+import { ProductTagCloud } from "@/components/ProductTagCloud";
+import { TrustSignals } from "@/components/TrustSignals";
+import { StatCounter } from "@/components/StatCounter";
+import { BannerSlider } from "@/components/BannerSlider";
+import { HeroMetrics } from "@/components/HeroMetrics";
+import { GlitchText } from "@/components/GlitchText";
+import { NewsletterInline } from "@/components/NewsletterInline";
+import { RgbDivider } from "@/components/RgbDivider";
+import { SaleCountdownBanner } from "@/components/SaleCountdownBanner";
+import { LiveTournamentWidget } from "@/components/LiveTournamentWidget";
+import { LiveStockTicker } from "@/components/LiveStockTicker";
+import { StoreAnnouncement } from "@/components/StoreAnnouncement";
+import { HeatmapCalendar } from "@/components/HeatmapCalendar";
+import { CategoryQuickNav } from "@/components/CategoryQuickNav";
+import { GamingCalendar } from "@/components/GamingCalendar";
+import { ProductBundleCard } from "@/components/ProductBundleCard";
+import { CyberNewsTickerBar } from "@/components/CyberNewsTickerBar";
+import { CyberAIRecommend } from "@/components/CyberAIRecommend";
+import { CyberSaleTimer } from "@/components/CyberSaleTimer";
+import { CyberParallaxHero } from "@/components/CyberParallaxHero";
+import { CyberCategoryShowcase } from "@/components/CyberCategoryShowcase";
+import { CyberTrustBadges } from "@/components/CyberTrustBadges";
+import { CyberCountdown } from "@/components/CyberCountdown";
+import { CyberTopList } from "@/components/CyberTopList";
+import { CyberCurrencyWidget } from "@/components/CyberCurrencyWidget";
+import { CyberStoreStats } from "@/components/CyberStoreStats";
+import { CyberSeasonalBanner } from "@/components/CyberSeasonalBanner";
+import { CyberActivePlayers } from "@/components/CyberActivePlayers";
+import { CyberProductShowcase } from "@/components/CyberProductShowcase";
+import { CyberFAQ } from "@/components/CyberFAQ";
+import { CyberNewArrivals } from "@/components/CyberNewArrivals";
+import { CyberBrandShowcase } from "@/components/CyberBrandShowcase";
+import { CyberDealOfDay } from "@/components/CyberDealOfDay";
+import { CyberGameShowcase } from "@/components/CyberGameCard";
+import { CyberTechNews } from "@/components/CyberTechNews";
+import { CyberTopSellers } from "@/components/CyberTopSellers";
+import { CyberYouMightLike } from "@/components/CyberYouMightLike";
 
 const FALLBACK_IMAGE = "/images/placeholder.png";
 
@@ -669,6 +719,9 @@ export function Home() {
     <div className="flex flex-col min-h-screen">
       <CompareBar />
 
+      {/* ── News Ticker ── */}
+      <CyberNewsTickerBar />
+
       {/* ── Duyuru Bandı ── */}
       {visibleAnnouncements.length > 0 && (
         <div className="space-y-px">
@@ -703,27 +756,12 @@ export function Home() {
         </div>
       )}
 
-      {/* ── Trust bar ── */}
-      <div className="bg-primary/5 border-b border-primary/10">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between py-2 gap-4 overflow-x-auto scrollbar-none">
-            {[
-              { icon: Truck, label: "Ücretsiz Kargo", sub: "5.000₺ üzeri" },
-              { icon: ShieldCheck, label: "Güvenli Ödeme", sub: "256-bit SSL" },
-              { icon: Star, label: "Garantili Ürün", sub: "Resmi distribütör" },
-              { icon: Zap, label: "Hızlı Teslimat", sub: "Aynı gün kargo" },
-              { icon: Clock, label: "7/24 Destek", sub: "Teknik destek hattı" },
-            ].map(({ icon: Icon, label, sub }) => (
-              <div key={label} className="flex items-center gap-2 shrink-0">
-                <Icon className="h-4 w-4 text-primary shrink-0" />
-                <div>
-                  <span className="text-xs font-semibold text-foreground">{label}</span>
-                  <span className="text-xs text-muted-foreground ml-1">— {sub}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+      {/* ── Trust Signals Strip ── */}
+      <TrustSignals variant="strip" />
+
+      {/* ── Sale Countdown Banner ── */}
+      <div className="container mx-auto px-4 pt-3">
+        <SaleCountdownBanner title="FLAŞ SATIŞ — BUG­ÜN SON GÜN!" subtitle="Seçili ürünlerde %40'a kadar indirim" badge="🔥 HOT" />
       </div>
 
       {/* ── Main content: sidebar + hero ── */}
@@ -752,6 +790,21 @@ export function Home() {
       </div>
 
       <QuickPicksSection />
+
+      {/* ── Category Quick Nav ── */}
+      <section className="py-8 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-4xl">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex-1 h-px bg-white/5" />
+            <span className="text-[9px] font-mono text-white/20 uppercase tracking-widest">/// HIZLI KATEGORİ GEZİNİ</span>
+            <div className="flex-1 h-px bg-white/5" />
+          </div>
+          <CategoryQuickNav />
+        </div>
+      </section>
+
+      {/* ── Daily Spotlight ── */}
+      <DailySpotlight />
 
       {/* ── Flash Sales CTA Banner ── */}
       <FlashSalesBanner />
@@ -826,6 +879,9 @@ export function Home() {
       {/* ── Scrolling ticker ── */}
       <ScrollTicker prefix="⚡" items={tickerItems} />
 
+      {/* ── Platform Stats ── */}
+      <PlatformStats />
+
       {/* ── Categories Grid ── */}
       <section className="container mx-auto px-4 pb-10">
         <div className="flex items-center justify-between mb-5">
@@ -882,6 +938,9 @@ export function Home() {
         )}
       </section>
 
+      {/* ── Flash Sale Countdown ── */}
+      <FlashSaleCountdown />
+
       {/* ── Featured Products ── */}
       <section className="py-10 bg-card/20 border-y border-border">
         <div className="container mx-auto px-4">
@@ -911,6 +970,9 @@ export function Home() {
           )}
         </div>
       </section>
+
+      {/* ── Hero Metrics ── */}
+      <HeroMetrics />
 
       {/* ── Deal of the Day ── */}
       <DealOfTheDay />
@@ -1037,7 +1099,7 @@ export function Home() {
               <div key={label} className="px-6 py-4 text-center group">
                 <div className="text-lg mb-1 opacity-40 group-hover:opacity-70 transition-opacity">{icon}</div>
                 <div className="font-mono font-black text-2xl transition-all group-hover:scale-105" style={{ color, textShadow: `0 0 16px ${color}40` }}>
-                  <AnimatedCounter target={value} />{suffix}
+                  <AnimatedCounter to={value} />{suffix}
                 </div>
                 <div className="text-[9px] font-mono text-white/25 uppercase tracking-widest mt-1">{label}</div>
               </div>
@@ -1164,6 +1226,9 @@ export function Home() {
 
       {/* ── Brand Showcase ── */}
       <BrandShowcase />
+
+      {/* ── Live Stock Counter ── */}
+      <LiveStockCounter />
 
       {/* ── Most Viewed Products ── */}
       <MostViewedProducts />
@@ -1398,6 +1463,75 @@ export function Home() {
         </div>
       </section>
 
+      {/* ── Trust Badges ── */}
+      <TrustBadges />
+
+      {/* ── Görevler & Liderlik ── */}
+      <section className="py-12 border-t border-white/5">
+        <div className="container mx-auto px-4">
+          <div className="text-[9px] font-mono text-primary/50 uppercase tracking-[0.35em] text-center mb-6">/// OYUNCU MERKEZI</div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <GamingChallenges />
+            <GameLeaderboard />
+          </div>
+        </div>
+      </section>
+
+      {/* ── Gaming News Preview ── */}
+      <section className="py-12 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between mb-7 flex-wrap gap-3">
+            <div>
+              <div className="text-[9px] font-mono text-primary/50 uppercase tracking-[0.35em] mb-1">/// SON HABERLER</div>
+              <h2 className="font-mono font-black text-2xl tracking-wider text-white flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-red-400 animate-pulse" />
+                GAMİNG <span style={{ color: "#00ff41" }}>HABER</span>
+              </h2>
+            </div>
+            <Link href="/news">
+              <span className="text-[10px] font-mono text-primary/50 hover:text-primary transition-colors uppercase tracking-widest">
+                Tüm Haberler →
+              </span>
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              { title: "RTX 5090 Türkiye Fiyatı Açıklandı: 89.999₺", cat: "Donanım", date: "3 Mayıs", color: "#00aaff", img: "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=400&q=70" },
+              { title: "AMD Ryzen 9000X3D Performans Testleri Sızdı", cat: "İşlemci", date: "2 Mayıs", color: "#ef4444", img: "https://images.unsplash.com/photo-1555617778-02516510b4db?w=400&q=70" },
+              { title: "DDR5 RAM Fiyatları Rekor Düşüşte — Şimdi Al", cat: "RAM", date: "1 Mayıs", color: "#a78bfa", img: "https://images.unsplash.com/photo-1562976540-1502c2145186?w=400&q=70" },
+            ].map((n, i) => (
+              <Link key={i} href="/news">
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.07 }}
+                  whileHover={{ y: -3 }}
+                  className="group border border-white/8 bg-[#0d0d0d] overflow-hidden cursor-pointer hover:border-white/16 transition-all"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))" }}
+                >
+                  <div className="relative overflow-hidden" style={{ aspectRatio: "16/9" }}>
+                    <img src={n.img} alt={n.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                    <div className="absolute top-2 left-2 px-2 py-0.5 text-[7px] font-mono font-black uppercase border"
+                      style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))", background: `${n.color}20`, borderColor: `${n.color}50`, color: n.color }}>
+                      {n.cat}
+                    </div>
+                    <div className="absolute bottom-2 right-2 text-[8px] font-mono text-white/40">{n.date}</div>
+                  </div>
+                  <div className="p-3">
+                    <h3 className="font-black text-sm text-white/80 group-hover:text-white transition-colors leading-snug"
+                      style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>
+                      {n.title}
+                    </h3>
+                  </div>
+                </motion.div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── Newsletter ── */}
       <section className="py-10 border-t border-white/6">
         <div className="container mx-auto px-4">
@@ -1459,6 +1593,61 @@ export function Home() {
         </div>
       </section>
 
+      {/* ── Setup Galerisi Preview ── */}
+      <section className="py-12 border-t border-white/5">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between mb-7 flex-wrap gap-3">
+            <div>
+              <div className="text-[9px] font-mono text-primary/50 uppercase tracking-[0.35em] mb-1">/// TOPLULUK KURULUMLARI</div>
+              <h2 className="font-mono font-black text-2xl tracking-wider text-white">
+                SETUP <span style={{ color: "#00ff41" }}>GALERİSİ</span>
+              </h2>
+            </div>
+            <Link href="/gaming-setup">
+              <span className="text-[10px] font-mono text-primary/50 hover:text-primary transition-colors uppercase tracking-widest">
+                Tüm Kurulumlar →
+              </span>
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              { title: "Ultra Rekabetçi Setup", owner: "Mert K.", budget: "85.000₺", likes: 342, img: "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=500&q=70", color: "#00ff41" },
+              { title: "Yayıncı Pro Setup", owner: "Burak S.", budget: "120.000₺", likes: 489, img: "https://images.unsplash.com/photo-1616588589676-62b3bd4ff6d2?w=500&q=70", color: "#a78bfa" },
+              { title: "Minimalist Aesthetic", owner: "Zeynep A.", budget: "68.000₺", likes: 531, img: "https://images.unsplash.com/photo-1598986646512-9330bcc4c0dc?w=500&q=70", color: "#c0c0c0" },
+            ].map((s, i) => (
+              <Link key={i} href="/gaming-setup">
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.08 }}
+                  whileHover={{ y: -4 }}
+                  className="group border border-white/8 bg-[#0d0d0d] overflow-hidden cursor-pointer hover:border-white/18 transition-all"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))" }}
+                >
+                  <div className="relative overflow-hidden" style={{ aspectRatio: "16/10" }}>
+                    <img src={s.img} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                    <div className="absolute bottom-3 left-3 font-mono font-black text-sm" style={{ color: s.color }}>{s.budget}</div>
+                    <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-1 bg-black/70 border border-white/15 text-[8px] font-mono text-white/50"
+                      style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                      ♥ {s.likes}
+                    </div>
+                  </div>
+                  <div className="p-3 flex items-center justify-between">
+                    <div>
+                      <div className="font-black text-sm text-white/80 group-hover:text-white transition-colors" style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>{s.title}</div>
+                      <div className="text-[9px] font-mono text-white/30">{s.owner}</div>
+                    </div>
+                    <div className="text-[9px] font-mono text-primary/50 group-hover:text-primary transition-colors">Gör →</div>
+                  </div>
+                </motion.div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── Testimonials ── */}
       <section className="py-10 border-t border-white/6 bg-[#060606]">
         <div className="container mx-auto px-4">
@@ -1513,6 +1702,26 @@ export function Home() {
       {/* ── Live Community Activity ── */}
       <section className="py-8 border-t border-white/6 bg-[#070707]">
         <div className="container mx-auto px-4">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+            <div className="lg:col-span-2">
+              <LiveActivityFeed />
+            </div>
+            <div className="space-y-3">
+              <div className="text-[8px] font-mono text-white/20 uppercase tracking-wider mb-2">/// CANLI İSTATİSTİKLER</div>
+              {[
+                { label: "Çevrimiçi Kullanıcı", value: "1.247", color: "#00ff41" },
+                { label: "Bugünkü Sipariş", value: "348", color: "#00c8ff" },
+                { label: "İncelenen Ürün", value: "9.821", color: "#a78bfa" },
+                { label: "Flash Satış", value: "12", color: "#f59e0b" },
+              ].map(s => (
+                <div key={s.label} className="flex items-center justify-between px-3 py-2 border border-white/5 bg-white/1"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+                  <span className="text-[9px] font-mono text-white/25">{s.label}</span>
+                  <span className="font-mono font-black text-sm" style={{ color: s.color }}>{s.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
           <div className="flex items-center gap-3 mb-5">
             <div className="flex items-center gap-2">
               <div className="relative w-2 h-2">
@@ -1555,11 +1764,26 @@ export function Home() {
         </div>
       </section>
 
+      {/* ── Category Hero Banner ── */}
+      <CategoryHeroBanner />
+
+      {/* ── Gaming Events ── */}
+      <GamingEventsBanner />
+
+      {/* ── Gaming Achievements ── */}
+      <GamingAchievements />
+
       {/* ── Featured Customer Reviews ── */}
       <FeaturedReviews />
 
       {/* ── Bundle Deals ── */}
       <BundleDeals />
+
+      {/* ── Brand Showcase ── */}
+      <BrandShowcaseBanner />
+
+      {/* ── Gaming Newsletter ── */}
+      <GamingNewsletter />
 
       {/* ── Newsletter CTA ── */}
       <section className="py-10 border-y border-white/6 bg-[#080808] relative overflow-hidden">
@@ -1633,7 +1857,7 @@ export function Home() {
                 >
                   <div className="absolute top-0 right-[10px] w-[10px] h-[10px] border-t border-r pointer-events-none" style={{ borderColor }} />
                   <div className="text-4xl font-mono font-black mb-1" style={{ color, textShadow: `0 0 20px ${color}40` }}>
-                    <AnimatedCounter target={target} suffix={suffix} duration={1600} />
+                    <AnimatedCounter to={target} suffix={suffix} duration={1.6} />
                   </div>
                   <div className="text-[10px] font-black uppercase tracking-widest text-white/60 mb-0.5">{label}</div>
                   <div className="text-[9px] text-white/20">{sub}</div>
@@ -1801,6 +2025,185 @@ export function Home() {
           ))}
         </div>
       </section>
+
+      {/* ── Product Tags ── */}
+      <section className="py-8 border-t border-white/5 bg-[#060606]">
+        <div className="container mx-auto px-4">
+          <ProductTagCloud />
+        </div>
+      </section>
+
+      {/* ── Live Stock Ticker ── */}
+      <section className="py-8 border-t border-white/5 bg-[#040404]">
+        <div className="container mx-auto px-4 max-w-4xl">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex-1 h-px bg-white/5" />
+            <span className="text-[9px] font-mono text-white/20 uppercase tracking-widest">/// CANLI STOK & FİYAT HAREKETLERİ</span>
+            <div className="flex-1 h-px bg-white/5" />
+          </div>
+          <LiveStockTicker />
+        </div>
+      </section>
+
+      {/* ── Store Announcements + Heatmap + Calendar ── */}
+      <section className="py-8 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-5xl">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <StoreAnnouncement />
+            <HeatmapCalendar title="Sipariş Aktivitesi" color="#00ff41" />
+            <GamingCalendar />
+          </div>
+        </div>
+      </section>
+
+      {/* ── Product Bundles ── */}
+      <section className="py-8 border-t border-white/5 bg-[#040404]">
+        <div className="container mx-auto px-4 max-w-4xl">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="flex-1 h-px bg-white/5" />
+            <span className="text-[9px] font-mono text-white/20 uppercase tracking-widest">/// ÖZEL PAKET FIRSATLARI</span>
+            <div className="flex-1 h-px bg-white/5" />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <ProductBundleCard title="Ultimate Gaming Setup" discount={12} badge="BEST VALUE" color="#00ff41" />
+            <ProductBundleCard title="Streaming Pro Bundle" discount={15} badge="POPÜLER" color="#00d4ff"
+              items={[
+                { name: "Logitech BRIO 4K Webcam", brand: "Logitech", price: 6999, emoji: "📷" },
+                { name: "Blue Yeti X Mikrofon", brand: "Blue", price: 4499, emoji: "🎙️" },
+                { name: "Elgato Key Light", brand: "Elgato", price: 3299, emoji: "💡" },
+                { name: "Elgato Stream Deck", brand: "Elgato", price: 3999, emoji: "🎮" },
+              ]} />
+          </div>
+        </div>
+      </section>
+
+      {/* ── Tournament Widget ── */}
+      <section className="py-8 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-2xl">
+          <LiveTournamentWidget />
+        </div>
+      </section>
+
+      {/* ── Live Activity Feed ── */}
+      <section className="py-8 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-lg">
+          <LiveActivityFeed />
+        </div>
+      </section>
+
+      {/* ── Top List ── */}
+      <section className="py-8 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-2xl">
+          <CyberTopList />
+        </div>
+      </section>
+
+      {/* ── Deal of Day ── */}
+      <section className="py-8 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-4xl">
+          <div className="text-[8px] font-mono text-white/20 uppercase tracking-widest mb-4">// GÜNÜN FIRSATI</div>
+          <CyberDealOfDay />
+        </div>
+      </section>
+
+      {/* ── Product Showcase ── */}
+      <section className="py-8 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-3xl">
+          <div className="text-[8px] font-mono text-white/20 uppercase tracking-widest mb-4">// ÖZEL SEÇKİ</div>
+          <CyberProductShowcase />
+        </div>
+      </section>
+
+      {/* ── New Arrivals ── */}
+      <CyberNewArrivals />
+
+      {/* ── Brand Showcase ── */}
+      <CyberBrandShowcase />
+
+      {/* ── Store Stats ── */}
+      <CyberStoreStats />
+
+      {/* ── Seasonal Banner ── */}
+      <section className="py-4 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-4xl">
+          <CyberSeasonalBanner season="flash" />
+        </div>
+      </section>
+
+      {/* ── Active Players ── */}
+      <section className="py-8 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-lg">
+          <CyberActivePlayers />
+        </div>
+      </section>
+
+      {/* ── Currency Widget ── */}
+      <section className="py-4 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-lg">
+          <CyberCurrencyWidget />
+        </div>
+      </section>
+
+      {/* ── FAQ ── */}
+      <section className="py-8 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-2xl">
+          <CyberFAQ />
+        </div>
+      </section>
+
+      {/* ── Category Showcase ── */}
+      <CyberCategoryShowcase />
+
+      {/* ── Trust Badges ── */}
+      <CyberTrustBadges />
+
+      {/* ── Tech News + Top Sellers ── */}
+      <section className="py-10 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-6xl">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <CyberTechNews maxItems={5} />
+            <CyberTopSellers />
+          </div>
+        </div>
+      </section>
+
+      {/* ── AI Recommendations ── */}
+      <section className="py-8 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-2xl">
+          <CyberAIRecommend />
+        </div>
+      </section>
+
+      {/* ── You Might Like ── */}
+      <section className="py-10 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-6xl">
+          <CyberYouMightLike />
+        </div>
+      </section>
+
+      {/* ── Sale Countdown ── */}
+      <section className="py-6 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-xl">
+          <CyberCountdown label="Büyük Yaz İndirimi Başlıyor" color="#ff6b00" />
+        </div>
+      </section>
+
+      {/* ── Game Showcase ── */}
+      <section className="py-10 border-t border-white/5 bg-[#050505]">
+        <div className="container mx-auto px-4 max-w-6xl">
+          <CyberGameShowcase title="Popüler Oyunlar" count={6} />
+        </div>
+      </section>
+
+      {/* ── Newsletter Inline ── */}
+      <section className="py-10 border-t border-white/5 bg-[#060606]">
+        <div className="container mx-auto px-4 max-w-xl">
+          <NewsletterInline />
+        </div>
+      </section>
+
+      {/* RGB Divider */}
+      <RgbDivider height={2} speed={4} />
 
       {/* Recently Sold live ticker */}
       <RecentlySoldTicker />

@@ -273,6 +273,12 @@ export function ProductCard({ product, variant = "default" }: ProductCardProps) 
                     <Flame className="h-2 w-2" />HOT
                   </div>
                 )}
+                {isTrending && (
+                  <div className="text-[7px] font-black tracking-widest px-2 py-0.5 uppercase flex items-center gap-0.5"
+                    style={{ background: "rgba(0,170,255,.85)", color: "#000", clipPath: "polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%)" }}>
+                    <TrendingUp className="h-2 w-2" />TREND
+                  </div>
+                )}
               </div>
 
               {discount > 0 && (
@@ -426,7 +432,7 @@ export function ProductCard({ product, variant = "default" }: ProductCardProps) 
         </div>
       </Link>
 
-      <QuickViewModal product={quickView ? product : null} onClose={() => setQuickView(false)} />
+      <QuickViewModal productId={quickView ? product.id : null} onClose={() => setQuickView(false)} />
     </>
   );
 }
