@@ -585,7 +585,7 @@ export function Products() {
             </div>
           </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-4">
+      <div className="sticky top-16 z-20 grid grid-cols-1 lg:grid-cols-3 gap-3 mb-4 bg-background/95 backdrop-blur-sm py-2 -mx-4 px-4 border-y border-white/6">
         <div className="border border-white/8 bg-[#0a0a0a] p-3" style={{ clipPath: clip(8) }}>
           <div className="text-[8px] font-mono text-primary/40 uppercase tracking-widest mb-1">/// HIZLI FİLTRE</div>
           <div className="flex flex-wrap gap-1.5">
