@@ -124,7 +124,7 @@ export function AIAssistant() {
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
             onClick={() => setOpen(true)}
-            className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-primary to-secondary shadow-[0_0_24px_rgba(0,255,65,0.5)] flex items-center justify-center group hover:scale-110 transition-transform"
+            className="fixed bottom-24 right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-primary to-secondary shadow-[0_0_24px_rgba(0,255,65,0.5)] flex items-center justify-center group hover:scale-110 transition-transform"
           >
             <Bot className="h-6 w-6 text-black" />
             <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-orange-500 border-2 border-background animate-pulse" />
@@ -140,7 +140,7 @@ export function AIAssistant() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 40, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed bottom-6 right-6 z-50 w-[360px] max-h-[560px] flex flex-col rounded-2xl bg-card border border-border/60 shadow-2xl shadow-black/70 overflow-hidden"
+            className="fixed bottom-24 right-6 z-50 w-[360px] max-h-[560px] flex flex-col rounded-2xl bg-card border border-border/60 shadow-2xl shadow-black/70 overflow-hidden"
           >
             {/* Header */}
             <div className="bg-gradient-to-r from-primary/20 to-secondary/20 border-b border-border/40 px-4 py-3 flex items-center gap-3">
