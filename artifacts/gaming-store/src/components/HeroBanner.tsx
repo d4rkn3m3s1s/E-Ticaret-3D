@@ -7,11 +7,11 @@ import { ChevronLeft, ChevronRight, Zap, Cpu, Box } from "lucide-react";
 const slides = [
   {
     id: 1,
-    badge: "YENİ NESİL",
-    title: "GÜCÜNÜ",
-    highlight: "HİSSET",
-    sub: "RTX 4090 ile 4K'da limitlerini aş. Yeni nesil oyun deneyimi şimdi burada.",
-    cta: "Ekran Kartlarını Gör",
+    badge: "RTX 4090 ULTRA",
+    title: "4K'DA",
+    highlight: "SINIR YOK",
+    sub: "Maksimum FPS, ray tracing ve en ağır oyunlar için vitrindeki en güçlü seri.",
+    cta: "RTX 4090'ları Gör",
     ctaHref: "/products?category=ekran-kartlari",
     gradient: "from-primary/25 via-background to-background",
     accentColor: "#00ff41",
@@ -19,15 +19,23 @@ const slides = [
     Visual: () => (
       <div className="relative w-full h-full flex items-center justify-center">
         <div className="absolute inset-0 bg-primary/5 rounded-full blur-3xl scale-75" />
+        <div className="absolute left-5 top-5 z-20 rounded-full border border-primary/20 bg-black/40 px-3 py-1 text-[9px] font-mono font-black tracking-widest text-primary">
+          24GB GDDR6X
+        </div>
+        <div className="absolute right-5 bottom-5 z-20 rounded-full border border-white/10 bg-black/40 px-3 py-1 text-[9px] font-mono font-black tracking-widest text-white/55">
+          4K / ULTRA
+        </div>
         {/* GPU shape */}
-        <svg viewBox="0 0 280 200" className="w-full max-h-[260px] relative z-10" fill="none">
+        <svg viewBox="0 0 320 220" className="w-full max-h-[270px] relative z-10" fill="none">
           {/* PCB board */}
-          <rect x="20" y="60" width="220" height="100" rx="8" fill="#0a1628" stroke="#00ff41" strokeWidth="1.5" strokeOpacity="0.6" />
+          <rect x="18" y="58" width="240" height="104" rx="10" fill="#08111d" stroke="#00ff41" strokeWidth="1.5" strokeOpacity="0.6" />
           {/* GPU chip */}
-          <rect x="80" y="80" width="80" height="60" rx="4" fill="#0d2040" stroke="#00ff41" strokeWidth="1.5" />
-          <text x="120" y="115" textAnchor="middle" fill="#00ff41" fontSize="10" fontFamily="monospace" fontWeight="bold">RTX 4090</text>
+          <rect x="82" y="78" width="92" height="64" rx="5" fill="#0c2144" stroke="#00ff41" strokeWidth="1.8" />
+          <rect x="92" y="88" width="72" height="44" rx="4" fill="#12213d" stroke="#00ff41" strokeWidth="1" strokeOpacity="0.3" />
+          <text x="128" y="112" textAnchor="middle" fill="#00ff41" fontSize="11" fontFamily="monospace" fontWeight="bold">RTX 4090</text>
+          <text x="128" y="125" textAnchor="middle" fill="#00ff41" fontSize="7" fontFamily="monospace" opacity="0.72">GRAPHICS BEAST</text>
           {/* Fans */}
-          {[45, 165, 225].map((cx) => (
+          {[48, 178, 250].map((cx) => (
             <g key={cx}>
               <circle cx={cx} cy="110" r="22" fill="#0a1628" stroke="#00ff4130" strokeWidth="1" />
               <circle cx={cx} cy="110" r="18" fill="none" stroke="#00ff41" strokeWidth="0.8" strokeOpacity="0.4" />
@@ -50,17 +58,21 @@ const slides = [
               <circle cx={cx} cy="110" r="4" fill="#00ff41" fillOpacity="0.7" />
             </g>
           ))}
+          <path d="M192 80h28" stroke="#00ff41" strokeOpacity="0.45" strokeWidth="2" strokeLinecap="round" />
+          <path d="M192 88h40" stroke="#00ff41" strokeOpacity="0.24" strokeWidth="2" strokeLinecap="round" />
+          <path d="M192 96h34" stroke="#00ff41" strokeOpacity="0.34" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="232" cy="84" r="4" fill="#00ff41" fillOpacity="0.75" />
           {/* Connectors */}
           {[0, 1, 2].map((i) => (
-            <rect key={i} x={22 + i * 28} y="155" width="20" height="10" rx="2" fill="#0a1628" stroke="#00ff4150" strokeWidth="1" />
+            <rect key={i} x={24 + i * 30} y="160" width="20" height="10" rx="2" fill="#0a1628" stroke="#00ff4150" strokeWidth="1" />
           ))}
           {/* PCIe connector */}
-          <rect x="20" y="52" width="180" height="12" rx="3" fill="#0a1628" stroke="#00ff4140" strokeWidth="1" />
+          <rect x="18" y="50" width="184" height="12" rx="3" fill="#0a1628" stroke="#00ff4140" strokeWidth="1" />
           {/* Heat pipes */}
-          <line x1="85" y1="60" x2="215" y2="60" stroke="#00ff4130" strokeWidth="3" strokeLinecap="round" />
-          <line x1="85" y1="65" x2="215" y2="65" stroke="#00ff4120" strokeWidth="2" strokeLinecap="round" />
+          <line x1="90" y1="60" x2="236" y2="60" stroke="#00ff4130" strokeWidth="3" strokeLinecap="round" />
+          <line x1="90" y1="65" x2="236" y2="65" stroke="#00ff4120" strokeWidth="2" strokeLinecap="round" />
           {/* Glow */}
-          <rect x="20" y="60" width="220" height="100" rx="8" fill="none" stroke="#00ff41" strokeWidth="1" strokeOpacity="0.3" filter="url(#glow1)" />
+          <rect x="18" y="58" width="240" height="104" rx="10" fill="none" stroke="#00ff41" strokeWidth="1" strokeOpacity="0.3" filter="url(#glow1)" />
           <defs>
             <filter id="glow1">
               <feGaussianBlur stdDeviation="3" result="blur" />
