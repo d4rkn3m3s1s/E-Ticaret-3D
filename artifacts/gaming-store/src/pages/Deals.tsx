@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "wouter";
 import { useListProducts } from "@workspace/api-client-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -7,6 +7,13 @@ import {
   Copy, Check, ArrowRight, Timer, BarChart3, Gift, Percent, Bell,
 } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+async function apiFetch(path: string) {
+  const r = await fetch(`${BASE}/api/${path}`);
+  if (!r.ok) throw new Error(`API error: ${r.status}`);
+  return r.json();
+}
 
 const clip = (n: number) => `polygon(0 0,calc(100% - ${n}px) 0,100% ${n}px,100% 100%,${n}px 100%,0 calc(100% - ${n}px))`;
 
@@ -114,11 +121,13 @@ const DEAL_CATEGORIES = [
   { id: "clearance", label: "🔥 Temizlik" },
 ];
 
-const COUPONS = [
+const FALLBACK_COUPONS = [
   { code: "TEKDEN10", desc: "%10 indirim — Tüm ürünlerde geçerli", color: "#00ff41", expires: "Süresiz geçerli", sub: "Min. sipariş şartı yok" },
   { code: "GAMER5", desc: "%5 ekstra — 2+ ürün alımında geçerli", color: "#00aaff", expires: "Bu ay geçerli", sub: "Yalnızca yeni üyeler" },
   { code: "RTX500", desc: "500₺ indirim — GPU alımlarında", color: "#a78bfa", expires: "30 kullanım kaldı", sub: "Minimum 15.000₺ alışveriş" },
 ];
+const COUPON_COLORS = ["#00ff41","#00aaff","#a78bfa","#f59e0b","#ec4899","#06b6d4"];
+function couponColor(i: number) { return COUPON_COLORS[i % COUPON_COLORS.length]; }
 
 function DealAlarmBanner() {
   const [email, setEmail] = useState("");
@@ -183,12 +192,20 @@ export function Deals() {
   const [activeCategory, setActiveCategory] = useState("all");
   const [progress, setProgress] = useState(0);
   const [soldCount, setSoldCount] = useState(DEAL_OF_DAY.soldToday);
+  const [apiCoupons, setApiCoupons] = useState<any[]>([]);
+  const [couponsLoading, setCouponsLoading] = useState(true);
 
   const { data: discountedProducts } = useListProducts({ sort: "popular", limit: 16 } as any);
   const { data: popularProducts } = useListProducts({ sort: "popular", limit: 8 } as any);
 
   const products = discountedProducts?.products?.filter(p => p.originalPrice && p.originalPrice > p.price) ?? [];
   const popular = popularProducts?.products ?? [];
+
+  useEffect(() => {
+    apiFetch("coupons/public").then(d => {
+      if (Array.isArray(d) && d.length > 0) setApiCoupons(d);
+    }).catch(() => {}).finally(() => setCouponsLoading(false));
+  }, []);
 
   // progress bar
   useEffect(() => {
@@ -536,9 +553,27 @@ export function Deals() {
           <Zap className="h-3 w-3 shrink-0" />
           Kuponu kopyala → Sepete git → Kupon alanına yapıştır → Tasarrufu gör!
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {COUPONS.map(c => <CouponCard key={c.code} {...c} />)}
-        </div>
+        {couponsLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[0,1,2].map(i => <div key={i} className="h-32 border border-white/6 animate-pulse bg-white/2" style={{ clipPath: clip(10) }} />)}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {(apiCoupons.length > 0 ? apiCoupons : FALLBACK_COUPONS).map((c, i) => {
+              const isApi = apiCoupons.length > 0;
+              const desc = isApi
+                ? (c.type === "percent" ? `%${c.discount} indirim — ${c.description}` : `${Number(c.discount).toLocaleString("tr-TR")} ₺ indirim — ${c.description}`)
+                : c.desc;
+              const expires = isApi
+                ? (c.usageCount >= c.maxUsage * 0.9 ? "⚠️ Neredeyse doldu!" : `${c.maxUsage - c.usageCount} kullanım kaldı`)
+                : c.expires;
+              const sub = isApi
+                ? (c.minCartAmount > 0 ? `Min. ${Number(c.minCartAmount).toLocaleString("tr-TR")} ₺ alışveriş` : "Min. sipariş şartı yok")
+                : c.sub;
+              return <CouponCard key={c.code} code={c.code} desc={desc} color={couponColor(i)} expires={expires} sub={sub} />;
+            })}
+          </div>
+        )}
       </div>
 
       {/* Popular picks */}

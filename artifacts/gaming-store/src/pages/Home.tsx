@@ -230,6 +230,17 @@ const brandLogos = [
   { name: "Gigabyte", color: "text-blue-500" },
 ];
 
+const HOME_BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+const DEFAULT_TICKER = [
+  { label: "RTX 4090 — Son 3 Adet", value: "54.999 ₺", color: "rgba(0,255,65,0.7)" },
+  { label: "Ryzen 9 7950X3D — Stokta", value: "24.999 ₺", color: "rgba(255,255,255,0.4)" },
+  { label: "ASUS ROG Maximus Z790 — İndirimde", value: "17.999 ₺", color: "rgba(255,255,255,0.4)" },
+  { label: "Corsair H150i Elite 360mm — Yeni", value: "8.999 ₺", color: "rgba(0,200,255,0.6)" },
+  { label: "G.Skill Trident Z5 DDR5 64GB", value: "7.499 ₺", color: "rgba(255,255,255,0.4)" },
+  { label: "TEKDEN10 — %10 İndirim Kuponu", value: "AKTİF", color: "rgba(0,255,65,0.6)" },
+  { label: "Ücretsiz Kargo — 500₺ üzeri tüm siparişler", color: "rgba(255,255,255,0.3)" },
+];
+
 export function Home() {
   const { data: featuredProducts, isLoading: featuredLoading } = useGetFeaturedProducts();
   const { data: newArrivals, isLoading: newLoading } = useGetNewArrivals();
@@ -238,7 +249,17 @@ export function Home() {
   const { data: categories, isLoading: categoriesLoading } = useListCategories();
   const { data: summary } = useGetStoreSummary();
   const [recentIds, setRecentIds] = useState<number[]>([]);
+  const [tickerItems, setTickerItems] = useState(DEFAULT_TICKER);
   useEffect(() => { setRecentIds(getRecentlyViewed()); }, []);
+  useEffect(() => {
+    fetch(`${HOME_BASE}/api/settings`)
+      .then(r => r.ok ? r.json() : null).then(d => {
+        const ann: string[] = d?.announcements ?? [];
+        if (ann.length > 0) {
+          setTickerItems(ann.map((t, i) => ({ label: t, color: i % 3 === 0 ? "rgba(0,255,65,0.7)" : i % 3 === 1 ? "rgba(0,200,255,0.5)" : "rgba(255,255,255,0.3)" })));
+        }
+      }).catch(() => {});
+  }, []);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -359,18 +380,7 @@ export function Home() {
       <CampaignCountdown />
 
       {/* ── Scrolling ticker ── */}
-      <ScrollTicker
-        prefix="⚡"
-        items={[
-          { label: "RTX 4090 — Son 3 Adet", value: "54.999 ₺", color: "rgba(0,255,65,0.7)" },
-          { label: "Ryzen 9 7950X3D — Stokta", value: "24.999 ₺", color: "rgba(255,255,255,0.4)" },
-          { label: "ASUS ROG Maximus Z790 — İndirimde", value: "17.999 ₺", color: "rgba(255,255,255,0.4)" },
-          { label: "Corsair H150i Elite 360mm — Yeni", value: "8.999 ₺", color: "rgba(0,200,255,0.6)" },
-          { label: "G.Skill Trident Z5 DDR5 64GB", value: "7.499 ₺", color: "rgba(255,255,255,0.4)" },
-          { label: "TEKDEN10 — %10 İndirim Kuponu", value: "AKTIF", color: "rgba(0,255,65,0.6)" },
-          { label: "Ücretsiz Kargo — 500₺ üzeri tüm siparişler", color: "rgba(255,255,255,0.3)" },
-        ]}
-      />
+      <ScrollTicker prefix="⚡" items={tickerItems} />
 
       {/* ── Categories Grid ── */}
       <section className="container mx-auto px-4 pb-10">

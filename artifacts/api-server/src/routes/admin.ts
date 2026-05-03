@@ -1,40 +1,50 @@
 import { Router, type IRouter } from "express";
-import { eq, sql, desc, lte, asc, and, gte, like } from "drizzle-orm";
-import { db, productsTable, categoriesTable, cartItemsTable } from "@workspace/db";
+import { eq, sql, desc, lte, asc, and, gte, like, ilike, or } from "drizzle-orm";
+import { db, productsTable, categoriesTable, cartItemsTable, ordersTable, couponsTable, bannersTable } from "@workspace/db";
 
 const router: IRouter = Router();
 
-// ── In-memory coupon store ────────────────────────────────────────────────────
-const coupons: Array<{
-  code: string; discount: number; type: "percent" | "fixed";
-  description: string; usageCount: number; maxUsage: number; active: boolean;
-  createdAt: string;
-}> = [
-  { code: "TEKDEN10", discount: 10, type: "percent", description: "Genel %10 indirim", usageCount: 47, maxUsage: 1000, active: true, createdAt: "2024-01-15" },
-  { code: "GAMER5", discount: 5, type: "percent", description: "Yeni üyeye %5 hoş geldin", usageCount: 23, maxUsage: 500, active: true, createdAt: "2024-02-01" },
-  { code: "RTX500", discount: 500, type: "fixed", description: "GPU alımında 500₺ indirim", usageCount: 12, maxUsage: 100, active: true, createdAt: "2024-03-10" },
-  { code: "HAZIRPC", discount: 8, type: "percent", description: "Hazır sistem %8 indirim", usageCount: 8, maxUsage: 200, active: false, createdAt: "2024-03-20" },
-];
+// ── Seed coupons on first run ─────────────────────────────────────────────────
+(async () => {
+  try {
+    const existing = await db.select({ id: couponsTable.id }).from(couponsTable).limit(1);
+    if (existing.length === 0) {
+      await db.insert(couponsTable).values([
+        { code: "TEKDEN10", discount: 10, type: "percent", description: "Genel %10 indirim", usageCount: 47, maxUsage: 1000, active: true },
+        { code: "GAMER5", discount: 5, type: "percent", description: "Yeni üyeye %5 hoş geldin", usageCount: 23, maxUsage: 500, active: true },
+        { code: "RTX500", discount: 500, type: "fixed", description: "GPU alımında 500₺ indirim", usageCount: 12, maxUsage: 100, active: true },
+        { code: "HAZIRPC", discount: 8, type: "percent", description: "Hazır sistem %8 indirim", usageCount: 8, maxUsage: 200, active: false },
+        { code: "YENI15", discount: 15, type: "percent", description: "Yeni üyelere özel %15 indirim", usageCount: 0, maxUsage: 300, active: true },
+      ]);
+    }
+  } catch {}
+})();
 
-// ── Simulated orders ──────────────────────────────────────────────────────────
-let simOrders: Array<{
-  id: string; customerName: string; customerEmail: string; items: number;
-  total: number; status: "pending" | "processing" | "shipped" | "delivered" | "cancelled";
-  city: string; paymentMethod: string; createdAt: string;
-}> = [
-  { id: "TGM-001892", customerName: "Ahmet Yılmaz", customerEmail: "ahmet@email.com", items: 3, total: 42999, status: "delivered", city: "İstanbul", paymentMethod: "Kredi Kartı", createdAt: "2024-05-01T10:32:00" },
-  { id: "TGM-001891", customerName: "Elif Kaya", customerEmail: "elif@email.com", items: 1, total: 28999, status: "shipped", city: "Ankara", paymentMethod: "Havale", createdAt: "2024-05-01T09:15:00" },
-  { id: "TGM-001890", customerName: "Mehmet Demir", customerEmail: "mehmet@email.com", items: 5, total: 67500, status: "processing", city: "İzmir", paymentMethod: "Kredi Kartı", createdAt: "2024-04-30T16:45:00" },
-  { id: "TGM-001889", customerName: "Zeynep Çelik", customerEmail: "zeynep@email.com", items: 2, total: 19800, status: "pending", city: "Bursa", paymentMethod: "Havale", createdAt: "2024-04-30T14:20:00" },
-  { id: "TGM-001888", customerName: "Can Arslan", customerEmail: "can@email.com", items: 1, total: 89999, status: "delivered", city: "İstanbul", paymentMethod: "Kredi Kartı", createdAt: "2024-04-29T11:00:00" },
-  { id: "TGM-001887", customerName: "Selin Öztürk", customerEmail: "selin@email.com", items: 4, total: 34200, status: "cancelled", city: "Antalya", paymentMethod: "Kapıda Ödeme", createdAt: "2024-04-29T08:30:00" },
-  { id: "TGM-001886", customerName: "Burak Şahin", customerEmail: "burak@email.com", items: 2, total: 53400, status: "shipped", city: "Gaziantep", paymentMethod: "Kredi Kartı", createdAt: "2024-04-28T19:10:00" },
-  { id: "TGM-001885", customerName: "Fatma Yıldız", customerEmail: "fatma@email.com", items: 3, total: 15600, status: "delivered", city: "Konya", paymentMethod: "Havale", createdAt: "2024-04-28T13:25:00" },
-  { id: "TGM-001884", customerName: "Emre Koç", customerEmail: "emre@email.com", items: 1, total: 12999, status: "delivered", city: "İstanbul", paymentMethod: "Kredi Kartı", createdAt: "2024-04-27T10:00:00" },
-  { id: "TGM-001883", customerName: "Ayşe Güneş", customerEmail: "ayse@email.com", items: 6, total: 78300, status: "processing", city: "Adana", paymentMethod: "Havale", createdAt: "2024-04-27T15:40:00" },
-  { id: "TGM-001882", customerName: "Serkan Polat", customerEmail: "serkan@email.com", items: 2, total: 23400, status: "shipped", city: "Eskişehir", paymentMethod: "Kredi Kartı", createdAt: "2024-04-26T09:55:00" },
-  { id: "TGM-001881", customerName: "Hande Aydın", customerEmail: "hande@email.com", items: 1, total: 4999, status: "delivered", city: "Trabzon", paymentMethod: "Kapıda Ödeme", createdAt: "2024-04-26T17:30:00" },
-];
+// ── Seed orders on first run ──────────────────────────────────────────────────
+(async () => {
+  try {
+    const existing = await db.select({ id: ordersTable.id }).from(ordersTable).limit(1);
+    if (existing.length === 0) {
+      const seedOrders = [
+        { id: "TGM-001892", customerName: "Ahmet Yılmaz", customerEmail: "ahmet@email.com", customerPhone: "0532 111 22 33", city: "İstanbul", district: "Kadıköy", address: "Kadıköy Mah. Atatürk Cad. No:42", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 3, subtotal: 36000, tax: 6999, total: 42999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1001", trackingNumber: "MNG4001892000" },
+        { id: "TGM-001891", customerName: "Elif Kaya", customerEmail: "elif@email.com", customerPhone: "0544 333 44 55", city: "Ankara", district: "Çankaya", address: "Çankaya Mah. Cumhuriyet Cad. No:15", paymentMethod: "Havale", status: "shipped", itemCount: 1, subtotal: 24000, tax: 4999, total: 28999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1002", trackingNumber: "MNG4001891000" },
+        { id: "TGM-001890", customerName: "Mehmet Demir", customerEmail: "mehmet@email.com", customerPhone: "0212 555 66 77", city: "İzmir", district: "Bornova", address: "Bornova Mah. İstiklal Cad. No:8", paymentMethod: "Kredi Kartı", status: "processing", itemCount: 5, subtotal: 56000, tax: 11500, total: 67500, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1003", trackingNumber: null },
+        { id: "TGM-001889", customerName: "Zeynep Çelik", customerEmail: "zeynep@email.com", customerPhone: "0533 777 88 99", city: "Bursa", district: "Nilüfer", address: "Nilüfer Mah. Gazi Cad. No:23", paymentMethod: "Havale", status: "pending", itemCount: 2, subtotal: 16500, tax: 3300, total: 19800, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1004", trackingNumber: null },
+        { id: "TGM-001888", customerName: "Can Arslan", customerEmail: "can@email.com", customerPhone: "0505 222 33 44", city: "İstanbul", district: "Beşiktaş", address: "Beşiktaş Mah. Atatürk Cad. No:11", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 1, subtotal: 75000, tax: 14999, total: 89999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1005", trackingNumber: "MNG4001888000" },
+        { id: "TGM-001887", customerName: "Selin Öztürk", customerEmail: "selin@email.com", customerPhone: "0530 444 55 66", city: "Antalya", district: "Muratpaşa", address: "Muratpaşa Mah. Cumhuriyet Cad. No:7", paymentMethod: "Kapıda Ödeme", status: "cancelled", itemCount: 4, subtotal: 28500, tax: 5700, total: 34200, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1006", trackingNumber: null },
+        { id: "TGM-001886", customerName: "Burak Şahin", customerEmail: "burak@email.com", customerPhone: "0541 666 77 88", city: "Gaziantep", district: "Şahinbey", address: "Şahinbey Mah. İstiklal Cad. No:34", paymentMethod: "Kredi Kartı", status: "shipped", itemCount: 2, subtotal: 44500, tax: 8900, total: 53400, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1007", trackingNumber: "MNG4001886000" },
+        { id: "TGM-001885", customerName: "Fatma Yıldız", customerEmail: "fatma@email.com", customerPhone: "0544 888 99 00", city: "Konya", district: "Selçuklu", address: "Selçuklu Mah. Gazi Cad. No:19", paymentMethod: "Havale", status: "delivered", itemCount: 3, subtotal: 13000, tax: 2600, total: 15600, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1008", trackingNumber: "MNG4001885000" },
+        { id: "TGM-001884", customerName: "Emre Koç", customerEmail: "emre@email.com", customerPhone: "0532 000 11 22", city: "İstanbul", district: "Şişli", address: "Şişli Mah. Atatürk Cad. No:5", paymentMethod: "Kredi Kartı", status: "delivered", itemCount: 1, subtotal: 10833, tax: 2166, total: 12999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1009", trackingNumber: "MNG4001884000" },
+        { id: "TGM-001883", customerName: "Ayşe Güneş", customerEmail: "ayse@email.com", customerPhone: "0505 333 44 55", city: "Adana", district: "Seyhan", address: "Seyhan Mah. Cumhuriyet Cad. No:28", paymentMethod: "Havale", status: "processing", itemCount: 6, subtotal: 65250, tax: 13050, total: 78300, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1010", trackingNumber: null },
+        { id: "TGM-001882", customerName: "Serkan Polat", customerEmail: "serkan@email.com", customerPhone: "0541 555 66 77", city: "Eskişehir", district: "Tepebaşı", address: "Tepebaşı Mah. Gazi Cad. No:14", paymentMethod: "Kredi Kartı", status: "shipped", itemCount: 2, subtotal: 19500, tax: 3900, total: 23400, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1011", trackingNumber: "MNG4001882000" },
+        { id: "TGM-001881", customerName: "Hande Aydın", customerEmail: "hande@email.com", customerPhone: "0530 777 88 99", city: "Trabzon", district: "Ortahisar", address: "Ortahisar Mah. Atatürk Cad. No:3", paymentMethod: "Kapıda Ödeme", status: "delivered", itemCount: 1, subtotal: 4166, tax: 833, total: 4999, shippingFee: 0, discountAmount: 0, invoiceNumber: "INV-2025-1012", trackingNumber: "MNG4001881000" },
+      ];
+      for (const o of seedOrders) {
+        await db.insert(ordersTable).values({ ...o, items: [], createdAt: new Date(Date.now() - Math.random() * 7 * 86400000) } as any).onConflictDoNothing();
+      }
+    }
+  } catch {}
+})();
 
 // ── GET /admin/stats ──────────────────────────────────────────────────────────
 router.get("/admin/stats", async (_req, res): Promise<void> => {
@@ -98,15 +108,18 @@ router.get("/admin/stats", async (_req, res): Promise<void> => {
       totalCartItems: Number(cartStats.totalCartItems),
       totalCartValue: Number(cartStats.totalCartValue ?? 0),
     },
-    orders: {
-      total: simOrders.length,
-      pending: simOrders.filter(o => o.status === "pending").length,
-      processing: simOrders.filter(o => o.status === "processing").length,
-      shipped: simOrders.filter(o => o.status === "shipped").length,
-      delivered: simOrders.filter(o => o.status === "delivered").length,
-      cancelled: simOrders.filter(o => o.status === "cancelled").length,
-      totalRevenue: simOrders.filter(o => o.status !== "cancelled").reduce((s, o) => s + o.total, 0),
-    },
+    orders: await (async () => {
+      const [os] = await db.select({
+        total: sql<number>`count(*)`,
+        pending: sql<number>`count(case when ${ordersTable.status}='pending' then 1 end)`,
+        processing: sql<number>`count(case when ${ordersTable.status}='processing' then 1 end)`,
+        shipped: sql<number>`count(case when ${ordersTable.status}='shipped' then 1 end)`,
+        delivered: sql<number>`count(case when ${ordersTable.status}='delivered' then 1 end)`,
+        cancelled: sql<number>`count(case when ${ordersTable.status}='cancelled' then 1 end)`,
+        totalRevenue: sql<number>`coalesce(sum(case when ${ordersTable.status}!='cancelled' then ${ordersTable.total} end),0)`,
+      }).from(ordersTable);
+      return { total: Number(os.total), pending: Number(os.pending), processing: Number(os.processing), shipped: Number(os.shipped), delivered: Number(os.delivered), cancelled: Number(os.cancelled), totalRevenue: Number(os.totalRevenue) };
+    })(),
     topProducts,
     lowStockProducts,
     categoryBreakdown: categoryBreakdown.map(c => ({
@@ -230,16 +243,27 @@ router.get("/admin/products", async (req, res): Promise<void> => {
 // ── GET /admin/orders ─────────────────────────────────────────────────────────
 router.get("/admin/orders", async (req, res): Promise<void> => {
   const status = typeof req.query.status === "string" ? req.query.status : undefined;
-  const search = typeof req.query.search === "string" ? req.query.search : undefined;
+  const search = typeof req.query.search === "string" ? req.query.search.toLowerCase() : undefined;
 
-  let orders = [...simOrders];
-  if (status && status !== "all") orders = orders.filter(o => o.status === status);
-  if (search) orders = orders.filter(o =>
-    o.id.toLowerCase().includes(search.toLowerCase()) ||
-    o.customerName.toLowerCase().includes(search.toLowerCase()) ||
-    o.customerEmail.toLowerCase().includes(search.toLowerCase())
-  );
-  res.json(orders);
+  let query = db.select().from(ordersTable).orderBy(desc(ordersTable.createdAt)) as any;
+  const conditions: any[] = [];
+  if (status && status !== "all") conditions.push(eq(ordersTable.status, status));
+  if (conditions.length) query = query.where(and(...conditions));
+
+  const orders = await query;
+  const filtered = search
+    ? orders.filter((o: any) =>
+        o.id.toLowerCase().includes(search) ||
+        o.customerName.toLowerCase().includes(search) ||
+        o.customerEmail.toLowerCase().includes(search)
+      )
+    : orders;
+
+  res.json(filtered.map((o: any) => ({
+    ...o,
+    items: o.itemCount,
+    createdAt: o.createdAt instanceof Date ? o.createdAt.toISOString() : o.createdAt,
+  })));
 });
 
 // ── PATCH /admin/orders/:id/status ───────────────────────────────────────────
@@ -249,45 +273,44 @@ router.patch("/admin/orders/:id/status", async (req, res): Promise<void> => {
   const validStatuses = ["pending", "processing", "shipped", "delivered", "cancelled"];
   if (!validStatuses.includes(status)) { res.status(400).json({ error: "Invalid status" }); return; }
 
-  const order = simOrders.find(o => o.id === id);
-  if (!order) { res.status(404).json({ error: "Order not found" }); return; }
-  order.status = status;
-  res.json(order);
+  const [updated] = await db.update(ordersTable).set({ status, updatedAt: new Date() }).where(eq(ordersTable.id, id)).returning();
+  if (!updated) { res.status(404).json({ error: "Order not found" }); return; }
+  res.json({ ...updated, items: updated.itemCount });
 });
 
 // ── GET /admin/coupons ───────────────────────────────────────────────────────
 router.get("/admin/coupons", async (_req, res): Promise<void> => {
-  res.json(coupons);
+  const rows = await db.select().from(couponsTable).orderBy(desc(couponsTable.createdAt));
+  res.json(rows.map(c => ({ ...c, createdAt: c.createdAt instanceof Date ? c.createdAt.toISOString().split("T")[0] : c.createdAt })));
 });
 
 // ── POST /admin/coupons ──────────────────────────────────────────────────────
 router.post("/admin/coupons", async (req, res): Promise<void> => {
-  const { code, discount, type, description, maxUsage } = req.body;
+  const { code, discount, type, description, maxUsage, minCartAmount } = req.body;
   if (!code || !discount || !type) { res.status(400).json({ error: "code, discount, type required" }); return; }
-  if (coupons.find(c => c.code === code.toUpperCase())) { res.status(409).json({ error: "Bu kod zaten mevcut" }); return; }
-
-  const coupon = {
-    code: code.toUpperCase(), discount: Number(discount), type: type as "percent" | "fixed",
+  const upperCode = String(code).toUpperCase();
+  const existing = await db.select({ id: couponsTable.id }).from(couponsTable).where(eq(couponsTable.code, upperCode)).limit(1);
+  if (existing.length) { res.status(409).json({ error: "Bu kupon kodu zaten mevcut" }); return; }
+  const [coupon] = await db.insert(couponsTable).values({
+    code: upperCode, discount: Number(discount), type: type as "percent" | "fixed",
     description: description ?? "", usageCount: 0, maxUsage: Number(maxUsage) || 100,
-    active: true, createdAt: new Date().toISOString().split("T")[0],
-  };
-  coupons.push(coupon);
-  res.status(201).json(coupon);
+    active: true, minCartAmount: Number(minCartAmount) || 0,
+  }).returning();
+  res.status(201).json({ ...coupon, createdAt: coupon.createdAt instanceof Date ? coupon.createdAt.toISOString().split("T")[0] : coupon.createdAt });
 });
 
 // ── PATCH /admin/coupons/:code/toggle ────────────────────────────────────────
 router.patch("/admin/coupons/:code/toggle", async (req, res): Promise<void> => {
-  const coupon = coupons.find(c => c.code === req.params.code);
-  if (!coupon) { res.status(404).json({ error: "Not found" }); return; }
-  coupon.active = !coupon.active;
-  res.json(coupon);
+  const [existing] = await db.select().from(couponsTable).where(eq(couponsTable.code, req.params.code)).limit(1);
+  if (!existing) { res.status(404).json({ error: "Not found" }); return; }
+  const [updated] = await db.update(couponsTable).set({ active: !existing.active }).where(eq(couponsTable.code, req.params.code)).returning();
+  res.json({ ...updated, createdAt: updated.createdAt instanceof Date ? updated.createdAt.toISOString().split("T")[0] : updated.createdAt });
 });
 
 // ── DELETE /admin/coupons/:code ──────────────────────────────────────────────
 router.delete("/admin/coupons/:code", async (req, res): Promise<void> => {
-  const idx = coupons.findIndex(c => c.code === req.params.code);
-  if (idx === -1) { res.status(404).json({ error: "Not found" }); return; }
-  coupons.splice(idx, 1);
+  const result = await db.delete(couponsTable).where(eq(couponsTable.code, req.params.code)).returning();
+  if (!result.length) { res.status(404).json({ error: "Not found" }); return; }
   res.sendStatus(204);
 });
 
@@ -373,48 +396,65 @@ const districts: Record<string, string[]> = {
   "Gaziantep": ["Şahinbey", "Şehitkamil"], "Konya": ["Selçuklu", "Meram"],
   "Adana": ["Seyhan", "Çukurova"], "Eskişehir": ["Tepebaşı"], "Trabzon": ["Ortahisar"],
 };
-function buildOrderDetail(order: typeof simOrders[0]) {
-  const seed = order.id.split("-").pop()!;
-  const rng = (n: number) => parseInt(seed, 10) % n;
-  const count = order.items;
-  const pool = [...orderItemPool]; const items = [];
+function buildOrderDetailFromDB(order: any) {
+  const seed = order.id.replace(/\D/g, "") || "12345";
+  const rng = (n: number) => Math.abs(parseInt(seed.slice(-5), 10)) % Math.max(n, 1);
+  const count = order.itemCount || 1;
+  // If items stored in DB, use them; otherwise generate from pool
+  const storedItems = Array.isArray(order.items) && order.items.length > 0 ? order.items : null;
+  const pool = [...orderItemPool]; const generatedItems = [];
   for (let i = 0; i < Math.min(count, pool.length); i++) {
     const idx = (rng(pool.length) + i) % pool.length;
     const item = pool.splice(idx, 1)[0];
-    items.push({ ...item, qty: 1, subtotal: item.price });
+    generatedItems.push({ ...item, qty: 1, subtotal: item.price });
   }
-  const dist = (districts[order.city] ?? ["Merkez"])[rng((districts[order.city] ?? ["Merkez"]).length)];
-  const address = `${dist} Mah. ${["Atatürk","Cumhuriyet","İstiklal","Gazi"][rng(4)]} Cad. No:${(rng(80) + 10)}`;
+  const itemList = storedItems ?? generatedItems;
+  const createdAt = order.createdAt instanceof Date ? order.createdAt.toISOString() : (order.createdAt ?? new Date().toISOString());
   const timeline = [
-    { time: new Date(order.createdAt).toLocaleString("tr-TR"), event: "Sipariş Alındı", done: true, icon: "📦" },
-    { time: new Date(new Date(order.createdAt).getTime() + 3_600_000).toLocaleString("tr-TR"), event: "Ödeme Onaylandı", done: ["processing","shipped","delivered"].includes(order.status), icon: "✅" },
-    { time: new Date(new Date(order.createdAt).getTime() + 7_200_000).toLocaleString("tr-TR"), event: "Hazırlanıyor", done: ["processing","shipped","delivered"].includes(order.status), icon: "⚙️" },
-    { time: new Date(new Date(order.createdAt).getTime() + 86_400_000).toLocaleString("tr-TR"), event: "Kargoya Verildi", done: ["shipped","delivered"].includes(order.status), icon: "🚚" },
-    { time: new Date(new Date(order.createdAt).getTime() + 172_800_000).toLocaleString("tr-TR"), event: "Teslim Edildi", done: order.status === "delivered", icon: "🏠" },
+    { time: new Date(createdAt).toLocaleString("tr-TR"), event: "Sipariş Alındı", done: true, icon: "📦" },
+    { time: new Date(new Date(createdAt).getTime() + 3_600_000).toLocaleString("tr-TR"), event: "Ödeme Onaylandı", done: ["processing","shipped","delivered"].includes(order.status), icon: "✅" },
+    { time: new Date(new Date(createdAt).getTime() + 7_200_000).toLocaleString("tr-TR"), event: "Hazırlanıyor", done: ["processing","shipped","delivered"].includes(order.status), icon: "⚙️" },
+    { time: new Date(new Date(createdAt).getTime() + 86_400_000).toLocaleString("tr-TR"), event: "Kargoya Verildi", done: ["shipped","delivered"].includes(order.status), icon: "🚚" },
+    { time: new Date(new Date(createdAt).getTime() + 172_800_000).toLocaleString("tr-TR"), event: "Teslim Edildi", done: order.status === "delivered", icon: "🏠" },
   ];
-  const trackingNumber = order.status !== "pending" && order.status !== "cancelled" ? `MNG${parseInt(seed, 10) + 4000000000}` : null;
-  return { ...order, address, district: dist, phone: `0${["532","541","544","505","530"][rng(5)]} ${(parseInt(seed, 10) % 900 + 100)} ${(parseInt(seed, 10) % 90 + 10)}${(parseInt(seed, 10) % 9)}${(parseInt(seed, 10) % 9)}`, notes: rng(3) === 0 ? "Kapı zili çalışmıyor, lütfen arayın." : undefined, itemList: items, timeline, trackingNumber, invoiceNumber: `INV-2025-${parseInt(seed, 10) + 1000}`, subtotal: order.total * 0.833, tax: order.total * 0.167 };
+  return {
+    ...order,
+    items: order.itemCount,
+    createdAt,
+    updatedAt: order.updatedAt instanceof Date ? order.updatedAt.toISOString() : order.updatedAt,
+    itemList,
+    timeline,
+    subtotal: order.subtotal || order.total * 0.833,
+    tax: order.tax || order.total * 0.167,
+    invoiceNumber: order.invoiceNumber || `INV-2025-${rng(9000) + 1000}`,
+    trackingNumber: order.trackingNumber || (["shipped","delivered"].includes(order.status) ? `MNG${4000000000 + rng(999999)}` : null),
+  };
 }
 
-router.get("/admin/orders/:id", (req, res): void => {
-  const order = simOrders.find(o => o.id === req.params.id);
+router.get("/admin/orders/:id", async (req, res): Promise<void> => {
+  const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, req.params.id)).limit(1);
   if (!order) { res.status(404).json({ error: "Sipariş bulunamadı" }); return; }
-  res.json(buildOrderDetail(order));
+  res.json(buildOrderDetailFromDB(order));
 });
 
 // ── GET /admin/notifications ──────────────────────────────────────────────────
 router.get("/admin/notifications", async (_req, res): Promise<void> => {
   const [lowStock] = await db.select({ count: sql<number>`count(*)` }).from(productsTable).where(lte(productsTable.stock, 3));
   const [outOfStock] = await db.select({ count: sql<number>`count(*)` }).from(productsTable).where(eq(productsTable.stock, 0));
-  const pending = simOrders.filter(o => o.status === "pending").length;
-  const processing = simOrders.filter(o => o.status === "processing").length;
-  const notifications = [];
+  const [orderCounts] = await db.select({
+    pending: sql<number>`count(case when ${ordersTable.status}='pending' then 1 end)`,
+    processing: sql<number>`count(case when ${ordersTable.status}='processing' then 1 end)`,
+  }).from(ordersTable);
+  const pending = Number(orderCounts.pending);
+  const processing = Number(orderCounts.processing);
+  const notifications: any[] = [];
   if (Number(outOfStock.count) > 0) notifications.push({ type: "error", title: "Tükenen Ürün", message: `${outOfStock.count} ürün stokta yok`, icon: "⚠️", tab: "stock" });
   if (Number(lowStock.count) > 0) notifications.push({ type: "warning", title: "Düşük Stok", message: `${lowStock.count} ürün kritik seviyede`, icon: "📦", tab: "stock" });
   if (pending > 0) notifications.push({ type: "info", title: "Bekleyen Sipariş", message: `${pending} sipariş onay bekliyor`, icon: "🛒", tab: "orders" });
   if (processing > 0) notifications.push({ type: "info", title: "Hazırlanan Sipariş", message: `${processing} sipariş hazırlanıyor`, icon: "⚙️", tab: "orders" });
-  const recentOrders = simOrders.slice(0, 2).map(o => ({ type: "order", title: `Yeni Sipariş: ${o.id}`, message: `${o.customerName} — ${o.total.toLocaleString("tr-TR")} ₺`, icon: "💳", tab: "orders" }));
-  res.json({ notifications: [...notifications, ...recentOrders], unread: notifications.length });
+  const recentOrders = await db.select({ id: ordersTable.id, customerName: ordersTable.customerName, total: ordersTable.total }).from(ordersTable).orderBy(desc(ordersTable.createdAt)).limit(2);
+  const recentNotifs = recentOrders.map(o => ({ type: "order", title: `Yeni Sipariş: ${o.id}`, message: `${o.customerName} — ${o.total.toLocaleString("tr-TR")} ₺`, icon: "💳", tab: "orders" }));
+  res.json({ notifications: [...notifications, ...recentNotifs], unread: notifications.length });
 });
 
 // ── POST /admin/products/bulk-price ───────────────────────────────────────────
@@ -534,9 +574,10 @@ router.patch("/admin/customers/:id/balance", (req, res): void => {
 });
 
 // ── GET /admin/export/orders ──────────────────────────────────────────────────
-router.get("/admin/export/orders", (_req, res): void => {
-  const headers = ["Sipariş ID", "Müşteri Adı", "E-posta", "Şehir", "Ürün Sayısı", "Toplam (₺)", "Durum", "Ödeme", "Tarih"];
-  const rows = simOrders.map(o => [o.id, `"${o.customerName}"`, o.customerEmail, o.city, o.items, o.total, o.status, o.paymentMethod, new Date(o.createdAt).toLocaleDateString("tr-TR")]);
+router.get("/admin/export/orders", async (_req, res): Promise<void> => {
+  const allOrders = await db.select().from(ordersTable).orderBy(desc(ordersTable.createdAt));
+  const headers = ["Sipariş ID", "Müşteri Adı", "E-posta", "Telefon", "Şehir", "Ürün Sayısı", "Toplam (₺)", "İndirim (₺)", "Durum", "Ödeme", "Tarih"];
+  const rows = allOrders.map(o => [o.id, `"${o.customerName}"`, o.customerEmail, o.customerPhone ?? "", o.city ?? "", o.itemCount, o.total, o.discountAmount, o.status, o.paymentMethod, new Date(o.createdAt).toLocaleDateString("tr-TR")]);
   const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="tekden-siparisler-${new Date().toISOString().split("T")[0]}.csv"`);
@@ -578,38 +619,55 @@ router.put("/admin/settings", (req, res): void => {
 });
 
 // ── POST /orders (public — storefront order creation) ─────────────────────────
-router.post("/orders", (req, res): void => {
-  const { customerName, customerEmail, customerPhone, city, address, paymentMethod, items, total, couponCode, discount } = req.body;
+router.post("/orders", async (req, res): Promise<void> => {
+  const { customerName, customerEmail, customerPhone, city, address, district, paymentMethod, items, total, couponCode, discountAmount, shippingFee, notes } = req.body;
   if (!customerName || !customerEmail || !total) { res.status(400).json({ error: "Eksik sipariş bilgisi" }); return; }
-  const id = `TG-${Date.now().toString(36).toUpperCase().slice(-6)}`;
-  const order = {
+  const now = Date.now();
+  const id = `TG-${now.toString(36).toUpperCase().slice(-6)}`;
+  const invoiceNumber = `INV-${new Date().getFullYear()}-${String(now).slice(-6)}`;
+  const subTotal = Number(total) * 0.833;
+  const tax = Number(total) * 0.167;
+  const [order] = await db.insert(ordersTable).values({
     id,
     customerName: String(customerName),
     customerEmail: String(customerEmail),
-    items: Array.isArray(items) ? items.length : 1,
-    total: Number(total),
-    status: "pending" as const,
+    customerPhone: customerPhone ? String(customerPhone) : undefined,
     city: String(city || "Bilinmiyor"),
+    address: address ? String(address) : undefined,
+    district: district ? String(district) : undefined,
     paymentMethod: String(paymentMethod || "Kredi Kartı"),
-    createdAt: new Date().toISOString(),
-  };
-  simOrders.unshift(order);
-  res.status(201).json({ orderId: id, message: "Sipariş oluşturuldu", estimatedDelivery: "2-4 İş Günü" });
+    status: "pending",
+    items: Array.isArray(items) ? items : [],
+    itemCount: Array.isArray(items) ? items.length : 1,
+    subtotal: subTotal,
+    tax,
+    total: Number(total),
+    couponCode: couponCode ? String(couponCode) : undefined,
+    discountAmount: Number(discountAmount) || 0,
+    shippingFee: Number(shippingFee) || 0,
+    notes: notes ? String(notes) : undefined,
+    invoiceNumber,
+  }).returning();
+  res.status(201).json({ orderId: id, message: "Sipariş oluşturuldu", estimatedDelivery: "2-4 İş Günü", order });
 });
 
 // ── POST /coupons/validate (public) ──────────────────────────────────────────
-router.post("/coupons/validate", (req, res): void => {
+router.post("/coupons/validate", async (req, res): Promise<void> => {
   const { code, cartTotal } = req.body;
   if (!code) { res.status(400).json({ error: "Kupon kodu gerekli" }); return; }
-  const coupon = coupons.find(c => c.code === String(code).toUpperCase() && c.active);
-  if (!coupon) { res.status(404).json({ error: "Kupon kodu geçersiz veya aktif değil." }); return; }
+  const [coupon] = await db.select().from(couponsTable).where(eq(couponsTable.code, String(code).toUpperCase())).limit(1);
+  if (!coupon || !coupon.active) { res.status(404).json({ error: "Kupon kodu geçersiz veya aktif değil." }); return; }
   if (coupon.usageCount >= coupon.maxUsage) { res.status(409).json({ error: "Bu kupon maksimum kullanım sayısına ulaşmış." }); return; }
   const total = Number(cartTotal) || 0;
-  const discountAmount = coupon.type === "percent"
+  if (coupon.minCartAmount && total < coupon.minCartAmount) {
+    res.status(400).json({ error: `Bu kupon için minimum ${coupon.minCartAmount.toLocaleString("tr-TR")} ₺ sepet tutarı gerekli.` });
+    return;
+  }
+  const discountAmt = coupon.type === "percent"
     ? Math.round(total * coupon.discount / 100)
     : Math.min(coupon.discount, total);
-  coupon.usageCount++;
-  res.json({ code: coupon.code, discount: coupon.discount, type: coupon.type, discountAmount, description: coupon.description });
+  await db.update(couponsTable).set({ usageCount: coupon.usageCount + 1 }).where(eq(couponsTable.id, coupon.id));
+  res.json({ code: coupon.code, discount: coupon.discount, type: coupon.type, discountAmount: discountAmt, description: coupon.description });
 });
 
 // ── GET /settings (public — for storefront) ───────────────────────────────────
@@ -630,13 +688,14 @@ router.get("/admin/activity", async (_req, res): Promise<void> => {
   const now = new Date();
   const fmt = (d: Date) => d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 
-  const recentOrders = simOrders.slice(0, 5).map(o => ({
+  const dbRecentOrders = await db.select({ id: ordersTable.id, customerName: ordersTable.customerName, total: ordersTable.total, createdAt: ordersTable.createdAt }).from(ordersTable).orderBy(desc(ordersTable.createdAt)).limit(5);
+  const recentOrders = dbRecentOrders.map(o => ({
     type: "order",
     icon: "🛒",
     color: "#3b82f6",
     title: `Yeni sipariş: ${o.id}`,
     detail: `${o.customerName} — ${o.total.toLocaleString("tr-TR")} ₺`,
-    time: fmt(new Date(o.createdAt)),
+    time: fmt(o.createdAt instanceof Date ? o.createdAt : new Date(o.createdAt)),
     ago: "az önce",
   }));
 
@@ -658,7 +717,7 @@ router.get("/admin/activity", async (_req, res): Promise<void> => {
     { type: "system", icon: "✅", color: "#00ff41", title: "Sistem sağlık kontrolü", detail: "Tüm servisler aktif", time: fmt(new Date(now.getTime() - 600000)), ago: "10 dk önce" },
     { type: "coupon", icon: "🎟️", color: "#a78bfa", title: "Kupon kullanıldı: TEKDEN10", detail: "Ahmet Y. — %10 indirim uygulandı", time: fmt(new Date(now.getTime() - 1800000)), ago: "30 dk önce" },
     { type: "product", icon: "📦", color: "#00ff41", title: "Ürün güncellendi", detail: "Fiyat değişikliği — 3 ürün", time: fmt(new Date(now.getTime() - 3600000)), ago: "1 sa önce" },
-    { type: "order", icon: "🚚", color: "#3b82f6", title: "Sipariş kargoya verildi", detail: `${simOrders.find(o => o.status === "shipped")?.id ?? "TGM-001891"} — MNG Kargo`, time: fmt(new Date(now.getTime() - 5400000)), ago: "1.5 sa önce" },
+    { type: "order", icon: "🚚", color: "#3b82f6", title: "Sipariş kargoya verildi", detail: `${dbRecentOrders.find((o: any) => true)?.id ?? "TGM-001891"} — MNG Kargo`, time: fmt(new Date(now.getTime() - 5400000)), ago: "1.5 sa önce" },
     { type: "system", icon: "🔄", color: "#ec4899", title: "Yedekleme tamamlandı", detail: "Veritabanı yedekleme başarılı", time: fmt(new Date(now.getTime() - 7200000)), ago: "2 sa önce" },
   ];
 
@@ -670,11 +729,77 @@ router.get("/admin/activity", async (_req, res): Promise<void> => {
 });
 
 // ── GET /order-tracking/:id (public) ─────────────────────────────────────────
-router.get("/order-tracking/:id", (req, res): void => {
-  const order = simOrders.find(o => o.id.toLowerCase() === req.params.id.toLowerCase());
+router.get("/order-tracking/:id", async (req, res): Promise<void> => {
+  const id = req.params.id.toUpperCase();
+  const [order] = await db.select().from(ordersTable)
+    .where(sql`upper(${ordersTable.id}) = ${id}`)
+    .limit(1);
   if (!order) { res.status(404).json({ error: "Sipariş bulunamadı. Sipariş numaranızı kontrol edin." }); return; }
-  res.json(buildOrderDetail(order));
+  res.json(buildOrderDetailFromDB(order));
 });
 
-export { simOrders };
+// ── GET /admin/banners ────────────────────────────────────────────────────────
+router.get("/admin/banners", async (_req, res): Promise<void> => {
+  const banners = await db.select().from(bannersTable).orderBy(asc(bannersTable.sortOrder), desc(bannersTable.createdAt));
+  res.json(banners);
+});
+
+// ── POST /admin/banners ───────────────────────────────────────────────────────
+router.post("/admin/banners", async (req, res): Promise<void> => {
+  const { title, subtitle, badge, badgeColor, ctaText, ctaHref, accentColor, active, sortOrder } = req.body;
+  if (!title) { res.status(400).json({ error: "Başlık gerekli" }); return; }
+  const [banner] = await db.insert(bannersTable).values({
+    title, subtitle, badge, badgeColor: badgeColor ?? "#ff2200",
+    ctaText, ctaHref, accentColor: accentColor ?? "#00ff41",
+    active: active !== false, sortOrder: Number(sortOrder) || 0,
+  }).returning();
+  res.status(201).json(banner);
+});
+
+// ── PUT /admin/banners/:id ────────────────────────────────────────────────────
+router.put("/admin/banners/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+  const { title, subtitle, badge, badgeColor, ctaText, ctaHref, accentColor, active, sortOrder } = req.body;
+  const [banner] = await db.update(bannersTable).set({ title, subtitle, badge, badgeColor, ctaText, ctaHref, accentColor, active, sortOrder: Number(sortOrder) || 0 }).where(eq(bannersTable.id, id)).returning();
+  if (!banner) { res.status(404).json({ error: "Not found" }); return; }
+  res.json(banner);
+});
+
+// ── PATCH /admin/banners/:id/toggle ──────────────────────────────────────────
+router.patch("/admin/banners/:id/toggle", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const [existing] = await db.select().from(bannersTable).where(eq(bannersTable.id, id)).limit(1);
+  if (!existing) { res.status(404).json({ error: "Not found" }); return; }
+  const [updated] = await db.update(bannersTable).set({ active: !existing.active }).where(eq(bannersTable.id, id)).returning();
+  res.json(updated);
+});
+
+// ── DELETE /admin/banners/:id ─────────────────────────────────────────────────
+router.delete("/admin/banners/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const result = await db.delete(bannersTable).where(eq(bannersTable.id, id)).returning();
+  if (!result.length) { res.status(404).json({ error: "Not found" }); return; }
+  res.sendStatus(204);
+});
+
+// ── GET /banners (public) ─────────────────────────────────────────────────────
+router.get("/banners", async (_req, res): Promise<void> => {
+  const banners = await db.select().from(bannersTable).where(eq(bannersTable.active, true)).orderBy(asc(bannersTable.sortOrder));
+  res.json(banners);
+});
+
+// ── GET /coupons/public (public — active coupons for storefront) ──────────────
+router.get("/coupons/public", async (_req, res): Promise<void> => {
+  const rows = await db.select().from(couponsTable)
+    .where(eq(couponsTable.active, true))
+    .orderBy(asc(couponsTable.id))
+    .limit(6);
+  res.json(rows.map(c => ({
+    id: c.id, code: c.code, discount: c.discount, type: c.type,
+    description: c.description, usageCount: c.usageCount, maxUsage: c.maxUsage,
+    minCartAmount: c.minCartAmount,
+  })));
+});
+
 export default router;

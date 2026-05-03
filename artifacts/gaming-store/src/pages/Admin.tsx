@@ -412,6 +412,7 @@ const NAV_GROUPS = [
     { id: "products", label: "Ürünler", icon: Package },
     { id: "categories", label: "Kategoriler", icon: LayoutGrid },
     { id: "coupons", label: "Kuponlar", icon: Ticket },
+    { id: "banners", label: "Bannerlar", icon: Layers },
     { id: "stock", label: "Stok Yönetimi", icon: Boxes },
     { id: "reviews", label: "Yorumlar", icon: Star },
   ]},
@@ -439,6 +440,9 @@ function AdminPanel() {
   const [analytics, setAnalytics] = useState<any>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [coupons, setCoupons] = useState<any[]>([]);
+  const [banners, setBanners] = useState<any[]>([]);
+  const [bannersLoading, setBannersLoading] = useState(false);
+  const [bannerForm, setBannerForm] = useState<any>(null);
   const [adminProducts, setAdminProducts] = useState<any[]>([]);
   const [statsLoading, setStatsLoading] = useState(true);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
@@ -491,6 +495,7 @@ function AdminPanel() {
     try { setOrders(await api(`orders?${params}`)); } catch {}
   }, [orderStatusFilter, orderSearch]);
   const loadCoupons = useCallback(async () => { try { setCoupons(await api("coupons")); } catch {} }, []);
+  const loadBanners = useCallback(async () => { setBannersLoading(true); try { setBanners(await api("banners")); } catch {} finally { setBannersLoading(false); } }, []);
   const loadSettings = useCallback(async () => { try { setStoreSettings(await api("settings")); } catch {} }, []);
   const loadNotifications = useCallback(async () => { try { const d = await api("notifications"); setNotifications(d.notifications ?? []); setNotifUnread(d.unread ?? 0); } catch {} }, []);
   const loadActivity = useCallback(async () => { try { const d = await api("activity"); setActivityFeed(d.feed ?? []); } catch {} }, []);
@@ -510,6 +515,7 @@ function AdminPanel() {
   useEffect(() => { if (tab === "analytics") loadAnalytics(); }, [tab, loadAnalytics]);
   useEffect(() => { if (tab === "orders") loadOrders(); }, [tab, loadOrders, orderStatusFilter, orderSearch]);
   useEffect(() => { if (tab === "coupons") loadCoupons(); }, [tab, loadCoupons]);
+  useEffect(() => { if (tab === "banners") loadBanners(); }, [tab, loadBanners]);
   useEffect(() => { if (tab === "settings") loadSettings(); }, [tab, loadSettings]);
   useEffect(() => { if (tab === "products" || tab === "stock") loadProducts(); }, [tab, loadProducts]);
   useEffect(() => { function handleClick(e: MouseEvent) { if (notifRef.current && !notifRef.current.contains(e.target as Node)) setNotifOpen(false); } document.addEventListener("mousedown", handleClick); return () => document.removeEventListener("mousedown", handleClick); }, []);
@@ -1261,6 +1267,116 @@ function AdminPanel() {
                   ))}
                   {coupons.length === 0 && <div className="text-center py-16 text-white/20 border border-white/6" style={{ clipPath: clip(10) }}>Henüz kupon eklenmedi</div>}
                 </div>
+              </div>
+            )}
+
+            {/* ═══ BANNERLAR ═══ */}
+            {tab === "banners" && (
+              <div className="space-y-5">
+                <div className="flex items-center justify-between">
+                  <div><div className="text-[8px] text-primary/50 uppercase tracking-[0.3em]">/// GÖRSEL YÖNETİMİ</div><h1 className="font-black text-2xl tracking-wider">BANNERLAR</h1></div>
+                  <Btn onClick={() => setBannerForm({ title: "", subtitle: "", badge: "", badgeColor: "#ff2200", ctaText: "İncele", ctaHref: "/products", accentColor: "#00ff41", sortOrder: 0, active: true })}><Plus className="h-3 w-3 inline mr-1" />Yeni Banner</Btn>
+                </div>
+
+                {/* Banner Form */}
+                {bannerForm !== null && (
+                  <div className="border border-primary/20 bg-primary/3 p-5 space-y-4" style={{ clipPath: clip(12) }}>
+                    <div className="text-[9px] font-mono text-primary/50 uppercase tracking-widest mb-2">{bannerForm.id ? "/// BANNER DÜZENLE" : "/// YENİ BANNER"}</div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-mono text-white/30 uppercase">Başlık *</label>
+                        <input value={bannerForm.title} onChange={e => setBannerForm((b: any) => ({ ...b, title: e.target.value }))} className="w-full px-3 py-2 text-xs bg-[#0a0a0a] border border-white/10 text-white/70 outline-none focus:border-primary/40" style={{ clipPath: clip(4) }} placeholder="Büyük Yaz İndirimi" />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-mono text-white/30 uppercase">Alt Başlık</label>
+                        <input value={bannerForm.subtitle ?? ""} onChange={e => setBannerForm((b: any) => ({ ...b, subtitle: e.target.value }))} className="w-full px-3 py-2 text-xs bg-[#0a0a0a] border border-white/10 text-white/70 outline-none focus:border-primary/40" style={{ clipPath: clip(4) }} placeholder="Seçili ürünlerde %30 indirim" />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-mono text-white/30 uppercase">Rozet Metni</label>
+                        <input value={bannerForm.badge ?? ""} onChange={e => setBannerForm((b: any) => ({ ...b, badge: e.target.value }))} className="w-full px-3 py-2 text-xs bg-[#0a0a0a] border border-white/10 text-white/70 outline-none focus:border-primary/40" style={{ clipPath: clip(4) }} placeholder="FLASH SATIŞ" />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-mono text-white/30 uppercase">Rozet Rengi</label>
+                        <div className="flex gap-2">
+                          <input type="color" value={bannerForm.badgeColor ?? "#ff2200"} onChange={e => setBannerForm((b: any) => ({ ...b, badgeColor: e.target.value }))} className="h-9 w-12 bg-transparent border border-white/10 cursor-pointer" />
+                          <input value={bannerForm.badgeColor ?? "#ff2200"} onChange={e => setBannerForm((b: any) => ({ ...b, badgeColor: e.target.value }))} className="flex-1 px-3 py-2 text-xs bg-[#0a0a0a] border border-white/10 text-white/70 outline-none focus:border-primary/40" style={{ clipPath: clip(4) }} />
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-mono text-white/30 uppercase">CTA Metni</label>
+                        <input value={bannerForm.ctaText ?? ""} onChange={e => setBannerForm((b: any) => ({ ...b, ctaText: e.target.value }))} className="w-full px-3 py-2 text-xs bg-[#0a0a0a] border border-white/10 text-white/70 outline-none focus:border-primary/40" style={{ clipPath: clip(4) }} placeholder="İncele" />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-mono text-white/30 uppercase">CTA Link</label>
+                        <input value={bannerForm.ctaHref ?? ""} onChange={e => setBannerForm((b: any) => ({ ...b, ctaHref: e.target.value }))} className="w-full px-3 py-2 text-xs bg-[#0a0a0a] border border-white/10 text-white/70 outline-none focus:border-primary/40" style={{ clipPath: clip(4) }} placeholder="/products" />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-mono text-white/30 uppercase">Vurgu Rengi</label>
+                        <div className="flex gap-2">
+                          <input type="color" value={bannerForm.accentColor ?? "#00ff41"} onChange={e => setBannerForm((b: any) => ({ ...b, accentColor: e.target.value }))} className="h-9 w-12 bg-transparent border border-white/10 cursor-pointer" />
+                          <input value={bannerForm.accentColor ?? "#00ff41"} onChange={e => setBannerForm((b: any) => ({ ...b, accentColor: e.target.value }))} className="flex-1 px-3 py-2 text-xs bg-[#0a0a0a] border border-white/10 text-white/70 outline-none focus:border-primary/40" style={{ clipPath: clip(4) }} />
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-mono text-white/30 uppercase">Sıra No</label>
+                        <input type="number" value={bannerForm.sortOrder} onChange={e => setBannerForm((b: any) => ({ ...b, sortOrder: Number(e.target.value) }))} className="w-full px-3 py-2 text-xs bg-[#0a0a0a] border border-white/10 text-white/70 outline-none focus:border-primary/40" style={{ clipPath: clip(4) }} />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 mt-1">
+                      <button onClick={() => setBannerForm((b: any) => ({ ...b, active: !b.active }))} className={`flex items-center gap-2 px-3 py-1.5 border text-[9px] font-mono transition-colors ${bannerForm.active ? "border-primary/30 text-primary bg-primary/6" : "border-white/10 text-white/30"}`} style={{ clipPath: clip(4) }}>
+                        {bannerForm.active ? <ToggleRight className="h-3.5 w-3.5" /> : <ToggleLeft className="h-3.5 w-3.5" />}
+                        {bannerForm.active ? "Aktif" : "Pasif"}
+                      </button>
+                    </div>
+                    <div className="flex gap-2 pt-1">
+                      <Btn onClick={async () => {
+                        try {
+                          if (bannerForm.id) {
+                            await api(`banners/${bannerForm.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bannerForm) });
+                            toast({ title: "✓ Banner güncellendi" });
+                          } else {
+                            await api("banners", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bannerForm) });
+                            toast({ title: "✓ Banner eklendi" });
+                          }
+                          setBannerForm(null);
+                          loadBanners();
+                        } catch { toast({ title: "Hata", variant: "destructive" }); }
+                      }}><Save className="h-3 w-3 inline mr-1" />Kaydet</Btn>
+                      <Btn variant="ghost" onClick={() => setBannerForm(null)}><X className="h-3 w-3 inline mr-1" />İptal</Btn>
+                    </div>
+                  </div>
+                )}
+
+                {/* Banner List */}
+                {bannersLoading ? (
+                  <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-primary/20 border-t-primary rounded-full animate-spin" /></div>
+                ) : (
+                  <div className="space-y-3">
+                    {banners.map(b => (
+                      <div key={b.id} className="border p-4 flex items-center gap-4 transition-colors" style={{ clipPath: clip(10), borderColor: b.active ? "rgba(0,255,65,0.15)" : "rgba(255,255,255,0.06)", background: b.active ? "rgba(0,255,65,0.02)" : "transparent" }}>
+                        <div className="h-14 w-24 border border-white/8 bg-gradient-to-br from-white/4 to-transparent flex flex-col items-center justify-center shrink-0" style={{ clipPath: clip(4), borderColor: b.accentColor ? `${b.accentColor}22` : undefined }}>
+                          <Layers className="h-4 w-4 mb-1" style={{ color: b.accentColor ?? "#00ff41" }} />
+                          <div className="text-[7px] font-mono" style={{ color: b.accentColor ?? "#00ff41" }}>{b.badge || "BANNER"}</div>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <span className="font-black text-white text-sm truncate">{b.title || <span className="text-white/20">Başlıksız</span>}</span>
+                            {!b.active && <Badge color="#ef4444">Pasif</Badge>}
+                            <Badge color="#334155">#{b.sortOrder}</Badge>
+                          </div>
+                          <div className="text-[10px] text-white/35 font-mono truncate">{b.subtitle}</div>
+                          {b.ctaHref && <div className="text-[9px] font-mono mt-0.5 truncate" style={{ color: b.accentColor ? `${b.accentColor}80` : "#00ff4180" }}>{b.ctaText && <span className="mr-1">[{b.ctaText}]</span>}{b.ctaHref}</div>}
+                        </div>
+                        <div className="flex gap-2 shrink-0">
+                          <Btn size="sm" variant={b.active ? "warning" : "primary"} onClick={async () => { await api(`banners/${b.id}/toggle`, { method: "PATCH" }); loadBanners(); }}>{b.active ? <ToggleLeft className="h-3 w-3" /> : <ToggleRight className="h-3 w-3" />}</Btn>
+                          <Btn size="sm" onClick={() => setBannerForm({ ...b })}><Edit className="h-3 w-3" /></Btn>
+                          <Btn size="sm" variant="danger" onClick={async () => { await api(`banners/${b.id}`, { method: "DELETE" }); toast({ title: "✓ Banner silindi" }); loadBanners(); }}><Trash2 className="h-3 w-3" /></Btn>
+                        </div>
+                      </div>
+                    ))}
+                    {banners.length === 0 && <div className="text-center py-16 text-white/20 border border-white/6" style={{ clipPath: clip(10) }}>Henüz banner eklenmedi — sağ üstten başlayın</div>}
+                  </div>
+                )}
               </div>
             )}
 
