@@ -244,6 +244,22 @@ export function Deals() {
         <p className="text-sm text-white/35 ml-14">Sınırlı süreli indirimleri, bundle tekliflerini ve sezon kampanyalarını kaçırma.</p>
       </div>
 
+      {/* ── Kampanya Stats Strip ── */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+        {[
+          { label: "Aktif Kampanya", value: FEATURED_DEALS.length, color: "#00ff41", suffix: "" },
+          { label: "Max İndirim", value: `%${Math.max(...FEATURED_DEALS.map(d => d.discount))}`, color: "#ff2200", suffix: "" },
+          { label: "Ortalama İndirim", value: `%${Math.round(FEATURED_DEALS.reduce((a, d) => a + d.discount, 0) / FEATURED_DEALS.length)}`, color: "#f59e0b", suffix: "" },
+          { label: "Flash Fırsat", value: FEATURED_DEALS.filter(d => d.badge === "FLASH FIRSAT").length, color: "#a78bfa", suffix: " adet" },
+          { label: "Kupon Kodu", value: FALLBACK_COUPONS.length, color: "#06b6d4", suffix: " aktif" },
+        ].map(({ label, value, color, suffix }) => (
+          <div key={label} className="border border-white/6 px-4 py-3 text-center" style={{ clipPath: clip(6), background: `${color}06` }}>
+            <div className="font-mono font-black text-lg" style={{ color, textShadow: `0 0 10px ${color}40` }}>{value}{suffix}</div>
+            <div className="text-[8px] font-mono text-white/20 uppercase tracking-widest mt-0.5">{label}</div>
+          </div>
+        ))}
+      </div>
+
       {/* Live ticker */}
       <div className="overflow-hidden border border-primary/15 bg-black/60 mb-6 relative" style={{ clipPath: clip(8) }}>
         <div className="flex items-center">
@@ -597,6 +613,91 @@ export function Deals() {
             {popular.slice(0, 4).map(p => <ProductCard key={p.id} product={p} />)}
           </div>
         </section>
+      )}
+
+      {/* ── En İyi Değer Sıralaması ── */}
+      {popular.length > 0 && (
+        <div className="mb-10">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="p-1.5 border border-amber-500/30 bg-amber-500/8" style={{ clipPath: clip(4) }}>
+              <Star className="h-3.5 w-3.5 text-amber-400" />
+            </div>
+            <h2 className="font-mono font-black text-xl tracking-wider">EN İYİ DEĞER SIRALAMALARI</h2>
+            <div className="flex-1 h-px bg-white/5" />
+            <span className="text-[8px] font-mono text-white/20">Fiyat/Performans Algoritması</span>
+          </div>
+          <div className="border border-white/6 bg-[#0a0a0a] overflow-hidden" style={{ clipPath: clip(12) }}>
+            <div className="flex items-center gap-4 px-4 py-2 border-b border-white/5 bg-white/2">
+              <span className="w-8 text-[7px] font-mono text-white/20 uppercase">#</span>
+              <span className="flex-1 text-[7px] font-mono text-white/20 uppercase">Ürün</span>
+              <span className="w-24 text-center text-[7px] font-mono text-white/20 uppercase">Değer Skoru</span>
+              <span className="w-20 text-right text-[7px] font-mono text-white/20 uppercase">Fiyat</span>
+              <span className="w-14 text-center text-[7px] font-mono text-white/20 uppercase">Puan</span>
+            </div>
+            {popular.slice(0, 7).map((p: any, i: number) => {
+              const score = Math.round(((p.rating ?? 4) / 5) * 60 + Math.min(40, Math.max(0, (1 - p.price / 60000) * 40)));
+              const rank = i + 1;
+              const medalColor = rank === 1 ? "#f59e0b" : rank === 2 ? "#94a3b8" : rank === 3 ? "#cd7f32" : rank <= 5 ? "#00ff41" : "rgba(255,255,255,0.2)";
+              const barColors = ["#f59e0b", "#94a3b8", "#cd7f32", "#00ff41", "#00aaff", "#a78bfa", "#ec4899"];
+              return (
+                <motion.div
+                  key={p.id}
+                  initial={{ opacity: 0, x: -10 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.06 }}
+                  className="flex items-center gap-4 px-4 py-3 border-b border-white/4 last:border-0 hover:bg-white/2 transition-colors group"
+                >
+                  <div className="w-8 shrink-0 flex items-center justify-center">
+                    {rank <= 3 ? (
+                      <span className="font-black text-base" style={{ color: medalColor }}>
+                        {rank === 1 ? "🥇" : rank === 2 ? "🥈" : "🥉"}
+                      </span>
+                    ) : (
+                      <span className="font-mono font-black text-sm text-white/20">#{rank}</span>
+                    )}
+                  </div>
+                  <Link href={`/products/${p.id}`} className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2.5">
+                      {p.imageUrl && <img src={p.imageUrl} className="h-8 w-8 object-contain opacity-70 group-hover:opacity-100 transition-opacity shrink-0" />}
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold text-white/70 group-hover:text-white transition-colors truncate">{p.name}</div>
+                        <div className="text-[7px] font-mono text-white/25 uppercase mt-0.5">{p.brand}</div>
+                      </div>
+                    </div>
+                  </Link>
+                  <div className="w-24 shrink-0">
+                    <div className="flex items-center gap-1.5 mb-0.5">
+                      <div className="flex-1 h-1.5 bg-white/5 overflow-hidden" style={{ clipPath: clip(2) }}>
+                        <motion.div
+                          initial={{ width: 0 }}
+                          whileInView={{ width: `${score}%` }}
+                          viewport={{ once: true }}
+                          transition={{ duration: 0.8, delay: i * 0.06, ease: "easeOut" }}
+                          className="h-full"
+                          style={{ background: barColors[i] ?? "#00ff41", boxShadow: `0 0 4px ${barColors[i] ?? "#00ff41"}60` }}
+                        />
+                      </div>
+                      <span className="text-[9px] font-black font-mono shrink-0" style={{ color: barColors[i] ?? "#00ff41" }}>{score}</span>
+                    </div>
+                    <div className="text-[6px] font-mono text-white/15 uppercase tracking-wider">/ 100</div>
+                  </div>
+                  <div className="w-20 shrink-0 text-right">
+                    <div className="text-[10px] font-black font-mono text-white/70">{(p.price ?? 0).toLocaleString("tr-TR")} ₺</div>
+                    {p.originalPrice && p.originalPrice > p.price && (
+                      <div className="text-[7px] font-mono text-secondary line-through opacity-50">{(p.originalPrice).toLocaleString("tr-TR")} ₺</div>
+                    )}
+                  </div>
+                  <div className="w-14 shrink-0 flex items-center justify-center gap-0.5">
+                    <Star className="h-2.5 w-2.5 text-amber-400 fill-amber-400" />
+                    <span className="text-[9px] font-black text-amber-400">{(p.rating ?? 4.5).toFixed(1)}</span>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+          <p className="text-[8px] font-mono text-white/15 text-center mt-2">Değer skoru: rating ağırlığı + fiyat/performans oranı hesaplanır</p>
+        </div>
       )}
 
       {/* ── Yakında ── */}

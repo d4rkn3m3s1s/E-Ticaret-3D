@@ -187,20 +187,54 @@ export function Categories() {
 
       {/* Bottom CTA */}
       {!isLoading && (
-        <div className="mt-12 text-center">
-          <Link href="/products">
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              className="px-8 py-3 font-mono font-black text-sm uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-colors"
-              style={{
-                clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))",
-                boxShadow: "0 0 20px rgba(0,255,65,0.2)",
-              }}
-            >
-              Tüm Ürünleri Gör →
-            </motion.button>
-          </Link>
-        </div>
+        <>
+          {/* Hot categories highlight */}
+          {categories && categories.length > 0 && (
+            <div className="mt-10 mb-4">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="flex-1 h-px bg-white/5" />
+                <span className="text-[8px] font-mono text-white/15 uppercase tracking-widest">/// KATEGORİ LİDERLERİ</span>
+                <div className="flex-1 h-px bg-white/5" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[...categories].sort((a, b) => b.productCount - a.productCount).slice(0, 3).map((cat, i) => {
+                  const colors = COLOR_MAP[i];
+                  const Icon = ICON_MAP[cat.slug] ?? Cpu;
+                  return (
+                    <Link key={cat.id} href={`/products?category=${cat.slug}`}>
+                      <div className="flex items-center gap-3 p-3 border border-white/8 hover:border-opacity-50 transition-all cursor-pointer"
+                        style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))", borderColor: `${colors.accent}25`, background: `${colors.accent}06` }}>
+                        <div className="w-8 h-8 flex items-center justify-center border shrink-0" style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))", borderColor: `${colors.accent}40`, background: `${colors.accent}12` }}>
+                          <Icon className="w-4 h-4" style={{ color: colors.accent }} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[10px] font-black font-mono truncate" style={{ color: colors.accent }}>{cat.name.toUpperCase()}</div>
+                          <div className="text-[8px] font-mono text-white/25">{cat.productCount} ürün</div>
+                        </div>
+                        <div className="text-[8px] font-mono" style={{ color: colors.accent }}>#{i + 1}</div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-6 text-center">
+            <Link href="/products">
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                className="px-8 py-3 font-mono font-black text-sm uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-colors"
+                style={{
+                  clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))",
+                  boxShadow: "0 0 20px rgba(0,255,65,0.2)",
+                }}
+              >
+                Tüm Ürünleri Gör →
+              </motion.button>
+            </Link>
+          </div>
+        </>
       )}
     </div>
   );

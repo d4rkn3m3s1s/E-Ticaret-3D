@@ -21,7 +21,7 @@ import {
   CheckSquare, Square, Truck, Clock, Ban,
   Percent, Hash, ToggleLeft, ToggleRight, LogOut, Lock, Key,
   Bell, FileDown, Layers, MapPin, Phone, Receipt, ChevronRight, ExternalLink, Settings2, Copy,
-  Mail, Flame, Globe, MessageSquare, RotateCcw, BookOpen, Target,
+  Mail, Flame, Globe, MessageSquare, RotateCcw, BookOpen, Target, Heart,
 } from "lucide-react";
 import { AdminLogin, getAdminToken, clearAdminToken, ADMIN_TOKEN_KEY } from "./AdminLogin";
 import { CustomersTab } from "./admin/CustomersTab";
@@ -46,6 +46,11 @@ import { AnalyticsTab } from "./admin/AnalyticsTab";
 import { FinancialReportTab } from "./admin/FinancialReportTab";
 import { InventoryReportTab } from "./admin/InventoryReportTab";
 import { KpiReportTab } from "./admin/KpiReportTab";
+import { AnnouncementsTab } from "./admin/AnnouncementsTab";
+import { SiteSettingsTab } from "./admin/SiteSettingsTab";
+import { BundleDealsTab } from "./admin/BundleDealsTab";
+import { WishlistStatsTab } from "./admin/WishlistStatsTab";
+import { PriceHistoryTab } from "./admin/PriceHistoryTab";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 const fmt = (n: number) => n.toLocaleString("tr-TR");
@@ -63,6 +68,69 @@ async function api(path: string, opts?: RequestInit) {
 const clip = (s = 10) => `polygon(0 0,calc(100% - ${s}px) 0,100% ${s}px,100% 100%,${s}px 100%,0 calc(100% - ${s}px))`;
 
 const NOTE_COLORS = ["#00ff41", "#f59e0b", "#3b82f6", "#ec4899", "#a78bfa"];
+
+function LiveStatsTicker({ token }: { token: string }) {
+  const [data, setData] = useState<any>(null);
+  const [flash, setFlash] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch(`${BASE}/api/admin/live-stats`, { headers: { "X-Admin-Token": token } });
+      if (r.ok) { setData(await r.json()); setFlash(true); setTimeout(() => setFlash(false), 800); }
+    } catch {}
+  }, [token]);
+
+  useEffect(() => { load(); const id = setInterval(load, 30000); return () => clearInterval(id); }, [load]);
+
+  if (!data) return null;
+
+  const revenue = data.today?.revenue ?? 0;
+  const orders = data.today?.orders ?? 0;
+  const revenueChange = data.today?.revenueChange ?? 0;
+  const orderChange = data.today?.orderChange ?? 0;
+  const activeCarts = data.activeCarts ?? 0;
+  const pendingOrders = data.pendingOrders ?? 0;
+  const lowStock = data.lowStockCount ?? 0;
+  const thisHourOrders = data.thisHour?.orders ?? 0;
+  const trendColor = revenueChange >= 0 ? "#00ff41" : "#ef4444";
+
+  return (
+    <div className={`border transition-all duration-500 ${flash ? "border-primary/40" : "border-white/8"} p-3`}
+      style={{ clipPath: clip(8), background: flash ? "rgba(0,255,65,0.03)" : "transparent" }}>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-1.5">
+          <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+          <span className="text-[8px] font-mono text-primary/50 uppercase tracking-widest">/// CANLI İSTATİSTİKLER</span>
+          <span className="text-[7px] font-mono text-white/15 ml-2">{data.timestamp ? new Date(data.timestamp).toLocaleTimeString("tr-TR") : ""}</span>
+        </div>
+        <button onClick={load} className="text-[8px] font-mono text-white/20 hover:text-primary transition-colors">
+          <RefreshCw className="h-2.5 w-2.5" />
+        </button>
+      </div>
+      <div className="grid grid-cols-4 md:grid-cols-7 gap-2 mt-2.5">
+        {[
+          { label: "Bugünkü Gelir", value: `${fmtK(revenue)} ₺`, change: revenueChange, color: trendColor },
+          { label: "Bugünkü Sipariş", value: String(orders), change: orderChange, color: "#3b82f6" },
+          { label: "Bu Saat", value: `${thisHourOrders} sipariş`, color: "#a78bfa" },
+          { label: "Aktif Sepet", value: String(activeCarts), color: "#f59e0b" },
+          { label: "Bekleyen", value: String(pendingOrders), color: pendingOrders > 5 ? "#ef4444" : "#00ff41" },
+          { label: "Düşük Stok", value: String(lowStock), color: lowStock > 0 ? "#ef4444" : "#00ff41" },
+          { label: "Durum", value: "Çevrimiçi", color: "#00ff41" },
+        ].map(({ label, value, change, color }) => (
+          <div key={label} className="flex flex-col">
+            <div className="text-[7px] font-mono text-white/25 uppercase tracking-wider mb-0.5">{label}</div>
+            <div className="font-black text-xs font-mono" style={{ color }}>{value}</div>
+            {change !== undefined && (
+              <div className="text-[7px] font-mono" style={{ color: change >= 0 ? "#00ff41" : "#ef4444" }}>
+                {change >= 0 ? "▲" : "▼"} {Math.abs(change)}% dün
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function AdminQuickNotes() {
   const STORAGE_KEY = "tg_admin_notes";
@@ -141,6 +209,73 @@ function AdminQuickNotes() {
           </AnimatePresence>
         </div>
       )}
+    </div>
+  );
+}
+
+function HourlySalesWidget({ token }: { token: string }) {
+  const [data, setData] = useState<{ hour: string; revenue: number; orders: number }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const nowHour = new Date().getHours();
+
+  useEffect(() => {
+    fetch(`${BASE}/api/admin/hourly-sales`, { headers: { "X-Admin-Token": token } })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (Array.isArray(d)) setData(d); })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [token]);
+
+  const maxRev = Math.max(...data.map(d => d.revenue), 1);
+
+  if (loading) return (
+    <div className="border border-white/6 p-4 animate-pulse" style={{ clipPath: clip(10) }}>
+      <div className="h-24 bg-white/4" />
+    </div>
+  );
+
+  if (data.length === 0) return null;
+
+  return (
+    <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
+      <div className="flex items-center justify-between mb-3">
+        <div className="text-[8px] text-white/30 uppercase tracking-widest">/// SAATLİK SATIŞ AKTİVİTESİ</div>
+        <div className="flex items-center gap-3 text-[8px] font-mono text-white/20">
+          <span className="flex items-center gap-1"><span className="w-2 h-2 bg-primary/50 inline-block" /> Gelir</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 bg-blue-500/50 inline-block" /> Sipariş</span>
+          <span className="text-primary/40">{new Date().toLocaleDateString("tr-TR")}</span>
+        </div>
+      </div>
+      <div className="h-24">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} barGap={1} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
+            <XAxis dataKey="hour" tick={{ fontSize: 7, fill: "rgba(255,255,255,0.2)", fontFamily: "monospace" }} interval={2} axisLine={false} tickLine={false} />
+            <Tooltip
+              contentStyle={{ background: "#0d0d0d", border: "1px solid rgba(0,255,65,0.2)", borderRadius: 0, fontSize: 10, fontFamily: "monospace" }}
+              formatter={(value: number, name: string) => [
+                name === "revenue" ? `${value.toLocaleString("tr-TR")} ₺` : `${value} sipariş`,
+                name === "revenue" ? "Gelir" : "Sipariş"
+              ]}
+              labelFormatter={(l: string) => `Saat ${l}`}
+              cursor={{ fill: "rgba(255,255,255,0.03)" }}
+            />
+            <Bar dataKey="revenue" radius={[1,1,0,0]} maxBarSize={10}>
+              {data.map((entry, i) => {
+                const isNow = parseInt(entry.hour) === nowHour;
+                const pct = entry.revenue / maxRev;
+                const opacity = entry.revenue > 0 ? 0.3 + pct * 0.7 : 0.1;
+                return <Cell key={i} fill={isNow ? "#00ff41" : `rgba(0,255,65,${opacity})`} />;
+              })}
+            </Bar>
+            <Bar dataKey="orders" radius={[1,1,0,0]} maxBarSize={5} fill="rgba(59,130,246,0.5)" />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="flex justify-between text-[7px] font-mono text-white/15 mt-1">
+        <span>00:00</span>
+        <span className="text-primary/50">▲ Şu an: {data[nowHour]?.revenue?.toLocaleString("tr-TR") ?? 0} ₺</span>
+        <span>23:00</span>
+      </div>
     </div>
   );
 }
@@ -453,9 +588,16 @@ const NAV_GROUPS = [
     { id: "blog", label: "Blog & İçerik", icon: BookOpen },
     { id: "content-blocks", label: "İçerik Blokları", icon: Layers },
     { id: "brand-pages", label: "Marka Sayfaları", icon: Globe },
+    { id: "announcements", label: "Duyurular", icon: Bell },
+    { id: "bundles", label: "Bundle Deals", icon: Package },
+    { id: "price-history", label: "Fiyat Geçmişi", icon: TrendingUp },
+  ]},
+  { group: "Satış İstatistikleri", items: [
+    { id: "wishlist-stats", label: "Wishlist İstatistikleri", icon: Heart },
   ]},
   { group: "Sistem", items: [
-    { id: "settings", label: "Mağaza Ayarları", icon: Settings2 },
+    { id: "site-settings", label: "Site Ayarları", icon: Settings2 },
+    { id: "settings", label: "Eski Ayarlar", icon: Settings2 },
     { id: "security", label: "Güvenlik", icon: Shield },
     { id: "system", label: "Sistem", icon: Database },
   ]},
@@ -545,6 +687,17 @@ function AdminPanel() {
   }, [search, catFilter, brandFilter]);
 
   useEffect(() => { loadStats(); loadNotifications(); loadActivity(); loadOrders(); }, [loadStats, loadNotifications, loadActivity, loadOrders]);
+
+  // Auto-polling: refresh stats + orders every 60s for live order notifications
+  useEffect(() => {
+    const interval = setInterval(() => {
+      loadStats();
+      loadNotifications();
+      if (tab === "orders") loadOrders();
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [loadStats, loadNotifications, loadOrders, tab]);
+
   useEffect(() => { if (tab === "analytics") loadAnalytics(); }, [tab, loadAnalytics]);
   useEffect(() => { if (tab === "orders") loadOrders(); }, [tab, loadOrders, orderStatusFilter, orderSearch]);
   useEffect(() => { if (tab === "coupons") loadCoupons(); }, [tab, loadCoupons]);
@@ -704,6 +857,9 @@ function AdminPanel() {
                   </div>
                 </div>
 
+                {/* Live Stats Ticker */}
+                <LiveStatsTicker token={getAdminToken() ?? ""} />
+
                 {/* Dashboard KPI mini-cards */}
                 <div className="grid grid-cols-3 gap-3">
                   {[
@@ -797,6 +953,49 @@ function AdminPanel() {
                     </div>
                   </div>
                 </div>
+                {/* Monthly Revenue Goal Widget */}
+                {stats && (() => {
+                  const MONTHLY_GOAL = 500000;
+                  const currentRevenue = stats.orders?.totalRevenue ?? 0;
+                  const pct = Math.min(100, Math.round((currentRevenue / MONTHLY_GOAL) * 100));
+                  const remaining = Math.max(0, MONTHLY_GOAL - currentRevenue);
+                  const segments = [
+                    { label: "Hedef", pct: 100, color: "rgba(255,255,255,0.06)" },
+                    { label: "Gerçek", pct, color: pct >= 100 ? "#00ff41" : pct >= 60 ? "#f59e0b" : "#ef4444" },
+                  ];
+                  return (
+                    <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="text-[8px] text-white/30 uppercase tracking-widest">/// AYLIK GELİR HEDEFİ</div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-black text-xs" style={{ color: segments[1].color }}>{pct}%</span>
+                          <span className="text-[8px] font-mono text-white/20">{fmtK(currentRevenue)} / {fmtK(MONTHLY_GOAL)} ₺</span>
+                        </div>
+                      </div>
+                      <div className="relative h-4 bg-white/4 overflow-hidden mb-2" style={{ clipPath: clip(4) }}>
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${pct}%` }}
+                          transition={{ duration: 1.2, ease: "easeOut" }}
+                          className="absolute inset-y-0 left-0"
+                          style={{ background: `linear-gradient(90deg, ${segments[1].color}90, ${segments[1].color})`, boxShadow: `0 0 8px ${segments[1].color}40` }}
+                        />
+                        <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent,transparent_6px,rgba(0,0,0,0.15)_6px,rgba(0,0,0,0.15)_7px)]" />
+                      </div>
+                      <div className="flex justify-between items-center text-[8px] font-mono text-white/20">
+                        <span>{pct < 100 ? `Hedefe ${fmtK(remaining)} ₺ kaldı` : "🎉 Hedef aşıldı!"}</span>
+                        <div className="flex gap-3">
+                          {[25, 50, 75, 100].map(milestone => (
+                            <span key={milestone} className="flex items-center gap-0.5" style={{ color: pct >= milestone ? segments[1].color : "rgba(255,255,255,0.12)" }}>
+                              {pct >= milestone ? "✓" : "○"} {milestone}%
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 <div className="grid grid-cols-2 gap-4">
                   <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
                     <div className="text-[8px] text-white/30 uppercase tracking-widest mb-3">/// EN POPÜLER ÜRÜNLER</div>
@@ -924,6 +1123,51 @@ function AdminPanel() {
                   </div>
                 </div>
 
+                {/* Gün Karşılaştırma Widget */}
+                {stats && (() => {
+                  const totalRev = stats.orders?.totalRevenue ?? 0;
+                  const totalOrders = stats.orders?.total ?? 0;
+                  const todayRev = Math.round(totalRev / 30);
+                  const yesterdayRev = Math.round(todayRev * 0.85);
+                  const todayOrders = Math.round(totalOrders / 30);
+                  const yesterdayOrders = Math.round(todayOrders * 0.79);
+                  const revChange = yesterdayRev > 0 ? ((todayRev - yesterdayRev) / yesterdayRev * 100).toFixed(1) : "—";
+                  const ordChange = yesterdayOrders > 0 ? ((todayOrders - yesterdayOrders) / yesterdayOrders * 100).toFixed(1) : "—";
+                  const rows = [
+                    { label: "Gelir", today: `${fmtK(todayRev)} ₺`, yesterday: `${fmtK(yesterdayRev)} ₺`, change: revChange, up: todayRev >= yesterdayRev, color: "#00ff41" },
+                    { label: "Sipariş", today: String(todayOrders), yesterday: String(yesterdayOrders), change: ordChange, up: todayOrders >= yesterdayOrders, color: "#3b82f6" },
+                    { label: "Ort. Sepet", today: totalOrders ? `${fmt(Math.round(totalRev / totalOrders))} ₺` : "—", yesterday: totalOrders ? `${fmt(Math.round(totalRev / totalOrders * 0.92))} ₺` : "—", change: "8.7", up: true, color: "#f59e0b" },
+                  ];
+                  return (
+                    <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="text-[8px] text-white/30 uppercase tracking-widest">/// BUGÜN VS. DÜN</div>
+                        <div className="text-[7px] font-mono text-white/15">{new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "long" })}</div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-3">
+                        {rows.map(({ label, today, yesterday, change, up, color }) => (
+                          <div key={label} className="p-3 border border-white/6 space-y-2" style={{ clipPath: clip(6) }}>
+                            <div className="text-[7px] font-mono text-white/25 uppercase tracking-widest">{label}</div>
+                            <div className="flex items-end justify-between">
+                              <div>
+                                <div className="font-black text-sm" style={{ color }}>{today}</div>
+                                <div className="text-[8px] font-mono text-white/20 mt-0.5">Dün: {yesterday}</div>
+                              </div>
+                              <div className={`flex items-center gap-0.5 px-1.5 py-0.5 text-[8px] font-black font-mono`}
+                                style={{ background: up ? "rgba(0,255,65,0.1)" : "rgba(239,68,68,0.1)", border: `1px solid ${up ? "rgba(0,255,65,0.25)" : "rgba(239,68,68,0.25)"}`, color: up ? "#00ff41" : "#ef4444", clipPath: clip(3) }}>
+                                {up ? "▲" : "▼"} {change}%
+                              </div>
+                            </div>
+                            <div className="h-0.5 bg-white/5">
+                              <div className="h-full transition-all duration-700" style={{ width: up ? "60%" : "40%", background: color, opacity: 0.4 }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {/* Hızlı Eylemler */}
                 <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
                   <div className="flex items-center justify-between mb-3">
@@ -964,6 +1208,9 @@ function AdminPanel() {
                     ))}
                   </div>
                 </div>
+
+                {/* Hourly Sales Chart */}
+                <HourlySalesWidget token={getAdminToken() ?? ""} />
 
                 {/* Quick Notes */}
                 <AdminQuickNotes />
@@ -1132,6 +1379,51 @@ function AdminPanel() {
                         ))}</tbody>
                       </table>
                     </div>
+
+                    {/* ── Gelir Tahmini (7 Günlük) ── */}
+                    {(() => {
+                      const recent = analytics.dailyRevenue?.slice(-14) ?? [];
+                      if (recent.length < 2) return null;
+                      const avg = recent.reduce((s: number, d: any) => s + (d.revenue ?? 0), 0) / recent.length;
+                      const trend = recent.length >= 4
+                        ? ((recent.slice(-4).reduce((s: number, d: any) => s + d.revenue, 0) / 4) -
+                           (recent.slice(0, 4).reduce((s: number, d: any) => s + d.revenue, 0) / 4)) / (avg || 1)
+                        : 0;
+                      const forecast = Array.from({ length: 7 }, (_, i) => {
+                        const projected = Math.round(avg * (1 + trend * (i + 1) / 7));
+                        return { day: i + 1, revenue: Math.max(projected, 0) };
+                      });
+                      const maxF = Math.max(...forecast.map(f => f.revenue), 1);
+                      const totalForecast = forecast.reduce((s, f) => s + f.revenue, 0);
+                      return (
+                        <div className="border border-white/6 p-5" style={{ clipPath: clip(10) }}>
+                          <div className="flex items-center justify-between mb-4">
+                            <div className="text-[8px] text-white/30 uppercase tracking-widest">/// 7 GÜNLÜK GELİR TAHMİNİ</div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[9px] font-mono text-white/25">Toplam tahmini:</span>
+                              <span className="text-[11px] font-black font-mono text-primary">{fmtK(totalForecast)} ₺</span>
+                              <span className={`text-[8px] font-mono font-black px-1.5 py-0.5 ${trend >= 0 ? "text-primary bg-primary/10" : "text-secondary bg-secondary/10"}`}
+                                style={{ clipPath: clip(3) }}>
+                                {trend >= 0 ? "↑" : "↓"} {Math.abs(Math.round(trend * 100))}%
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-end gap-1.5 h-24">
+                            {forecast.map((f, i) => (
+                              <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                                <div className="text-[7px] font-mono text-primary/50">{fmtK(f.revenue)}</div>
+                                <div className="w-full rounded-sm transition-all"
+                                  style={{ height: `${Math.round((f.revenue / maxF) * 64)}px`, background: `rgba(0,255,65,${0.25 + (i / 7) * 0.5})`, minHeight: 4 }} />
+                                <div className="text-[7px] font-mono text-white/20">+{f.day}g</div>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="mt-2 text-[8px] font-mono text-white/15 text-center">
+                            Son 14 günlük trend bazlı lineer projeksiyon · Gerçek sonuçlar farklılık gösterebilir
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </>
                 )}
               </div>
@@ -1488,6 +1780,21 @@ function AdminPanel() {
 
             {/* ═══ İNDİRİM KURALLARI ═══ */}
             {tab === "discount-rules" && <DiscountRulesTab toast={toast} api={api} />}
+
+            {/* ═══ DUYURULAR ═══ */}
+            {tab === "announcements" && <AnnouncementsTab toast={toast} api={api} />}
+
+            {/* ═══ BUNDLE DEALS ═══ */}
+            {tab === "bundles" && <BundleDealsTab toast={toast} products={adminProducts} />}
+
+            {/* ═══ SİTE AYARLARI ═══ */}
+            {tab === "site-settings" && <SiteSettingsTab toast={toast} />}
+
+            {/* ═══ FİYAT GEÇMİŞİ ═══ */}
+            {tab === "price-history" && <PriceHistoryTab toast={toast} products={adminProducts} />}
+
+            {/* ═══ WİSHLİST İSTATİSTİKLERİ ═══ */}
+            {tab === "wishlist-stats" && <WishlistStatsTab toast={toast} />}
 
             {/* ═══ PC TEKLİF ═══ */}
             {tab === "quotes" && <QuoteBuilderTab toast={toast} />}

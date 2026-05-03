@@ -84,15 +84,38 @@ export function LoyaltyTab({ toast, api }: { toast: any; api: any }) {
         </div>
       )}
 
-      {/* Tier Legend */}
-      <div className="flex flex-wrap gap-2">
-        {Object.entries(TIER_CONFIG).map(([key, t]) => (
-          <div key={key} className="flex items-center gap-1.5 px-3 py-1 border border-white/8 text-[9px] font-mono" style={{ clipPath: clip(5) }}>
-            <div className="w-2 h-2 rounded-full" style={{ background: t.color }} />
-            <span style={{ color: t.color }}>{t.label}</span>
-            <span className="text-white/25">{t.min.toLocaleString("tr-TR")}+ puan</span>
+      {/* Tier Legend + Distribution */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(TIER_CONFIG).map(([key, t]) => (
+            <div key={key} className="flex items-center gap-1.5 px-3 py-1 border border-white/8 text-[9px] font-mono" style={{ clipPath: clip(5) }}>
+              <div className="w-2 h-2 rounded-full" style={{ background: t.color }} />
+              <span style={{ color: t.color }}>{t.label}</span>
+              <span className="text-white/25">{t.min.toLocaleString("tr-TR")}+ puan</span>
+            </div>
+          ))}
+        </div>
+        {members.length > 0 && (
+          <div className="border border-white/6 p-3" style={{ clipPath: clip(8) }}>
+            <div className="text-[7px] font-mono text-white/20 uppercase tracking-widest mb-2">/// TİER DAĞILIMI</div>
+            <div className="space-y-1.5">
+              {Object.entries(TIER_CONFIG).map(([key, t]) => {
+                const count = members.filter(m => m.tier === key).length;
+                const pct = members.length > 0 ? Math.round((count / members.length) * 100) : 0;
+                return (
+                  <div key={key} className="flex items-center gap-2">
+                    <div className="w-12 text-[8px] font-mono shrink-0" style={{ color: t.color }}>{t.label}</div>
+                    <div className="flex-1 h-2 bg-white/5" style={{ clipPath: clip(2) }}>
+                      <div className="h-full transition-all duration-500" style={{ width: `${pct}%`, background: t.color, opacity: 0.7 }} />
+                    </div>
+                    <div className="w-6 text-right text-[8px] font-black font-mono" style={{ color: t.color }}>{count}</div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-2 text-[7px] font-mono text-white/15 text-right">Toplam: {members.length} üye</div>
           </div>
-        ))}
+        )}
       </div>
 
       {/* Search */}

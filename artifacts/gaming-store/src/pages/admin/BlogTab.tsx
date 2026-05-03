@@ -81,6 +81,39 @@ export function BlogTab({ toast, api }: { toast: any; api: any }) {
         </button>
       </div>
 
+      {/* Stats strip */}
+      {posts.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { label: "Toplam Yazı", value: posts.length, color: "#00ff41" },
+            { label: "Yayında", value: posts.filter(p => p.published).length, color: "#3b82f6" },
+            { label: "Taslak", value: posts.filter(p => !p.published).length, color: "#f59e0b" },
+            { label: "Toplam Görüntülenme", value: posts.reduce((a, p) => a + (p.viewCount || 0), 0).toLocaleString("tr-TR"), color: "#a78bfa" },
+          ].map(s => (
+            <div key={s.label} className="p-3 border border-white/6 text-center" style={{ clipPath: clip(6) }}>
+              <div className="font-mono font-black text-xl" style={{ color: s.color }}>{s.value}</div>
+              <div className="text-[7px] font-mono text-white/25 uppercase tracking-widest mt-0.5">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Category distribution */}
+      {posts.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(CAT_MAP).map(([key, label]) => {
+            const count = posts.filter(p => p.category === key).length;
+            return count > 0 ? (
+              <button key={key} onClick={() => setFilter(key === filter ? "all" : key)}
+                className={`flex items-center gap-1.5 px-2.5 py-1 border text-[9px] font-mono transition-colors ${filter === key ? "border-primary/40 text-primary bg-primary/5" : "border-white/8 text-white/30 hover:border-white/20"}`}
+                style={{ clipPath: clip(4) }}>
+                {label} <span className="opacity-60">({count})</span>
+              </button>
+            ) : null;
+          })}
+        </div>
+      )}
+
       {/* Filter */}
       <div className="flex items-center gap-2">
         {[{ v: "all", l: "Tümü" }, { v: "published", l: "Yayında" }, { v: "draft", l: "Taslak" }].map(f => (

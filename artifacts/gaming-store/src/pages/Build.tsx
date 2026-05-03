@@ -9,9 +9,12 @@ import {
   Cpu, Zap, Box, HardDrive, Wind, ShoppingCart,
   CheckCircle2, ChevronRight, RotateCcw, Layers,
   AlertTriangle, Gauge, Thermometer, BatteryCharging,
-  Share2, Check as CheckIcon, Download, Wallet
+  Share2, Check as CheckIcon, Download, Wallet, Activity
 } from "lucide-react";
 import { Product } from "@workspace/api-client-react";
+import {
+  RadarChart, PolarGrid, PolarAngleAxis, Radar, ResponsiveContainer, PolarRadiusAxis,
+} from "recharts";
 
 interface BuildStep {
   id: string;
@@ -942,6 +945,54 @@ export function Build() {
                       </div>
                     </div>
                   )}
+
+                  {/* Performance Radar Chart */}
+                  {selectedCount >= 2 && (() => {
+                    const gpuPrice = selections["gpu"]?.price ?? 0;
+                    const cpuPrice = selections["cpu"]?.price ?? 0;
+                    const fps1440 = Math.min(100, Math.round((gpuPrice / 40000) * 100));
+                    const fps4k = Math.min(100, Math.round((gpuPrice / 65000) * 100));
+                    const multiTask = Math.min(100, Math.round((cpuPrice / 30000) * 100));
+                    const costEff = Math.max(10, 100 - Math.round((totalPrice / 200000) * 100));
+                    const thermal = selections["cool"] ? 85 : Math.max(20, 70 - Math.round(estimatedWattage / 20));
+                    const radarData = [
+                      { subject: "FPS 1440p", A: fps1440, fullMark: 100 },
+                      { subject: "FPS 4K", A: fps4k, fullMark: 100 },
+                      { subject: "Çok Görevli", A: multiTask, fullMark: 100 },
+                      { subject: "Maliyet", A: costEff, fullMark: 100 },
+                      { subject: "Isı Yönetimi", A: thermal, fullMark: 100 },
+                    ];
+                    const overall = Math.round((fps1440 + fps4k + multiTask + costEff + thermal) / 5);
+                    return (
+                      <div className="mt-6 p-4 border border-primary/20 bg-[#030a03]"
+                        style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+                        <div className="flex items-center gap-2 mb-2">
+                          <Activity className="h-3.5 w-3.5 text-primary/70" />
+                          <span className="text-[9px] font-mono font-black text-primary/60 uppercase tracking-widest">Performans Skoru</span>
+                          <div className="ml-auto flex items-baseline gap-1">
+                            <span className="font-mono font-black text-xl" style={{ color: overall >= 70 ? "#00ff41" : overall >= 40 ? "#f59e0b" : "#ef4444" }}>{overall}</span>
+                            <span className="text-[8px] text-white/20 font-mono">/ 100</span>
+                          </div>
+                        </div>
+                        <ResponsiveContainer width="100%" height={160}>
+                          <RadarChart data={radarData} margin={{ top: 4, right: 20, bottom: 4, left: 20 }}>
+                            <PolarGrid stroke="rgba(255,255,255,0.06)" />
+                            <PolarAngleAxis dataKey="subject" tick={{ fontSize: 7, fill: "rgba(255,255,255,0.3)", fontFamily: "monospace" }} />
+                            <PolarRadiusAxis angle={90} domain={[0, 100]} tick={false} axisLine={false} />
+                            <Radar name="Sistem" dataKey="A" stroke="#00ff41" fill="#00ff41" fillOpacity={0.12} strokeWidth={1.5} dot={{ fill: "#00ff41", r: 2 }} />
+                          </RadarChart>
+                        </ResponsiveContainer>
+                        <div className="grid grid-cols-5 gap-1 mt-1">
+                          {radarData.map(d => (
+                            <div key={d.subject} className="text-center">
+                              <div className="text-[6px] font-mono text-white/20 truncate">{d.subject}</div>
+                              <div className="text-[8px] font-mono font-black" style={{ color: d.A >= 70 ? "#00ff41" : d.A >= 40 ? "#f59e0b" : "#ef4444" }}>{d.A}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </motion.div>
               )}
             </AnimatePresence>

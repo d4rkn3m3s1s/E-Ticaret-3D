@@ -120,6 +120,61 @@ export function BrandPage() {
         </div>
       </div>
 
+      {/* Analytics strip */}
+      {products.length > 0 && (
+        <div className="container mx-auto px-4 mt-6">
+          <div className="border p-4 grid grid-cols-2 md:grid-cols-4 gap-4"
+            style={{ clipPath: "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))", borderColor: `${color}20`, background: `${color}05` }}>
+            {(() => {
+              const prices = products.map((p: any) => p.price);
+              const avg = prices.reduce((a: number, b: number) => a + b, 0) / prices.length;
+              const maxPrice = Math.max(...prices);
+              const inStock = products.filter((p: any) => p.stock > 0).length;
+              const avgRating = products.reduce((a: number, p: any) => a + (p.rating ?? 0), 0) / products.length;
+              const priceBuckets = [
+                { label: "0-5K ₺", count: prices.filter((p: number) => p < 5000).length },
+                { label: "5K-15K ₺", count: prices.filter((p: number) => p >= 5000 && p < 15000).length },
+                { label: "15K-30K ₺", count: prices.filter((p: number) => p >= 15000 && p < 30000).length },
+                { label: "30K+ ₺", count: prices.filter((p: number) => p >= 30000).length },
+              ];
+              const maxBucket = Math.max(...priceBuckets.map(b => b.count), 1);
+              return (
+                <>
+                  <div>
+                    <div className="text-[7px] font-mono text-white/20 uppercase tracking-widest mb-2">Fiyat Dağılımı</div>
+                    <div className="flex items-end gap-1 h-10">
+                      {priceBuckets.map(b => (
+                        <div key={b.label} className="flex-1 flex flex-col items-center gap-0.5">
+                          <div className="w-full" style={{ height: `${Math.max(Math.round((b.count / maxBucket) * 32), b.count > 0 ? 4 : 2)}px`, background: b.count > 0 ? color : "rgba(255,255,255,0.05)", opacity: 0.7 }} />
+                          <div className="text-[5px] font-mono text-white/20 leading-none">{b.label}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex flex-col justify-center">
+                    <div className="text-[7px] font-mono text-white/20 uppercase tracking-widest mb-1">Ort. Fiyat</div>
+                    <div className="font-mono font-black text-lg" style={{ color }}>{avg.toLocaleString("tr-TR", { maximumFractionDigits: 0 })} ₺</div>
+                    <div className="text-[7px] font-mono text-white/20">Maks: {maxPrice.toLocaleString("tr-TR")} ₺</div>
+                  </div>
+                  <div className="flex flex-col justify-center">
+                    <div className="text-[7px] font-mono text-white/20 uppercase tracking-widest mb-1">Stok Durumu</div>
+                    <div className="font-mono font-black text-lg" style={{ color: inStock === products.length ? "#00ff41" : "#f59e0b" }}>{inStock}/{products.length}</div>
+                    <div className="h-1 bg-white/8 mt-1" style={{ clipPath: "polygon(0 0,calc(100% - 2px) 0,100% 2px,100% 100%,2px 100%,0 calc(100% - 2px))" }}>
+                      <div className="h-full" style={{ width: `${Math.round((inStock / products.length) * 100)}%`, background: color }} />
+                    </div>
+                  </div>
+                  <div className="flex flex-col justify-center">
+                    <div className="text-[7px] font-mono text-white/20 uppercase tracking-widest mb-1">Ort. Puan</div>
+                    <div className="font-mono font-black text-lg" style={{ color: "#f59e0b" }}>⭐ {avgRating.toFixed(1)}</div>
+                    <div className="text-[7px] font-mono text-white/20">{products.length} ürün incelendi</div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+
       {/* Products grid */}
       <div className="container mx-auto px-4 py-10">
         <div className="flex items-center gap-2 mb-6">

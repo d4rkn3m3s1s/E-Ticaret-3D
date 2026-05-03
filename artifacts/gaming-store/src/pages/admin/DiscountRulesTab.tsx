@@ -86,14 +86,32 @@ export function DiscountRulesTab({ toast, api }: { toast: any; api: any }) {
         </button>
       </div>
 
-      {/* Summary */}
+      {/* Stats strip */}
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          { label: "Aktif Kural", value: rules.filter(r => r.active).length, color: "#00ff41" },
+          { label: "Pasif Kural", value: rules.filter(r => !r.active).length, color: "rgba(255,255,255,0.25)" },
+          { label: "Kural Tipi", value: Object.keys(TYPE_MAP).filter(t => rules.some(r => r.type === t)).length, color: "#f59e0b" },
+        ].map(s => (
+          <div key={s.label} className="p-3 border border-white/6 text-center" style={{ clipPath: clip(8) }}>
+            <div className="font-mono font-black text-2xl" style={{ color: s.color }}>{s.value}</div>
+            <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest">{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Summary by type */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {Object.entries(TYPE_MAP).map(([type, cfg]) => {
           const count = rules.filter(r => r.type === type).length;
+          const activeForType = rules.filter(r => r.type === type && r.active).length;
           return (
             <div key={type} className="p-3 border border-white/8" style={{ clipPath: clip(8) }}>
               <div className="text-xl mb-1">{cfg.icon}</div>
-              <div className="font-mono font-black text-sm" style={{ color: cfg.color }}>{count}</div>
+              <div className="flex items-end gap-1.5">
+                <div className="font-mono font-black text-sm" style={{ color: cfg.color }}>{count}</div>
+                {count > 0 && <div className="text-[8px] font-mono text-white/25 mb-0.5">({activeForType} aktif)</div>}
+              </div>
               <div className="text-[8px] text-white/30 font-mono">{cfg.label}</div>
             </div>
           );

@@ -95,6 +95,29 @@ export function ContentBlocksTab({ toast, api }: Props) {
         </div>
       </div>
 
+      {/* Stats Strip */}
+      {blocks.length > 0 && (() => {
+        const active = blocks.filter(b => b.active).length;
+        const passive = blocks.length - active;
+        const types = [...new Set(blocks.map(b => b.blockType))];
+        const stats = [
+          { label: "Toplam Blok", value: blocks.length, color: "#00ff41" },
+          { label: "Aktif", value: active, color: "#22c55e" },
+          { label: "Pasif", value: passive, color: "#6b7280" },
+          { label: "Blok Tipi", value: types.length, color: "#3b82f6" },
+        ];
+        return (
+          <div className="grid grid-cols-4 gap-2">
+            {stats.map(s => (
+              <div key={s.label} className="border border-white/6 p-3 text-center" style={{ clipPath: clip(8), background: `${s.color}08` }}>
+                <div className="font-mono font-black text-lg" style={{ color: s.color }}>{s.value}</div>
+                <div className="text-[7px] font-mono text-white/25 uppercase tracking-widest mt-0.5">{s.label}</div>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
+
       {/* Form Modal */}
       <AnimatePresence>
         {isOpen && (

@@ -71,6 +71,48 @@ Express 5 REST API backed by PostgreSQL.
 - `stock_notifications` — out-of-stock restock notifications
 - `content_blocks` — CMS-style content blocks
 - `brand_pages` — custom brand page configs
+- `price_history` — per-product price change log (productId, price, originalPrice, changeType, note)
+- `product_views` — per-session view events (productId, sessionId, viewedAt)
+- `product_view_counts` — aggregate view counter per product (productId, viewCount, uniqueViewCount, lastViewedAt)
+- `site_settings` — key-value store for admin-editable site config (22 default keys seeded: general, contact, shipping, finance, social, ui, inventory, system categories)
+- `announcements` — admin-managed announcement bar messages (5 seeded; message, link, linkText, icon, color, bgColor, active, sortOrder)
+- `bundle_deals` — admin-managed product bundles with pricing/discount (title, description, badge, productIds, discountType, discountPercent/Amount, accentColor, endsAt)
+- `wishlist_items` — server-backed wishlist (sessionId, productId, priceAtAdd)
+
+## New Features (8-hour Sprint)
+
+### Storefront Features
+- **Search page** (`/search`) — full-text search with filters (category, brand, price range, min rating, **in-stock toggle**, sort), debounce, recent search history in localStorage, popular searches, animated results grid; in-stock filter chip shown in active filter tags
+- **Bundle Deals section** — Home page section fetching active bundles from DB, countdown timers, "Add All to Cart" button
+- **Most Viewed Products section** — Home page section showing real DB view counts, rank badges, animated cards
+- **Price History Chart** — ProductDetail collapsible chart (7/30/90/all days) using recharts, change type badges, min/max/avg stats
+- **Live Viewer Count** — ProductDetail shows "X kişi şu an inceliyor" with animated dots + total view count
+- **View Tracking** — every product page visit fires POST /api/products/:id/view server-side (session-based, aggregate counter)
+- **AnnouncementBar** — now fetches from `/api/announcements` (real DB), color-coded per announcement, animated slide transitions, dismiss button
+- **SocialShare** (`SocialShare.tsx`) — WhatsApp, Twitter, Facebook, and link-copy share buttons on ProductDetail page (after Hızlı Satın Al button)
+- **FlashSalesBanner** (`FlashSalesBanner.tsx`) — rotating flash sale deals on Home page with countdown timer + animated progress bar (fetches real DB flash_sales)
+- **RecentlySoldTicker** (`RecentlySoldTicker.tsx`) — fixed-position bottom-left "just sold" live feed (fetches real featured products, rotates with 5.5s interval, animated progress bar, city/name/price)
+
+### Admin Features
+- **AnnouncementsTab** — full CRUD for announcement bar messages (color, icon, link, active toggle, sort order)
+- **BundleDealsTab** — create/edit/delete product bundles, select products by ID, set discount type/amount/color/badge
+- **SiteSettingsTab** — edit all 22+ site settings (general, contact, shipping, finance, social, ui, inventory, system) with toggle support
+- **AnalyticsTab enhancement** — added "Most Viewed Products" table from real DB (view count data), **Conversion Funnel** (5-stage visual funnel: Page View → Product Detail → Cart → Checkout → Order Completed), **City Revenue bar chart** (fetches from `/api/admin/financial-report`, horizontal bar + ranked list with progress bars)
+
+### New API Routes
+- `GET /api/products/:id/views` — get view count for product
+- `POST /api/products/:id/view` — track product view (upserts aggregate counter)
+- `GET /api/admin/popular-products` — top 10 most viewed products (real DB)
+- `GET /api/price-history/:productId` — price change history
+- `GET /api/announcements` — active announcements (public)
+- `GET/POST/PUT/DELETE /api/admin/announcements` — admin CRUD
+- `GET /api/admin/site-settings` / `PUT /api/admin/site-settings` — admin settings management
+- `GET /api/bundles` — active bundle deals (public, with full product details)
+- `GET/POST/PUT/DELETE /api/admin/bundles` — admin bundle CRUD
+- `GET /api/wishlist/:sessionId` — server-backed wishlist
+- `POST /api/wishlist/:sessionId` — toggle wishlist item (add/remove)
+- `DELETE /api/wishlist/:sessionId/:productId` — remove specific item
+- `GET /api/admin/wishlist-stats` — most wishlisted products
 
 ## Public API Endpoints
 

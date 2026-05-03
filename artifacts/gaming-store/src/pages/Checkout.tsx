@@ -440,6 +440,22 @@ function StepConfirmation({ orderId, total }: { orderId: string; total: number }
         Sipariş bilgileri e-posta adresinize gönderildi.
       </div>
 
+      {/* Loyalty Points Earned */}
+      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 }}
+        className="flex items-center gap-3 p-4 border border-amber-500/25 bg-amber-500/5 mb-4 mx-auto max-w-sm"
+        style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+        <div className="text-2xl shrink-0">⭐</div>
+        <div className="flex-1">
+          <div className="text-[9px] font-mono text-amber-300/60 uppercase tracking-wider">Kazanılan Sadakat Puanı</div>
+          <div className="text-xl font-black font-mono text-amber-400">{Math.floor(total / 10).toLocaleString("tr-TR")} <span className="text-sm font-bold">puan</span></div>
+          <div className="text-[8px] text-amber-300/40 font-mono">Bir sonraki alışverişinizde kullanabilirsiniz</div>
+        </div>
+        <div className="text-right">
+          <div className="text-[8px] text-amber-400/40 font-mono">= {Math.floor(total / 100).toLocaleString("tr-TR")} ₺</div>
+          <div className="text-[7px] text-white/20 font-mono">değerinde indirim</div>
+        </div>
+      </motion.div>
+
       {/* Referral nudge after order */}
       <div className="flex items-center gap-3 p-3 border border-white/6 bg-white/2 mb-6 mx-auto max-w-sm"
         style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>

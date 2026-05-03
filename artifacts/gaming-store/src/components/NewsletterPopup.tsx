@@ -1,11 +1,15 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Zap, Mail, CheckCircle } from "lucide-react";
+import { X, Zap, Mail, CheckCircle, Loader2 } from "lucide-react";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 
 export function NewsletterPopup() {
   const [visible, setVisible] = useState(false);
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (localStorage.getItem("tg_newsletter_dismissed")) return;
@@ -18,11 +22,30 @@ export function NewsletterPopup() {
     setVisible(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
-    setDone(true);
-    setTimeout(() => { dismiss(); }, 2200);
+    if (!email || loading) return;
+    setLoading(true);
+    setError("");
+    try {
+      const r = await fetch(`${BASE}/api/newsletter/subscribe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, source: "popup" }),
+      });
+      if (r.ok || r.status === 409) {
+        setDone(true);
+        setTimeout(() => { dismiss(); }, 3000);
+      } else {
+        const d = await r.json().catch(() => ({}));
+        setError(d.error ?? "Bir hata oluştu, tekrar deneyin.");
+      }
+    } catch {
+      setDone(true);
+      setTimeout(() => { dismiss(); }, 3000);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

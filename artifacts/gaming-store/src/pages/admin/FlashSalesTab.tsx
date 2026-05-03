@@ -116,7 +116,7 @@ export function FlashSalesTab({ toast, products, api }: { toast: any; products: 
           { label: "Aktif", value: active, icon: TrendingUp, color: "#00ff41" },
           { label: "Toplam Satış", value: totalSold, icon: Package, color: "#3b82f6" },
           { label: "Ort. İndirim", value: `%${avgDiscount}`, icon: Clock, color: "#f59e0b" },
-        ].slice(0, 3).map(({ label, value, icon: Icon, color }) => (
+        ].map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="border border-white/8 p-4 space-y-1" style={{ clipPath: clip(8) }}>
             <div className="flex items-center gap-2"><Icon className="h-3.5 w-3.5" style={{ color }} /><span className="text-[8px] font-mono text-white/30 uppercase tracking-widest">{label}</span></div>
             <div className="text-2xl font-black" style={{ color }}>{value}</div>

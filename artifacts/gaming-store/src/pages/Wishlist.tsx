@@ -114,6 +114,12 @@ function WishlistItem({ id, onRemove, searchFilter }: { id: number; onRemove: (i
           <span className="font-black font-mono text-primary" style={{ textShadow: "0 0 8px rgba(0,255,65,0.4)" }}>
             {product.price.toLocaleString("tr-TR")} ₺
           </span>
+          {discount > 0 && (
+            <span className="flex items-center gap-0.5 text-[8px] font-black font-mono px-1.5 py-px text-emerald-400 bg-emerald-400/10 border border-emerald-400/25"
+              style={{ clipPath: clip(3) }}>
+              ▼ %{discount} DÜŞTÜ
+            </span>
+          )}
           {product.stock === 0 && (
             <span className="text-[9px] text-secondary font-bold font-mono">• STOK YOK</span>
           )}
@@ -389,6 +395,45 @@ export function Wishlist() {
               "<span className="text-white/35">{wishSearch}</span>" için sonuç — ürün yüklendikten sonra görünür.{" "}
               <button onClick={() => setWishSearch("")} className="text-primary/50 hover:text-primary transition-colors">Temizle</button>
             </div>
+          )}
+
+          {/* ── Favori Listesi Özeti ── */}
+          {ids.length >= 2 && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="mt-4 border border-white/8 bg-[#0a0a0a] p-4"
+              style={{ clipPath: clip(10) }}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest">/// LİSTE ÖZETİ</div>
+                <div className="flex items-center gap-1">
+                  <Gift className="h-3 w-3 text-secondary/50" />
+                  <span className="text-[8px] font-mono text-secondary/40">Hediye fırsatı</span>
+                </div>
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {[
+                  { label: "Ürün Sayısı", value: `${ids.length}`, icon: ShoppingBag, color: "#00ff41" },
+                  { label: "Kupon Tasarrufu", value: "%10", icon: Tag, color: "#f59e0b" },
+                  { label: "Flash Fırsat", value: "Kontrol Et", icon: Zap, color: "#3b82f6" },
+                  { label: "Kargo", value: "ÜCRETSİZ", icon: Truck, color: "#a78bfa" },
+                ].map(({ label, value, icon: Icon, color }) => (
+                  <div key={label} className="flex flex-col gap-1 p-2.5 border border-white/5 bg-white/2 text-center" style={{ clipPath: clip(4) }}>
+                    <Icon className="h-3 w-3 mx-auto" style={{ color }} />
+                    <div className="text-[10px] font-black font-mono" style={{ color }}>{value}</div>
+                    <div className="text-[7px] text-white/20 uppercase tracking-wider">{label}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex items-center gap-2 px-3 py-2 bg-primary/5 border border-primary/15" style={{ clipPath: clip(4) }}>
+                <span className="text-primary text-xs shrink-0">💡</span>
+                <span className="text-[8px] font-mono text-primary/50">
+                  <span className="font-black text-primary">TEKDEN10</span> kupon koduyla tüm ürünlerde %10 indirim kazanabilirsin
+                </span>
+              </div>
+            </motion.div>
           )}
 
           {/* Bottom CTA */}

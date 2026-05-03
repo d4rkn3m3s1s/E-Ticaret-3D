@@ -42,6 +42,18 @@ export function StockNotificationsTab({ toast, api }: Props) {
   const waiting = items.filter(i => !i.notified);
   const notified = items.filter(i => i.notified);
 
+  // Top products by waitlist count
+  const productWaitCounts = items.reduce((acc, i) => {
+    const name = i.product?.name ?? `Ürün #${i.productId}`;
+    acc[name] = (acc[name] ?? 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+  const topWaited = Object.entries(productWaitCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const maxWait = topWaited[0]?.[1] ?? 1;
+
+  // Products back in stock among items
+  const backInStock = items.filter(i => !i.notified && i.product && i.product.stock > 0);
+
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
@@ -57,10 +69,11 @@ export function StockNotificationsTab({ toast, api }: Props) {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-4 gap-3">
         {[
           { label: "Bekliyor", value: waiting.length, color: "#f59e0b" },
           { label: "Bildirildi", value: notified.length, color: "#00ff41" },
+          { label: "Stokta Var", value: backInStock.length, color: "#3b82f6" },
           { label: "Toplam", value: items.length, color: "rgba(255,255,255,0.4)" },
         ].map(s => (
           <div key={s.label} className="p-3 border border-white/6 text-center" style={{ clipPath: clip(8) }}>
@@ -69,6 +82,43 @@ export function StockNotificationsTab({ toast, api }: Props) {
           </div>
         ))}
       </div>
+
+      {/* Notification rate */}
+      {items.length > 0 && (
+        <div className="border border-white/6 p-4 space-y-2" style={{ clipPath: clip(8) }}>
+          <div className="flex justify-between text-[9px] font-mono text-white/30 uppercase tracking-widest">
+            <span>Bildirim Tamamlanma Oranı</span>
+            <span className="text-primary">{Math.round((notified.length / items.length) * 100)}%</span>
+          </div>
+          <div className="h-2 bg-white/5 rounded-full overflow-hidden">
+            <div className="h-full bg-primary/60 rounded-full transition-all" style={{ width: `${(notified.length / items.length) * 100}%` }} />
+          </div>
+          {backInStock.length > 0 && (
+            <div className="flex items-center gap-2 mt-2 p-2 border border-amber-400/20 bg-amber-400/5" style={{ clipPath: clip(5) }}>
+              <Bell className="h-3 w-3 text-amber-400 shrink-0" />
+              <span className="text-[9px] font-mono text-amber-400">{backInStock.length} ürün stoka girdi — bildirim bekleniyor</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Top waited products */}
+      {topWaited.length > 0 && (
+        <div className="border border-white/6 p-4 space-y-3" style={{ clipPath: clip(8) }}>
+          <div className="text-[8px] font-mono font-black text-white/30 uppercase tracking-widest">/// EN ÇOK BEKLENEN ÜRÜNLER</div>
+          {topWaited.map(([name, count]) => (
+            <div key={name} className="space-y-1">
+              <div className="flex justify-between text-[9px] font-mono">
+                <span className="text-white/60 truncate max-w-[240px]">{name}</span>
+                <span className="text-amber-400 font-black shrink-0 ml-2">{count} kişi</span>
+              </div>
+              <div className="h-1.5 bg-white/5 overflow-hidden" style={{ clipPath: clip(3) }}>
+                <div className="h-full bg-amber-400/50 transition-all" style={{ width: `${(count / maxWait) * 100}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {loading ? (
         <div className="space-y-2">{[1,2,3].map(i => <div key={i} className="h-16 bg-white/3 animate-pulse" style={{ clipPath: clip(8) }} />)}</div>

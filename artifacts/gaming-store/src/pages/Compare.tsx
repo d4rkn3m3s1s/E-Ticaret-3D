@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ShoppingCart, GitCompare, ArrowLeft, X as XIcon, Trophy, TrendingUp } from "lucide-react";
 import { Product } from "@workspace/api-client-react";
 import { motion } from "framer-motion";
+import { RadarChart, PolarGrid, PolarAngleAxis, Radar, Legend, ResponsiveContainer, Tooltip } from "recharts";
 
 function useProductData(id: number | undefined) {
   return useGetProduct(id!, { query: { enabled: !!id } as any });
@@ -125,6 +126,40 @@ export function Compare() {
         </div>
       )}
 
+      {/* Radar Chart Comparison */}
+      {products.length >= 2 && (() => {
+        const maxPrice = Math.max(...products.map(p => p.price), 1);
+        const maxRating = 5;
+        const maxReviews = Math.max(...products.map(p => p.reviewCount), 1);
+        const maxStock = Math.max(...products.map(p => p.stock), 1);
+        const COLORS = ["#00ff41", "#3b82f6", "#f59e0b"];
+        const radarData = [
+          { subject: "Fiyat Değeri", fullMark: 100, ...Object.fromEntries(products.map((p, i) => [p.name.slice(0,12), Math.round((1 - p.price / maxPrice) * 100)])) },
+          { subject: "Puan", fullMark: 100, ...Object.fromEntries(products.map((p, i) => [p.name.slice(0,12), Math.round((p.rating / maxRating) * 100)])) },
+          { subject: "Yorum", fullMark: 100, ...Object.fromEntries(products.map((p, i) => [p.name.slice(0,12), Math.round((p.reviewCount / maxReviews) * 100)])) },
+          { subject: "Stok", fullMark: 100, ...Object.fromEntries(products.map((p, i) => [p.name.slice(0,12), Math.round((p.stock / maxStock) * 100)])) },
+          { subject: "Yeni", fullMark: 100, ...Object.fromEntries(products.map((p, i) => [p.name.slice(0,12), p.newArrival ? 100 : 30])) },
+        ];
+        return (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+            className="mb-6 border border-white/8 bg-[#090909] p-5"
+            style={{ clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}>
+            <div className="text-[8px] text-white/30 font-mono uppercase tracking-widest mb-3">/// PERFORMANS RADAR ANALİZİ</div>
+            <ResponsiveContainer width="100%" height={280}>
+              <RadarChart data={radarData} margin={{ top: 10, right: 30, bottom: 10, left: 30 }}>
+                <PolarGrid stroke="rgba(255,255,255,0.06)" />
+                <PolarAngleAxis dataKey="subject" tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 10, fontFamily: "monospace" }} />
+                <Tooltip contentStyle={{ background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 0, fontSize: 10 }} />
+                {products.map((p, i) => (
+                  <Radar key={p.id} name={p.name.split(" ").slice(0,3).join(" ")} dataKey={p.name.slice(0,12)} stroke={COLORS[i]} fill={COLORS[i]} fillOpacity={0.12} strokeWidth={1.5} />
+                ))}
+                <Legend wrapperStyle={{ fontSize: 9, fontFamily: "monospace" }} />
+              </RadarChart>
+            </ResponsiveContainer>
+          </motion.div>
+        );
+      })()}
+
       <div className="border border-white/8 bg-[#090909] overflow-hidden"
         style={{ clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}>
 
@@ -241,6 +276,85 @@ export function Compare() {
           ))}
         </div>
       </div>
+
+      {/* ── Karar Yardımcısı ── */}
+      {products.length >= 2 && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.35 }}
+          className="mt-6 border border-white/8 bg-[#090909] p-5"
+          style={{ clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}
+        >
+          <div className="text-[8px] text-white/30 font-mono uppercase tracking-widest mb-4">/// KARAR YARDIMCISI</div>
+          <div className="grid grid-cols-3 gap-4">
+            {/* Bütçe Dostu */}
+            <div className="space-y-2">
+              <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest flex items-center gap-1.5">
+                <span style={{ color: "#00ff41" }}>💰</span> Bütçe Dostu
+              </div>
+              <div className="border border-primary/20 bg-primary/4 p-3" style={{ clipPath: "polygon(0 0,calc(100%-6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100%-6px))" }}>
+                <div className="text-[9px] font-black font-mono text-white/70 mb-0.5">
+                  {products.find(p => p.id === bestValueId)?.name.split(" ").slice(0,4).join(" ")}
+                </div>
+                <div className="text-[11px] font-black font-mono" style={{ color: "#00ff41" }}>
+                  {products.find(p => p.id === bestValueId)?.price.toLocaleString("tr-TR")} ₺
+                </div>
+                <div className="text-[7px] text-white/25 mt-1">
+                  {savings > 0 ? `${savings.toLocaleString("tr-TR")} ₺ tasarruf` : "En uygun fiyat"}
+                </div>
+              </div>
+            </div>
+            {/* En Yüksek Puan */}
+            <div className="space-y-2">
+              <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest flex items-center gap-1.5">
+                <span style={{ color: "#f59e0b" }}>⭐</span> En Yüksek Puan
+              </div>
+              <div className="border border-amber-500/20 bg-amber-500/4 p-3" style={{ clipPath: "polygon(0 0,calc(100%-6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100%-6px))" }}>
+                <div className="text-[9px] font-black font-mono text-white/70 mb-0.5">
+                  {products.find(p => p.id === bestRatedId)?.name.split(" ").slice(0,4).join(" ")}
+                </div>
+                <div className="text-[11px] font-black font-mono text-amber-400">
+                  ★ {products.find(p => p.id === bestRatedId)?.rating.toFixed(1)}
+                </div>
+                <div className="text-[7px] text-white/25 mt-1">
+                  {products.find(p => p.id === bestRatedId)?.reviewCount} kullanıcı yorumu
+                </div>
+              </div>
+            </div>
+            {/* Genel Öneri */}
+            <div className="space-y-2">
+              <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest flex items-center gap-1.5">
+                <span style={{ color: "#a78bfa" }}>🏆</span> Genel Öneri
+              </div>
+              <div className="border border-purple-500/20 bg-purple-500/4 p-3" style={{ clipPath: "polygon(0 0,calc(100%-6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100%-6px))" }}>
+                {(() => {
+                  const scored = products.map(p => ({
+                    ...p,
+                    score: Math.round(
+                      (1 - p.price / Math.max(...products.map(x => x.price), 1)) * 40 +
+                      (p.rating / 5) * 40 +
+                      (p.reviewCount / Math.max(...products.map(x => x.reviewCount), 1)) * 20
+                    )
+                  }));
+                  const best = scored.reduce((a, b) => a.score > b.score ? a : b);
+                  return (
+                    <>
+                      <div className="text-[9px] font-black font-mono text-white/70 mb-0.5">
+                        {best.name.split(" ").slice(0,4).join(" ")}
+                      </div>
+                      <div className="text-[11px] font-black font-mono text-purple-400">
+                        Skor: {best.score}/100
+                      </div>
+                      <div className="text-[7px] text-white/25 mt-1">Fiyat + Puan + Popülerlik</div>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      )}
     </div>
   );
 }

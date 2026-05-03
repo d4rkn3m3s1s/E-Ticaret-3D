@@ -42,6 +42,22 @@ export function PriceAlertsTab({ toast, api }: Props) {
 
   const active = alerts.filter(a => a.active && !a.triggered);
   const triggered = alerts.filter(a => a.triggered);
+  const inactive = alerts.filter(a => !a.active);
+
+  // Top products by alert count
+  const productAlertCounts = alerts.reduce((acc, a) => {
+    const name = a.product?.name ?? `Ürün #${a.productId}`;
+    acc[name] = (acc[name] ?? 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+  const topProducts = Object.entries(productAlertCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const maxAlerts = topProducts[0]?.[1] ?? 1;
+
+  // Avg discount needed for triggered alerts
+  const triggeredWithPrices = triggered.filter(a => a.product);
+  const avgDiscountPct = triggeredWithPrices.length > 0
+    ? triggeredWithPrices.reduce((sum, a) => sum + Math.round((1 - a.targetPrice / a.product!.price) * 100), 0) / triggeredWithPrices.length
+    : 0;
 
   return (
     <div className="p-6 space-y-6">
@@ -59,11 +75,12 @@ export function PriceAlertsTab({ toast, api }: Props) {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-4 gap-3">
         {[
           { label: "Aktif", value: active.length, color: "#00ff41" },
           { label: "Tetiklendi", value: triggered.length, color: "#3b82f6" },
-          { label: "Toplam", value: alerts.length, color: "rgba(255,255,255,0.4)" },
+          { label: "Pasif", value: inactive.length, color: "rgba(255,255,255,0.25)" },
+          { label: "Ort. Hedef İnd.", value: `%${Math.round(avgDiscountPct)}`, color: "#f59e0b" },
         ].map(s => (
           <div key={s.label} className="p-3 border border-white/6 text-center" style={{ clipPath: clip(8) }}>
             <div className="font-mono font-black text-2xl" style={{ color: s.color }}>{s.value}</div>
@@ -71,6 +88,38 @@ export function PriceAlertsTab({ toast, api }: Props) {
           </div>
         ))}
       </div>
+
+      {/* Trigger rate progress */}
+      {alerts.length > 0 && (
+        <div className="border border-white/6 p-4 space-y-2" style={{ clipPath: clip(8) }}>
+          <div className="flex justify-between text-[9px] font-mono text-white/30 uppercase tracking-widest">
+            <span>Tetiklenme Oranı</span>
+            <span className="text-blue-400">{alerts.length > 0 ? Math.round((triggered.length / alerts.length) * 100) : 0}%</span>
+          </div>
+          <div className="h-2 bg-white/5 rounded-full overflow-hidden">
+            <div className="h-full bg-blue-500/60 rounded-full transition-all" style={{ width: `${alerts.length > 0 ? (triggered.length / alerts.length) * 100 : 0}%` }} />
+          </div>
+          <div className="text-[8px] font-mono text-white/20">{triggered.length} / {alerts.length} alarm hedef fiyata ulaştı</div>
+        </div>
+      )}
+
+      {/* Top products by alert count */}
+      {topProducts.length > 0 && (
+        <div className="border border-white/6 p-4 space-y-3" style={{ clipPath: clip(8) }}>
+          <div className="text-[8px] font-mono font-black text-white/30 uppercase tracking-widest">/// EN ÇOK ALARM ALAN ÜRÜNLER</div>
+          {topProducts.map(([name, count]) => (
+            <div key={name} className="space-y-1">
+              <div className="flex justify-between text-[9px] font-mono">
+                <span className="text-white/60 truncate max-w-[240px]">{name}</span>
+                <span className="text-primary font-black shrink-0 ml-2">{count} alarm</span>
+              </div>
+              <div className="h-1.5 bg-white/5 overflow-hidden" style={{ clipPath: clip(3) }}>
+                <div className="h-full bg-primary/50 transition-all" style={{ width: `${(count / maxAlerts) * 100}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Table */}
       {loading ? (

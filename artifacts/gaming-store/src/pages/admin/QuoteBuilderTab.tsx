@@ -409,6 +409,33 @@ export function QuoteBuilderTab({ toast }: { toast: (t: any) => void }) {
         <Btn onClick={() => setView("builder")}><Plus className="h-3 w-3 inline mr-1" />Yeni Teklif</Btn>
       </div>
 
+      {/* Stats Strip */}
+      {quotes.length > 0 && (() => {
+        const approved = quotes.filter(q => q.status === "approved").length;
+        const pending = quotes.filter(q => q.status === "draft" || q.status === "sent").length;
+        const invoiced = quotes.filter(q => q.status === "invoiced").length;
+        const totalVal = quotes.reduce((s, q) => s + (Number(q.total) || 0), 0);
+        const approvedVal = quotes.filter(q => q.status === "approved").reduce((s, q) => s + (Number(q.total) || 0), 0);
+        const stats = [
+          { label: "Toplam Teklif", value: quotes.length, color: "#6b7280" },
+          { label: "Onaylanan", value: approved, color: "#00ff41" },
+          { label: "Bekleyen", value: pending, color: "#3b82f6" },
+          { label: "Faturalandı", value: invoiced, color: "#f59e0b" },
+          { label: "Toplam Değer", value: `${(totalVal / 1000).toFixed(0)}K ₺`, color: "#a78bfa", raw: true },
+          { label: "Onaylı Değer", value: `${(approvedVal / 1000).toFixed(0)}K ₺`, color: "#00ff41", raw: true },
+        ];
+        return (
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
+            {stats.map(stat => (
+              <div key={stat.label} className="border border-white/6 p-3 text-center" style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))", background: `${stat.color}08` }}>
+                <div className="text-sm font-mono font-black" style={{ color: stat.color }}>{stat.raw ? stat.value : stat.value}</div>
+                <div className="text-[7px] font-mono text-white/25 uppercase tracking-widest mt-0.5">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
+
       {/* Status filters */}
       <div className="flex gap-2 flex-wrap">
         {["all", ...Object.keys(STATUS_MAP)].map(s => {

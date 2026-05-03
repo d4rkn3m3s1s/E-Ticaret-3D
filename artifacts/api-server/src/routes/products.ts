@@ -64,6 +64,8 @@ router.get("/products", async (req, res): Promise<void> => {
     case "price_desc": orderBy = desc(productsTable.price); break;
     case "newest": orderBy = desc(productsTable.createdAt); break;
     case "popular": orderBy = desc(productsTable.reviewCount); break;
+    case "rating": orderBy = desc(productsTable.rating); break;
+    case "discount": orderBy = desc(sql`CASE WHEN ${productsTable.originalPrice} > 0 THEN (${productsTable.originalPrice} - ${productsTable.price}) * 100 / ${productsTable.originalPrice} ELSE 0 END`); break;
     default: orderBy = desc(productsTable.createdAt);
   }
 
@@ -139,6 +141,18 @@ router.put("/products/:id", async (req, res): Promise<void> => {
   }
 
   res.json(product);
+});
+
+// ── Search suggestions (typeahead) ──────────────────────────────────────────
+router.get("/products/search-suggestions", async (req, res): Promise<void> => {
+  const q = String(req.query.q ?? "").trim();
+  if (q.length < 2) { res.json([]); return; }
+  const rows = await db
+    .select({ id: productsTable.id, name: productsTable.name, brand: productsTable.brand, price: productsTable.price, imageUrl: productsTable.imageUrl })
+    .from(productsTable)
+    .where(ilike(productsTable.name, `%${q}%`))
+    .limit(6);
+  res.json(rows);
 });
 
 router.delete("/products/:id", async (req, res): Promise<void> => {

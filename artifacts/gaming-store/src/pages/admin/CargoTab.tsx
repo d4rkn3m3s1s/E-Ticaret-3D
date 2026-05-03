@@ -123,6 +123,17 @@ export function CargoTab({ toast }: { toast: (t: any) => void }) {
     } finally { setCreating(false); }
   };
 
+  // Compute stats
+  const shipmentStats = shipments.reduce<{ byStatus: Record<string, number>; byCarrier: Record<string, number>; totalCost: number }>((acc, s) => {
+    acc.byStatus[s.status] = (acc.byStatus[s.status] ?? 0) + 1;
+    acc.byCarrier[s.carrier] = (acc.byCarrier[s.carrier] ?? 0) + 1;
+    acc.totalCost += s.cost ?? 0;
+    return acc;
+  }, { byStatus: {}, byCarrier: {}, totalCost: 0 });
+  const inTransit = (shipmentStats.byStatus["teslim_edildi_kargo"] ?? 0) + (shipmentStats.byStatus["dağıtımda"] ?? 0);
+  const delivered = shipmentStats.byStatus["teslim_edildi"] ?? 0;
+  const preparing = shipmentStats.byStatus["hazırlanıyor"] ?? 0;
+
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -141,6 +152,43 @@ export function CargoTab({ toast }: { toast: (t: any) => void }) {
           ))}
         </div>
       </div>
+
+      {/* Stats strip */}
+      <div className="grid grid-cols-4 gap-3">
+        {[
+          { label: "Hazırlanıyor", value: preparing, color: "#6b7280" },
+          { label: "Kargoda", value: inTransit, color: "#3b82f6" },
+          { label: "Teslim Edildi", value: delivered, color: "#00ff41" },
+          { label: "Toplam Maliyet", value: `${fmt(Math.round(shipmentStats.totalCost))} ₺`, color: "#f59e0b" },
+        ].map(s => (
+          <div key={s.label} className="p-3 border border-white/6 text-center" style={{ clipPath: clip(8) }}>
+            <div className="font-mono font-black text-xl" style={{ color: s.color }}>{s.value}</div>
+            <div className="text-[7px] font-mono text-white/25 uppercase tracking-widest mt-0.5">{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Carrier distribution */}
+      {Object.keys(shipmentStats.byCarrier).length > 0 && (
+        <div className="border border-white/6 p-4" style={{ clipPath: clip(8) }}>
+          <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest mb-3">/// KARGO FİRMASI DAĞILIMI</div>
+          <div className="space-y-1.5">
+            {Object.entries(shipmentStats.byCarrier).sort((a, b) => b[1] - a[1]).map(([carrier, count]) => {
+              const color = CARRIER_COLORS[carrier] ?? "#6b7280";
+              const total = shipments.length;
+              return (
+                <div key={carrier} className="flex items-center gap-3 text-[9px] font-mono">
+                  <div className="w-28 text-white/50 truncate">{carrier}</div>
+                  <div className="flex-1 h-1.5 bg-white/5 overflow-hidden" style={{ clipPath: clip(3) }}>
+                    <div className="h-full transition-all" style={{ width: `${(count / total) * 100}%`, background: color }} />
+                  </div>
+                  <div className="w-8 text-right font-black" style={{ color }}>{count}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* ── Shipments tab ── */}
       {subTab === "shipments" && (

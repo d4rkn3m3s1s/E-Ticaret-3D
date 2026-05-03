@@ -45,6 +45,8 @@ const SORT_OPTIONS = [
   { value: "newest", label: "En Yeniler" },
   { value: "price_asc", label: "Ucuzdan Pahalıya" },
   { value: "price_desc", label: "Pahalıdan Ucuza" },
+  { value: "rating", label: "En Yüksek Puan" },
+  { value: "discount", label: "En Yüksek İndirim" },
 ];
 
 const PRICE_MAX = 200000;
@@ -396,6 +398,53 @@ export function Products() {
               ★ {minRating}+ <X className="h-2.5 w-2.5" />
             </button>
           )}
+        </div>
+      )}
+
+      {/* ── Brand Quick-Select Tag Cloud ── */}
+      {allBrands.length > 0 && (
+        <div className="mb-5 border border-white/6 bg-[#090909] px-4 py-3"
+          style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}>
+          <div className="flex items-center gap-3 overflow-x-auto pb-1">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Tag className="h-3 w-3 text-white/20" />
+              <span className="text-[8px] font-mono font-black text-white/20 uppercase tracking-widest">Marka:</span>
+            </div>
+            <button
+              onClick={() => setSelectedBrands([])}
+              className="shrink-0 px-2.5 py-1 text-[9px] font-mono font-black border transition-all"
+              style={{
+                clipPath: "polygon(0 0,calc(100%-4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100%-4px))",
+                borderColor: selectedBrands.length === 0 ? "rgba(0,255,65,0.5)" : "rgba(255,255,255,0.08)",
+                color: selectedBrands.length === 0 ? "#00ff41" : "rgba(255,255,255,0.25)",
+                background: selectedBrands.length === 0 ? "rgba(0,255,65,0.08)" : "transparent",
+              }}>
+              Tümü
+            </button>
+            {allBrands.map(brand => {
+              const count = productData?.products?.filter(p => p.brand === brand).length ?? 0;
+              const isActive = selectedBrands.includes(brand);
+              return (
+                <button key={brand} onClick={() => toggleBrand(brand)}
+                  className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 text-[9px] font-mono font-black border transition-all"
+                  style={{
+                    clipPath: "polygon(0 0,calc(100%-4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100%-4px))",
+                    borderColor: isActive ? "rgba(0,170,255,0.5)" : "rgba(255,255,255,0.08)",
+                    color: isActive ? "#00aaff" : "rgba(255,255,255,0.30)",
+                    background: isActive ? "rgba(0,170,255,0.08)" : "transparent",
+                  }}>
+                  {brand}
+                  {count > 0 && <span className="text-[7px] opacity-50">({count})</span>}
+                </button>
+              );
+            })}
+            {topBrand && (
+              <div className="ml-auto shrink-0 flex items-center gap-1 text-[7px] font-mono text-white/15">
+                <Star className="h-2 w-2" />
+                <span>{topBrand} en popüler</span>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

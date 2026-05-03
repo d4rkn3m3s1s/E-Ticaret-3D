@@ -16,6 +16,11 @@ import blogRouter from "./blog";
 import discountRulesRouter from "./discountRules";
 import brandsRouter from "./brands";
 import recommendationsRouter from "./recommendations";
+import priceHistoryRouter from "./priceHistory";
+import productViewsRouter from "./productViews";
+import announcementsRouter from "./announcements";
+import bundlesRouter from "./bundles";
+import wishlistRouter from "./wishlist";
 
 const router: IRouter = Router();
 
@@ -36,5 +41,10 @@ router.use(blogRouter);
 router.use(discountRulesRouter);
 router.use(brandsRouter);
 router.use(recommendationsRouter);
+router.use(priceHistoryRouter);
+router.use(productViewsRouter);
+router.use(announcementsRouter);
+router.use(bundlesRouter);
+router.use(wishlistRouter);
 
 export default router;

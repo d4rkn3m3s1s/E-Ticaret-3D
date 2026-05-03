@@ -414,6 +414,18 @@ export function Cart() {
                   <span className="text-secondary/60 font-black">{Math.round(finalTotal / 12).toLocaleString("tr-TR")} ₺/ay</span>
                 </div>
 
+                {/* Loyalty points earned */}
+                <div className="flex items-center gap-2 px-3 py-2.5 border border-amber-500/20 bg-amber-500/4 mt-1"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+                  <span className="text-amber-400 text-base shrink-0">⭐</span>
+                  <div className="flex-1 min-w-0">
+                    <span className="text-[9px] font-mono text-amber-300/60">Bu siparişle </span>
+                    <span className="text-[10px] font-black font-mono text-amber-400">{Math.floor(finalTotal / 10).toLocaleString("tr-TR")} Puan</span>
+                    <span className="text-[9px] font-mono text-amber-300/60"> kazanacaksınız</span>
+                  </div>
+                  <span className="text-[7px] font-mono text-amber-400/35 shrink-0">10₺ = 1 puan</span>
+                </div>
+
                 {/* Coupon */}
                 <div className="pt-2 flex gap-2">
                   <div className="flex-1 flex items-center gap-2 bg-white/4 border border-white/8 px-3 py-2"
@@ -475,6 +487,36 @@ export function Cart() {
                 </Link>
               </div>
             </div>
+
+            {/* Estimated Delivery */}
+            {hasItems && (() => {
+              const now = new Date();
+              const cutoff = new Date(); cutoff.setHours(16, 0, 0, 0);
+              const sameDayEligible = now < cutoff;
+              const deliveryDate = new Date(now);
+              deliveryDate.setDate(deliveryDate.getDate() + (sameDayEligible ? 1 : 2));
+              const days = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+              const months = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+              const label = `${days[deliveryDate.getDay()]} ${deliveryDate.getDate()} ${months[deliveryDate.getMonth()]}`;
+              return (
+                <div className="border border-primary/15 bg-primary/4 p-4"
+                  style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))" }}>
+                  <div className="flex items-center gap-3">
+                    <Truck className="h-4 w-4 text-primary/70 shrink-0" />
+                    <div className="flex-1">
+                      <p className="text-[10px] font-black text-primary/80 uppercase tracking-wider">TAHMİNİ TESLİMAT</p>
+                      <p className="text-[10px] text-white/40 mt-0.5">
+                        <span className="text-primary font-black">{label}</span>
+                        {sameDayEligible ? " — saat 16:00'a kadar siparişlerde" : " — yarın sipariş ver"}
+                      </p>
+                    </div>
+                    <div className="text-[8px] font-mono text-primary/40 border border-primary/15 px-2 py-1" style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                      {sameDayEligible ? "BUGÜN SIPARIŞ VER" : "YARININ TESLİMATI"}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Install plan */}
             <div className="border border-secondary/20 bg-secondary/4 p-4"

@@ -51,6 +51,23 @@ export function NewsletterTab({ toast, api }: { toast: any; api: (path: string, 
   const activeCount = subs.filter(s => s.active).length;
   const inactiveCount = subs.length - activeCount;
 
+  // Source distribution
+  const sourceCounts: Record<string, number> = {};
+  for (const s of subs) { const k = s.source || "diğer"; sourceCounts[k] = (sourceCounts[k] || 0) + 1; }
+  const sourceEntries = Object.entries(sourceCounts).sort((a, b) => b[1] - a[1]);
+  const maxSource = Math.max(...sourceEntries.map(e => e[1]), 1);
+  const sourceColors = ["#00ff41", "#3b82f6", "#f59e0b", "#a78bfa", "#ef4444", "#06b6d4"];
+
+  // Growth (last 7 days simulated from createdAt)
+  const now = Date.now();
+  const dayMs = 86400000;
+  const weekGrowth = Array.from({ length: 7 }, (_, i) => {
+    const dayStart = now - (6 - i) * dayMs;
+    const dayEnd = dayStart + dayMs;
+    return { day: i, count: subs.filter(s => { const t = new Date(s.createdAt).getTime(); return t >= dayStart && t < dayEnd; }).length };
+  });
+  const maxGrowth = Math.max(...weekGrowth.map(d => d.count), 1);
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
@@ -77,6 +94,52 @@ export function NewsletterTab({ toast, api }: { toast: any; api: (path: string, 
           </div>
         ))}
       </div>
+
+      {subs.length > 0 && (
+        <div className="grid grid-cols-2 gap-4">
+          {/* Source distribution */}
+          <div className="border border-white/6 p-4" style={{ clipPath: clip(8) }}>
+            <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest mb-3">/// KAYNAK DAĞILIMI</div>
+            {sourceEntries.length === 0 ? (
+              <div className="text-center py-6 text-white/20 text-xs font-mono">Henüz veri yok</div>
+            ) : (
+              <div className="space-y-2">
+                {sourceEntries.map(([source, count], i) => (
+                  <div key={source} className="flex items-center gap-2">
+                    <div className="text-[9px] font-mono text-white/40 w-16 shrink-0 capitalize truncate">{source}</div>
+                    <div className="flex-1 h-4 bg-white/4 overflow-hidden" style={{ clipPath: clip(2) }}>
+                      <div className="h-full transition-all duration-500"
+                        style={{ width: `${Math.round((count / maxSource) * 100)}%`, background: sourceColors[i % sourceColors.length], opacity: 0.7 }} />
+                    </div>
+                    <div className="text-[9px] font-black font-mono w-6 text-right" style={{ color: sourceColors[i % sourceColors.length] }}>{count}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 7-day growth */}
+          <div className="border border-white/6 p-4" style={{ clipPath: clip(8) }}>
+            <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest mb-3">/// 7 GÜNLÜK BÜYÜME</div>
+            <div className="flex items-end gap-1.5 h-24 mt-2">
+              {weekGrowth.map((d, i) => {
+                const days = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+                const dayLabel = days[(new Date().getDay() + i - 6 + 7) % 7];
+                return (
+                  <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                    {d.count > 0 && <div className="text-[7px] font-mono text-primary/50">{d.count}</div>}
+                    <div className="w-full rounded-sm" style={{ height: `${Math.max(Math.round((d.count / maxGrowth) * 60), d.count > 0 ? 4 : 2)}px`, background: d.count > 0 ? "rgba(0,255,65,0.6)" : "rgba(255,255,255,0.05)" }} />
+                    <div className="text-[7px] font-mono text-white/20">{dayLabel}</div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-2 text-[7px] font-mono text-white/15 text-center">
+              Bu hafta toplam {weekGrowth.reduce((s, d) => s + d.count, 0)} yeni abone
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Search */}
       <div className="relative">

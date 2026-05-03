@@ -96,6 +96,29 @@ export function BrandPagesTab({ toast, api }: Props) {
         </div>
       </div>
 
+      {/* Stats Strip */}
+      {brands.length > 0 && (() => {
+        const active = brands.filter(b => b.active).length;
+        const featured = brands.filter(b => b.featured).length;
+        const inactive = brands.length - active;
+        const stats = [
+          { label: "Toplam Marka", value: brands.length, color: "#00ff41" },
+          { label: "Aktif", value: active, color: "#22c55e" },
+          { label: "Öne Çıkan", value: featured, color: "#f59e0b" },
+          { label: "Pasif", value: inactive, color: "#6b7280" },
+        ];
+        return (
+          <div className="grid grid-cols-4 gap-2">
+            {stats.map(s => (
+              <div key={s.label} className="border border-white/6 p-3 text-center" style={{ clipPath: clip(8), background: `${s.color}08` }}>
+                <div className="font-mono font-black text-xl" style={{ color: s.color }}>{s.value}</div>
+                <div className="text-[7px] font-mono text-white/25 uppercase tracking-widest mt-0.5">{s.label}</div>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
+
       <AnimatePresence>
         {isOpen && (
           <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}

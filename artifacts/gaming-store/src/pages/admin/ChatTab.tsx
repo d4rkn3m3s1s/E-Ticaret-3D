@@ -54,9 +54,27 @@ export function ChatTab({ toast, api }: { toast: any; api: any }) {
   useEffect(() => { msgEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
   const unreadTotal = sessions.reduce((a, s) => a + (s.unreadCount || 0), 0);
+  const openCount = sessions.filter(s => s.status === "open").length;
+  const waitingCount = sessions.filter(s => s.status === "waiting").length;
+  const closedCount = sessions.filter(s => s.status === "closed").length;
 
   return (
-    <div className="h-[calc(100vh-200px)] min-h-[500px] flex gap-4">
+    <div className="space-y-4">
+    {/* Session stats */}
+    <div className="grid grid-cols-4 gap-3">
+      {[
+        { label: "Açık", value: openCount, color: "#00ff41" },
+        { label: "Bekliyor", value: waitingCount, color: "#f59e0b" },
+        { label: "Kapalı", value: closedCount, color: "#666" },
+        { label: "Okunmamış", value: unreadTotal, color: "#ef4444" },
+      ].map(s => (
+        <div key={s.label} className="p-3 border border-white/6 text-center" style={{ clipPath: clip(6) }}>
+          <div className="font-mono font-black text-xl" style={{ color: s.color }}>{s.value}</div>
+          <div className="text-[7px] font-mono text-white/25 uppercase tracking-widest mt-0.5">{s.label}</div>
+        </div>
+      ))}
+    </div>
+    <div className="h-[calc(100vh-280px)] min-h-[450px] flex gap-4">
       {/* Session list */}
       <div className="w-64 shrink-0 flex flex-col border border-white/8" style={{ clipPath: clip(10) }}>
         <div className="px-4 py-3 border-b border-white/8 flex items-center justify-between shrink-0">
@@ -141,6 +159,7 @@ export function ChatTab({ toast, api }: { toast: any; api: any }) {
           </>
         )}
       </div>
+    </div>
     </div>
   );
 }

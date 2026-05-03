@@ -18,6 +18,11 @@ import { ShippingCountdown } from "@/components/ShippingCountdown";
 import { StockNotifyModal } from "@/components/StockNotifyModal";
 import { DeliveryEstimate } from "@/components/DeliveryEstimate";
 import { ProductRecommendations } from "@/components/ProductRecommendations";
+import { PriceHistoryChart } from "@/components/PriceHistoryChart";
+import { LiveViewerCount } from "@/components/LiveViewerCount";
+import { SocialShare } from "@/components/SocialShare";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 
 function RecentCard({ id }: { id: number }) {
   const { data: prod } = useGetProduct(id, { query: { enabled: !!id } as any });
@@ -208,6 +213,9 @@ export function ProductDetail() {
             </div>
           </div>
 
+          {/* Live viewer count */}
+          <LiveViewerCount productId={product.id} />
+
           {/* Name */}
           <h1 className="font-black text-3xl leading-tight text-white"
             style={{ fontFamily: "'Barlow Condensed',sans-serif", letterSpacing: "0.02em" }}>
@@ -337,6 +345,11 @@ export function ProductDetail() {
             </button>
           </Link>
 
+          {/* Social share */}
+          <div className="flex justify-end">
+            <SocialShare productName={product.name} productId={product.id} price={product.price} />
+          </div>
+
           {/* Wishlist + Compare */}
           <div className="flex gap-2">
             <button
@@ -389,6 +402,9 @@ export function ProductDetail() {
               </div>
             ))}
           </div>
+
+          {/* Price History Chart */}
+          <PriceHistoryChart productId={product.id} currentPrice={product.price} />
         </div>
       </div>
 

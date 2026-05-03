@@ -19,3 +19,8 @@ export * from "./rmaRequests";
 export * from "./blogPosts";
 export * from "./discountRules";
 export * from "./shipments";
+export * from "./priceHistory";
+export * from "./productViews";
+export * from "./siteSettings";
+export * from "./bundleDeals";
+export * from "./wishlistItems";

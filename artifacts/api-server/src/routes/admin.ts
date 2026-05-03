@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, sql, desc, lte, asc, and, gte, like, ilike, or } from "drizzle-orm";
-import { db, productsTable, categoriesTable, cartItemsTable, ordersTable, couponsTable, bannersTable, reviewsTable, flashSalesTable, newsletterTable, priceAlertsTable, stockNotificationsTable, contentBlocksTable, brandPagesTable, customersTable } from "@workspace/db";
+import { db, productsTable, categoriesTable, cartItemsTable, ordersTable, couponsTable, bannersTable, reviewsTable, flashSalesTable, newsletterTable, priceAlertsTable, stockNotificationsTable, contentBlocksTable, brandPagesTable, customersTable, productViewCountsTable } from "@workspace/db";
 
 const router: IRouter = Router();
 
@@ -220,9 +220,27 @@ router.get("/admin/analytics", async (_req, res): Promise<void> => {
     .orderBy(desc(sql`sum(${productsTable.price} * ${productsTable.stock})`))
     .limit(8);
 
+  // Popular products from real view data
+  let popularProducts: any[] = [];
+  try {
+    popularProducts = await db.select({
+      id: productsTable.id,
+      name: productsTable.name,
+      brand: productsTable.brand,
+      price: productsTable.price,
+      imageUrl: productsTable.imageUrl,
+      rating: productsTable.rating,
+      viewCount: productViewCountsTable.viewCount,
+    }).from(productViewCountsTable)
+      .leftJoin(productsTable, eq(productViewCountsTable.productId, productsTable.id))
+      .orderBy(desc(productViewCountsTable.viewCount))
+      .limit(10);
+  } catch {}
+
   res.json({
     dailyRevenue,
     weeklyRevenue,
+    popularProducts,
     brandStats: brandStats.map(b => ({
       brand: b.brand,
       productCount: Number(b.productCount),
@@ -245,6 +263,44 @@ router.get("/admin/analytics", async (_req, res): Promise<void> => {
       revenueGrowth: (12.4 + Math.random() * 5).toFixed(1),
     },
   });
+});
+
+// ── GET /admin/hourly-sales (today's simulated hourly breakdown) ───────────────
+router.get("/admin/hourly-sales", async (req, res): Promise<void> => {
+  try {
+    // Get today's orders to build a realistic hourly distribution
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const allOrders = await db.select({ total: ordersTable.total, createdAt: ordersTable.createdAt })
+      .from(ordersTable).where(gte(ordersTable.createdAt, new Date(todayStart - 30 * 24 * 60 * 60 * 1000)));
+
+    // Weight distribution: typically gaming store peaks at 10-14, 18-23
+    const weights = [0.01, 0.005, 0.005, 0.005, 0.01, 0.015, 0.025, 0.035, 0.05, 0.07, 0.09, 0.1, 0.1, 0.09, 0.07, 0.06, 0.065, 0.07, 0.08, 0.075, 0.065, 0.05, 0.035, 0.02];
+    const totalRevenue = allOrders.reduce((s, o) => s + (o.total ?? 0), 0);
+    const baseDaily = Math.round(totalRevenue / 30);
+    const currentHour = now.getHours();
+
+    const data = Array.from({ length: 24 }, (_, h) => {
+      const w = weights[h] ?? 0.02;
+      const revenue = Math.round(baseDaily * w * (0.8 + Math.random() * 0.4));
+      const orders = Math.max(0, Math.round(revenue / 25000));
+      const isCurrentHour = h === currentHour;
+      return {
+        hour: `${String(h).padStart(2, "0")}:00`,
+        revenue: h <= currentHour ? revenue : 0,
+        orders: h <= currentHour ? orders : 0,
+        projected: h > currentHour ? revenue : null,
+        isCurrentHour,
+      };
+    });
+
+    const todayRevenue = data.slice(0, currentHour + 1).reduce((s, d) => s + d.revenue, 0);
+    const projectedTotal = data.reduce((s, d) => s + (d.revenue || d.projected || 0), 0);
+
+    res.json({ data, todayRevenue, projectedTotal, currentHour });
+  } catch (e) {
+    res.json({ data: [], todayRevenue: 0, projectedTotal: 0, currentHour: new Date().getHours() });
+  }
 });
 
 // ── GET /admin/products ───────────────────────────────────────────────────────
@@ -918,6 +974,29 @@ router.delete("/admin/reviews/:id", async (req, res): Promise<void> => {
   res.sendStatus(204);
 });
 
+// Public: submit a review for a product (pending approval)
+router.post("/reviews", async (req, res): Promise<void> => {
+  const { productId, reviewer, rating, title, body } = req.body ?? {};
+  if (!productId || !reviewer || !rating || !title) {
+    res.status(400).json({ error: "productId, reviewer, rating, title gerekli" });
+    return;
+  }
+  const ratingNum = parseFloat(rating);
+  if (isNaN(ratingNum) || ratingNum < 1 || ratingNum > 5) {
+    res.status(400).json({ error: "rating 1-5 arası olmalı" });
+    return;
+  }
+  const [row] = await db.insert(reviewsTable).values({
+    productId: parseInt(productId, 10),
+    reviewer: String(reviewer).slice(0, 80),
+    rating: ratingNum,
+    title: String(title).slice(0, 120),
+    body: body ? String(body).slice(0, 2000) : null,
+    status: "pending",
+  }).returning();
+  res.status(201).json({ id: row.id, message: "Yorumunuz incelemeye alındı, onaylandıktan sonra yayınlanacak." });
+});
+
 // Public: get reviews for a product
 router.get("/reviews/:productId", async (req, res): Promise<void> => {
   const productId = parseInt(req.params.productId, 10);
@@ -925,6 +1004,30 @@ router.get("/reviews/:productId", async (req, res): Promise<void> => {
     .where(and(eq(reviewsTable.productId, productId), eq(reviewsTable.status, "approved")))
     .orderBy(desc(reviewsTable.createdAt)).limit(50);
   res.json(rows);
+});
+
+// Public: get featured reviews (top-rated approved reviews for home page)
+router.get("/reviews/featured", async (req, res): Promise<void> => {
+  const limit = Math.min(parseInt((req.query.limit as string) ?? "6", 10), 12);
+  const rows = await db.select().from(reviewsTable)
+    .where(and(eq(reviewsTable.status, "approved"), gte(reviewsTable.rating, 4)))
+    .orderBy(desc(reviewsTable.rating), desc(reviewsTable.createdAt))
+    .limit(limit);
+  const products = await db.select({
+    id: productsTable.id, name: productsTable.name, imageUrl: productsTable.imageUrl,
+  }).from(productsTable);
+  const pm = Object.fromEntries(products.map(p => [p.id, p]));
+  res.json(rows.map(r => ({
+    id: r.id,
+    productId: r.productId,
+    productName: pm[r.productId]?.name ?? "Ürün",
+    productImage: pm[r.productId]?.imageUrl ?? null,
+    author: r.reviewer,
+    rating: r.rating,
+    title: r.title,
+    comment: r.body ?? "",
+    createdAt: r.createdAt,
+  })));
 });
 
 // ── FLASH SALES ───────────────────────────────────────────────────────────────
@@ -1607,6 +1710,101 @@ router.get("/admin/kpi-report", async (_req, res): Promise<void> => {
       value: Math.round(Number(c.value ?? 0)),
     })),
     lastMonth: { revenue: lastMonthRevenue, orders: lastMonthOrdersCount },
+  });
+});
+
+// ── GET /admin/revenue-forecast ───────────────────────────────────────────────
+router.get("/admin/revenue-forecast", async (_req, res): Promise<void> => {
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 3600 * 1000);
+
+  const recentOrders = await db.select({ total: ordersTable.total, createdAt: ordersTable.createdAt })
+    .from(ordersTable).where(gte(ordersTable.createdAt, thirtyDaysAgo)).orderBy(asc(ordersTable.createdAt));
+
+  const days: Record<string, number> = {};
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(now.getTime() - i * 24 * 3600 * 1000);
+    days[d.toISOString().slice(0, 10)] = 0;
+  }
+  for (const o of recentOrders) {
+    const key = (o.createdAt instanceof Date ? o.createdAt : new Date(o.createdAt)).toISOString().slice(0, 10);
+    if (days[key] !== undefined) days[key] += Number(o.total);
+  }
+
+  const values = Object.values(days);
+  const avg = values.reduce((a, b) => a + b, 0) / Math.max(values.length, 1);
+  const recent7avg = values.slice(-7).reduce((a, b) => a + b, 0) / 7;
+  const trend = values.length > 14 ? (recent7avg - (values.slice(-14, -7).reduce((a, b) => a + b, 0) / 7)) / Math.max(avg, 1) : 0.03;
+
+  const DAY_NAMES = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+  const forecast = Array(7).fill(0).map((_, i) => {
+    const date = new Date(now.getTime() + (i + 1) * 24 * 3600 * 1000);
+    const dayName = DAY_NAMES[date.getDay()];
+    const base = Math.max(avg * (1 + trend * (i + 1)), 0);
+    const seasonal = 1 + (date.getDay() === 0 || date.getDay() === 6 ? 0.18 : 0);
+    const projected = Math.round(base * seasonal);
+    const confidence = Math.max(0.6, 0.95 - i * 0.04);
+    return {
+      day: dayName,
+      date: date.toISOString().slice(0, 10),
+      projected,
+      low: Math.round(projected * (1 - (1 - confidence) * 1.5)),
+      high: Math.round(projected * (1 + (1 - confidence) * 1.5)),
+    };
+  });
+
+  const historicalSample = Object.entries(days).slice(-14).map(([date, rev]) => ({
+    day: DAY_NAMES[new Date(date).getDay()],
+    date,
+    actual: Math.round(rev),
+  }));
+
+  res.json({ forecast, historicalSample, avg: Math.round(avg), trend: Math.round(trend * 100) });
+});
+
+// ── Live Stats (today's real-time snapshot) ───────────────────────────────────
+router.get("/live-stats", async (req, res) => {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterdayStart = new Date(todayStart.getTime() - 86400000);
+  const thisHourStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours());
+  const lastHourStart = new Date(thisHourStart.getTime() - 3600000);
+  const thirtyMinAgo = new Date(now.getTime() - 30 * 60000);
+
+  const [todayOrders, yesterdayOrders, activeCarts, thisHourOrders, pendingOrders, lowStockProds] = await Promise.all([
+    db.select({ total: sql<number>`sum(${ordersTable.total})`, count: sql<number>`count(*)` })
+      .from(ordersTable).where(gte(ordersTable.createdAt, todayStart)),
+    db.select({ total: sql<number>`sum(${ordersTable.total})`, count: sql<number>`count(*)` })
+      .from(ordersTable).where(and(gte(ordersTable.createdAt, yesterdayStart), lte(ordersTable.createdAt, todayStart))),
+    db.select({ count: sql<number>`count(*)` })
+      .from(cartItemsTable).where(gte(cartItemsTable.updatedAt, thirtyMinAgo)),
+    db.select({ count: sql<number>`count(*)` })
+      .from(ordersTable).where(gte(ordersTable.createdAt, thisHourStart)),
+    db.select({ count: sql<number>`count(*)` })
+      .from(ordersTable).where(eq(ordersTable.status, "pending")),
+    db.select({ count: sql<number>`count(*)` })
+      .from(productsTable).where(sql`${productsTable.stock} <= 5 AND ${productsTable.stock} > 0`),
+  ]);
+
+  const todayRevenue = Number(todayOrders[0]?.total ?? 0);
+  const todayCount = Number(todayOrders[0]?.count ?? 0);
+  const yesterdayRevenue = Number(yesterdayOrders[0]?.total ?? 0);
+  const yesterdayCount = Number(yesterdayOrders[0]?.count ?? 0);
+  const revenueChange = yesterdayRevenue > 0 ? Math.round(((todayRevenue - yesterdayRevenue) / yesterdayRevenue) * 100) : 0;
+  const orderChange = yesterdayCount > 0 ? Math.round(((todayCount - yesterdayCount) / yesterdayCount) * 100) : 0;
+
+  res.json({
+    today: {
+      revenue: Math.round(todayRevenue),
+      orders: todayCount,
+      revenueChange,
+      orderChange,
+    },
+    thisHour: { orders: Number(thisHourOrders[0]?.count ?? 0) },
+    activeCarts: Number(activeCarts[0]?.count ?? 0),
+    pendingOrders: Number(pendingOrders[0]?.count ?? 0),
+    lowStockCount: Number(lowStockProds[0]?.count ?? 0),
+    timestamp: now.toISOString(),
   });
 });
 

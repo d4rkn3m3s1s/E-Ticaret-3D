@@ -170,6 +170,51 @@ export function OrderTracking() {
                 </div>
               </div>
 
+              {/* Tahmini Teslimat */}
+              {order.status !== "cancelled" && order.status !== "delivered" && (
+                <div className="border border-primary/15 p-4" style={{ clipPath: clip(10), background: "rgba(0,255,65,0.03)" }}>
+                  <div className="flex items-center justify-between flex-wrap gap-4">
+                    <div>
+                      <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest mb-2">/// TAHMİNİ TESLİMAT SÜRESİ</div>
+                      <div className="flex items-center gap-2">
+                        <Truck className="h-4 w-4 text-primary/70" />
+                        <span className="font-mono font-black text-sm text-white/70">MNG Kargo</span>
+                        <span className="text-[8px] font-mono text-white/25">→</span>
+                        <span className="font-mono font-black text-primary">
+                          {order.status === "pending" ? "3–4 İş Günü" : order.status === "processing" ? "2–3 İş Günü" : "1–2 İş Günü"}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {[
+                        { label: "Gün", value: order.status === "pending" ? "3–4" : order.status === "processing" ? "2–3" : "1–2" },
+                        { label: "Teslimat Ücreti", value: order.total >= 5000 ? "Ücretsiz" : "39 ₺" },
+                        { label: "Kargo Firması", value: "MNG Kargo" },
+                      ].map(({ label, value }) => (
+                        <div key={label} className="text-center border border-white/6 px-3 py-2" style={{ clipPath: clip(4) }}>
+                          <div className="font-mono font-black text-sm text-primary">{value}</div>
+                          <div className="text-[7px] font-mono text-white/25 uppercase tracking-widest mt-0.5">{label}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  {order.status === "shipped" && (
+                    <div className="mt-3 pt-3 border-t border-white/6 flex items-center gap-2">
+                      <ExternalLink className="h-3 w-3 text-primary/50" />
+                      <span className="text-[9px] font-mono text-white/35">MNG Kargo takip:</span>
+                      <a
+                        href={`https://www.mng.com.tr/surec-sorgulama?takipNo=${order.trackingNumber ?? ""}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[9px] font-mono font-black text-primary hover:underline"
+                      >
+                        {order.trackingNumber ?? "—"} →
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Order items */}
               <div className="border border-white/6" style={{ clipPath: clip(10) }}>
                 <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest p-4 pb-2 border-b border-white/6">/// SİPARİŞ İÇERİĞİ ({order.itemList?.length ?? 0} ürün)</div>
@@ -219,6 +264,45 @@ export function OrderTracking() {
             </div>
           </div>
         )}
+
+        {/* ── SSS & İletişim ── */}
+        <div className="mt-6 space-y-3">
+          <div className="border border-white/6 p-4" style={{ clipPath: clip(10) }}>
+            <div className="text-[8px] font-mono text-white/20 uppercase tracking-widest mb-3">/// SIK SORULAN SORULAR</div>
+            <div className="space-y-2">
+              {[
+                { q: "Sipariş numaram nerede yazıyor?", a: "Sipariş onay e-postanızda 'TGM-XXXXXX' formatında belirtilmiştir." },
+                { q: "Kargom ne zaman teslim edilir?", a: "Onay sonrası MNG Kargo ile 1-3 iş günü içinde teslim edilmektedir. İstanbul içi genellikle ertesi gün." },
+                { q: "Takip numaramı nasıl bulurum?", a: "Kargoya verildiğinde 'Kargoya Verildi' SMS/e-postasında MNG takip numaranız yer alır." },
+                { q: "Siparişimi iptal edebilir miyim?", a: "Siparişiniz 'Bekliyor' veya 'İşlemde' aşamasındaysa iptal talebinde bulunabilirsiniz. destek@tekdengaming.com adresine yazın." },
+                { q: "Ürün hasar görmüş geldiyse ne yapmalıyım?", a: "Kargo tesliminde paketi açmadan fotoğrafını çekin, iade sayfasından başvurun. Hasar ücreti tarafımıza aittir." },
+              ].map(({ q, a }) => (
+                <details key={q} className="group border border-white/5 bg-white/1" style={{ clipPath: clip(5) }}>
+                  <summary className="flex items-center justify-between px-3 py-2.5 cursor-pointer list-none select-none">
+                    <span className="text-[9px] font-black font-mono text-white/45 group-open:text-primary/70 transition-colors">{q}</span>
+                    <span className="text-white/15 group-open:rotate-180 transition-transform text-[10px] shrink-0 ml-2">▼</span>
+                  </summary>
+                  <div className="px-3 pb-3 text-[9px] text-white/30 font-mono leading-relaxed">{a}</div>
+                </details>
+              ))}
+            </div>
+          </div>
+
+          {/* Contact strip */}
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { icon: "📧", label: "E-posta", value: "destek@tekden.com", color: "#00ff41" },
+              { icon: "📞", label: "Telefon", value: "0850 123 45 67", color: "#3b82f6" },
+              { icon: "💬", label: "Canlı Destek", value: "09:00 – 22:00", color: "#f59e0b" },
+            ].map(({ icon, label, value, color }) => (
+              <div key={label} className="flex flex-col items-center gap-1.5 p-3 border border-white/6 text-center" style={{ clipPath: clip(6) }}>
+                <span className="text-xl">{icon}</span>
+                <div className="text-[7px] font-mono text-white/25 uppercase tracking-widest">{label}</div>
+                <div className="text-[9px] font-black font-mono" style={{ color }}>{value}</div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

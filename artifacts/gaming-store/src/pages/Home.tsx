@@ -24,7 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight, Zap, ShieldCheck, Truck, Cpu, Star, Layers, Heart, Mail, Bell, Clock, Flame } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { getRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import { BrandShowcase } from "@/components/BrandShowcase";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
@@ -32,6 +32,11 @@ import { ScrollTicker } from "@/components/ScrollTicker";
 import { CampaignCountdown } from "@/components/CampaignCountdown";
 import { CompareBar } from "@/components/CompareBar";
 import { StockNotifyModal } from "@/components/StockNotifyModal";
+import { BundleDeals } from "@/components/BundleDeals";
+import { MostViewedProducts } from "@/components/MostViewedProducts";
+import { FlashSalesBanner } from "@/components/FlashSalesBanner";
+import { RecentlySoldTicker } from "@/components/RecentlySoldTicker";
+import { FeaturedReviews } from "@/components/FeaturedReviews";
 
 const FALLBACK_IMAGE = "/images/placeholder.png";
 
@@ -63,9 +68,84 @@ function RecentlyViewedCard({ id }: { id: number }) {
 
 const HOME_BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 
+const LIVE_SALES = [
+  { user: "Emre K.", city: "İstanbul", product: "MSI RTX 4090 Suprim X 24G", ago: 2 },
+  { user: "Ayşe M.", city: "Ankara", product: "AMD Ryzen 9 7950X3D", ago: 5 },
+  { user: "Burak T.", city: "İzmir", product: "ASUS ROG STRIX Z790-F Gaming", ago: 8 },
+  { user: "Zeynep D.", city: "Bursa", product: "Samsung 990 Pro 2TB NVMe", ago: 12 },
+  { user: "Kaan Ş.", city: "Antalya", product: "Corsair Vengeance 32GB DDR5-6000", ago: 16 },
+  { user: "Mert A.", city: "Adana", product: "be quiet! Dark Rock Pro 5", ago: 20 },
+  { user: "Selin Y.", city: "Kocaeli", product: "Cooler Master V850 Gold V2", ago: 23 },
+  { user: "Tarık Ö.", city: "Gaziantep", product: "Gigabyte AORUS 4080 Super", ago: 27 },
+];
+
+function LiveShoppingPopup() {
+  const [idx, setIdx] = useState(0);
+  const [visible, setVisible] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    if (dismissed) return;
+    const show = setTimeout(() => setVisible(true), 4000);
+    return () => clearTimeout(show);
+  }, [dismissed]);
+
+  useEffect(() => {
+    if (!visible || dismissed) return;
+    const cycle = setInterval(() => {
+      setVisible(false);
+      setTimeout(() => {
+        setIdx(c => (c + 1) % LIVE_SALES.length);
+        setVisible(true);
+      }, 700);
+    }, 5500);
+    return () => clearInterval(cycle);
+  }, [visible, dismissed]);
+
+  if (dismissed) return null;
+  const sale = LIVE_SALES[idx];
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          key={idx}
+          initial={{ opacity: 0, x: -30, y: 8 }}
+          animate={{ opacity: 1, x: 0, y: 0 }}
+          exit={{ opacity: 0, x: -20, transition: { duration: 0.25 } }}
+          transition={{ type: "spring", stiffness: 300, damping: 28 }}
+          className="fixed bottom-6 left-4 z-50 max-w-[268px] border border-primary/25 bg-[#080d08]/96 backdrop-blur-md shadow-2xl shadow-black/70"
+          style={{ clipPath: "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))" }}
+        >
+          <div className="h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
+          <button
+            onClick={() => setDismissed(true)}
+            className="absolute top-2 right-2.5 text-white/15 hover:text-white/40 transition-colors text-[10px] leading-none"
+            aria-label="Kapat"
+          >✕</button>
+          <div className="px-3.5 py-3 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full bg-primary/12 border border-primary/25 flex items-center justify-center shrink-0 relative">
+              <span className="font-mono font-black text-[11px] text-primary">{sale.user[0]}</span>
+              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-primary border-2 border-[#080d08] animate-pulse" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5 mb-0.5">
+                <span className="text-[7px] font-mono font-black text-primary/55 uppercase tracking-[0.2em]">⚡ Canlı Satış</span>
+              </div>
+              <div className="text-[10px] font-mono font-black text-white/85 leading-tight line-clamp-1">{sale.product}</div>
+              <div className="text-[8px] font-mono text-white/25 mt-0.5">{sale.user} · {sale.city} · {sale.ago} dk önce</div>
+            </div>
+          </div>
+          <div className="h-px bg-gradient-to-r from-primary/20 via-transparent to-transparent" />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 function QuickPicksSection() {
-  const { data: featuredProducts } = useGetFeaturedProducts();
-  const picks = featuredProducts?.slice(0, 6) ?? [];
+  const { data: featuredProductsRaw } = useGetFeaturedProducts();
+  const featuredProducts = Array.isArray(featuredProductsRaw) ? featuredProductsRaw : [];
+  const picks = featuredProducts.slice(0, 6);
   if (!picks.length) return null;
   return (
     <section className="container mx-auto px-4 py-2">
@@ -294,7 +374,8 @@ const brandLogos = [
 ];
 
 function DealOfTheDay() {
-  const { data: featured } = useGetFeaturedProducts();
+  const { data: featuredRaw } = useGetFeaturedProducts();
+  const featured = Array.isArray(featuredRaw) ? featuredRaw : [];
   const addToCartMutation = useAddToCart();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -468,6 +549,79 @@ function DealOfTheDay() {
   );
 }
 
+function TopDealsSection() {
+  const [deals, setDeals] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    fetch(`${HOME_BASE}/api/products?sort=discount&limit=6`)
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (Array.isArray(d?.products)) setDeals(d.products.filter((p: any) => p.originalPrice && p.originalPrice > p.price).slice(0, 6)); })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (!loading && deals.length === 0) return null;
+
+  return (
+    <section className="py-10 container mx-auto px-4">
+      <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center gap-3">
+          <span className="w-1 h-6 bg-secondary rounded-full" />
+          <h2 className="text-2xl font-mono font-black tracking-tight">EN İYİ FIRSATLAR</h2>
+          <span className="text-[8px] font-mono font-black px-2 py-0.5 bg-secondary/15 text-secondary border border-secondary/30"
+            style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+            İNDİRİMLİ
+          </span>
+        </div>
+        <Link href="/products?sort=discount">
+          <Button variant="ghost" className="text-primary hover:text-primary hover:bg-primary/10 text-xs">
+            Tümünü Gör <ArrowRight className="ml-1 h-3.5 w-3.5" />
+          </Button>
+        </Link>
+      </div>
+      {loading ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+          {Array(6).fill(0).map((_, i) => <div key={i} className="h-48 bg-white/4 border border-white/6 animate-pulse" style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }} />)}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+          {deals.map((p, i) => {
+            const disc = p.originalPrice ? Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100) : 0;
+            const colors = ["#ff2200","#f59e0b","#00ff41","#3b82f6","#a78bfa","#ec4899"];
+            const c = colors[i % colors.length];
+            return (
+              <Link key={p.id} href={`/products/${p.id}`}>
+                <motion.div whileHover={{ y: -3 }} transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                  className="group relative border border-white/8 hover:border-white/20 transition-all bg-[#0d0d0d] flex flex-col overflow-hidden"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+                  <div className="absolute top-0 inset-x-0 h-0.5" style={{ background: c }} />
+                  <div className="relative aspect-square bg-black/50 flex items-center justify-center p-3">
+                    <img src={p.imageUrl || FALLBACK_IMAGE} alt={p.name} className="w-full h-full object-contain"
+                      onError={(e) => { const img = e.currentTarget; if (!img.src.endsWith(FALLBACK_IMAGE)) img.src = FALLBACK_IMAGE; }} />
+                    <div className="absolute top-2 left-2 font-mono font-black text-[10px] text-white px-1.5 py-0.5"
+                      style={{ background: c, clipPath: "polygon(0 0,calc(100% - 3px) 0,100% 3px,100% 100%,3px 100%,0 calc(100% - 3px))" }}>
+                      -%{disc}
+                    </div>
+                  </div>
+                  <div className="p-2.5 flex flex-col flex-1 gap-1">
+                    <span className="text-[8px] font-mono text-white/30 uppercase truncate">{p.brand}</span>
+                    <span className="text-[11px] font-bold text-white/70 group-hover:text-white transition-colors line-clamp-2"
+                      style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>{p.name}</span>
+                    <div className="mt-auto pt-1">
+                      {p.originalPrice && <span className="text-[9px] font-mono text-white/25 line-through block">{p.originalPrice.toLocaleString("tr-TR")} ₺</span>}
+                      <span className="font-mono font-black text-sm" style={{ color: "#00ff41" }}>{p.price.toLocaleString("tr-TR")} ₺</span>
+                    </div>
+                  </div>
+                </motion.div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
 const DEFAULT_TICKER = [
   { label: "RTX 4090 — Son 3 Adet", value: "54.999 ₺", color: "rgba(0,255,65,0.7)" },
   { label: "Ryzen 9 7950X3D — Stokta", value: "24.999 ₺", color: "rgba(255,255,255,0.4)" },
@@ -479,14 +633,21 @@ const DEFAULT_TICKER = [
 ];
 
 export function Home() {
-  const { data: featuredProducts, isLoading: featuredLoading } = useGetFeaturedProducts();
-  const { data: newArrivals, isLoading: newLoading } = useGetNewArrivals();
-  const { data: popularProducts, isLoading: popularLoading } = useGetPopularProducts();
-  const { data: readySystems, isLoading: systemsLoading } = useGetReadySystems();
-  const { data: categories, isLoading: categoriesLoading } = useListCategories();
+  const { data: featuredProductsRaw2, isLoading: featuredLoading } = useGetFeaturedProducts();
+  const featuredProducts = Array.isArray(featuredProductsRaw2) ? featuredProductsRaw2 : [];
+  const { data: newArrivalsRaw, isLoading: newLoading } = useGetNewArrivals();
+  const newArrivals = Array.isArray(newArrivalsRaw) ? newArrivalsRaw : [];
+  const { data: popularProductsRaw, isLoading: popularLoading } = useGetPopularProducts();
+  const popularProducts = Array.isArray(popularProductsRaw) ? popularProductsRaw : [];
+  const { data: readySystemsRaw, isLoading: systemsLoading } = useGetReadySystems();
+  const readySystems = Array.isArray(readySystemsRaw) ? readySystemsRaw : [];
+  const { data: categoriesRaw, isLoading: categoriesLoading } = useListCategories();
+  const categories = Array.isArray(categoriesRaw) ? categoriesRaw : [];
   const { data: summary } = useGetStoreSummary();
   const [recentIds, setRecentIds] = useState<number[]>([]);
   const [tickerItems, setTickerItems] = useState(DEFAULT_TICKER);
+  const [announcements, setAnnouncements] = useState<any[]>([]);
+  const [dismissedAnn, setDismissedAnn] = useState<Set<number>>(new Set());
   useEffect(() => { setRecentIds(getRecentlyViewed()); }, []);
   useEffect(() => {
     fetch(`${HOME_BASE}/api/settings`)
@@ -496,11 +657,51 @@ export function Home() {
           setTickerItems(ann.map((t, i) => ({ label: t, color: i % 3 === 0 ? "rgba(0,255,65,0.7)" : i % 3 === 1 ? "rgba(0,200,255,0.5)" : "rgba(255,255,255,0.3)" })));
         }
       }).catch(() => {});
+    fetch(`${HOME_BASE}/api/announcements`)
+      .then(r => r.ok ? r.json() : [])
+      .then(d => { if (Array.isArray(d)) setAnnouncements(d.filter((a: any) => a.active)); })
+      .catch(() => {});
   }, []);
+
+  const visibleAnnouncements = announcements.filter(a => !dismissedAnn.has(a.id));
 
   return (
     <div className="flex flex-col min-h-screen">
       <CompareBar />
+
+      {/* ── Duyuru Bandı ── */}
+      {visibleAnnouncements.length > 0 && (
+        <div className="space-y-px">
+          {visibleAnnouncements.slice(0, 3).map((ann: any) => (
+            <motion.div
+              key={ann.id}
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, height: 0 }}
+              className="relative flex items-center justify-center gap-3 px-4 py-2 text-center"
+              style={{ background: ann.bgColor ?? "rgba(0,255,65,0.06)", borderBottom: `1px solid ${ann.color ?? "#00ff41"}25` }}
+            >
+              {ann.icon && <span className="text-sm shrink-0">{ann.icon}</span>}
+              <span className="text-[10px] font-mono font-black" style={{ color: ann.color ?? "#00ff41" }}>
+                {ann.message}
+              </span>
+              {ann.link && ann.linkText && (
+                <Link href={ann.link}>
+                  <span className="text-[9px] font-mono underline ml-1 opacity-70 hover:opacity-100 transition-opacity cursor-pointer"
+                    style={{ color: ann.color ?? "#00ff41" }}>
+                    {ann.linkText} →
+                  </span>
+                </Link>
+              )}
+              <button
+                onClick={() => setDismissedAnn(prev => new Set([...prev, ann.id]))}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/20 hover:text-white/50 transition-colors text-xs leading-none"
+                aria-label="Kapat"
+              >✕</button>
+            </motion.div>
+          ))}
+        </div>
+      )}
 
       {/* ── Trust bar ── */}
       <div className="bg-primary/5 border-b border-primary/10">
@@ -551,6 +752,9 @@ export function Home() {
       </div>
 
       <QuickPicksSection />
+
+      {/* ── Flash Sales CTA Banner ── */}
+      <FlashSalesBanner />
 
       {/* ── Brand logos strip ── */}
       <div className="container mx-auto px-4 py-6">
@@ -643,7 +847,7 @@ export function Home() {
           </div>
         ) : (
           <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
-            {categories?.map((category, i) => {
+            {(Array.isArray(categories) ? categories : []).map((category, i) => {
               const catColors = ["#00ff41","hsl(5,100%,55%)","#f59e0b","#3b82f6","#a78bfa","#06b6d4","#ec4899","#00ff41"];
               const c = catColors[i % catColors.length];
               return (
@@ -785,6 +989,9 @@ export function Home() {
           </div>
         )}
       </section>
+
+      {/* ── Top Deals (Highest Discount) ── */}
+      <TopDealsSection />
 
       {/* ── Popular Products ── */}
       <section className="py-10 bg-card/10 border-y border-border">
@@ -958,6 +1165,9 @@ export function Home() {
       {/* ── Brand Showcase ── */}
       <BrandShowcase />
 
+      {/* ── Most Viewed Products ── */}
+      <MostViewedProducts />
+
       {/* ── Recently Viewed ── */}
       {recentIds.length > 0 && (
         <section className="container mx-auto px-4 pb-10">
@@ -1006,6 +1216,78 @@ export function Home() {
                 <div className="text-[9px] font-mono font-black text-white/30">{name} <span className="text-white/15">— {city}</span></div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── PC Builder CTA ── */}
+      <section className="py-14 relative overflow-hidden border-y border-primary/10">
+        <div className="absolute inset-0 bg-[#040804]" />
+        <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 30% 50%,rgba(0,255,65,0.06),transparent 60%),radial-gradient(ellipse at 70% 50%,rgba(0,170,255,0.04),transparent 60%)" }} />
+        <div className="absolute left-0 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-primary/30 to-transparent" />
+        <div className="absolute right-0 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-secondary/20 to-transparent" />
+        <div className="container mx-auto px-4 relative">
+          <div className="flex flex-col md:flex-row items-center gap-10">
+            <div className="flex-1 text-center md:text-left">
+              <div className="text-[8px] font-mono text-primary/50 uppercase tracking-[0.35em] mb-2">/// TEKDEN GAMING BUILDCRAFT</div>
+              <h2 className="font-mono font-black text-3xl md:text-4xl tracking-wider text-white mb-3">
+                KENDİ <span style={{ color: "#00ff41", textShadow: "0 0 20px rgba(0,255,65,0.4)" }}>GAMING</span><br />
+                PC'Nİ TASARLA
+              </h2>
+              <p className="text-white/40 text-sm max-w-md mb-6 leading-relaxed">
+                Bütçene ve oyunlara göre optimize edilmiş sistem konfigürasyonunu sıfırdan yap.
+                Uzmanlarımız seçimlerini onaylasın, kapına gelsin.
+              </p>
+              <div className="flex flex-wrap gap-3 justify-center md:justify-start mb-6">
+                {[
+                  { label: "500W–1000W PSU seçenekleri", color: "#00ff41" },
+                  { label: "DDR5 RAM optimizasyonu", color: "#3b82f6" },
+                  { label: "Termal yapıştırıcı dahil", color: "#f59e0b" },
+                  { label: "3 yıl garanti", color: "#a78bfa" },
+                ].map(({ label, color }) => (
+                  <div key={label} className="flex items-center gap-1.5 text-[9px] font-mono" style={{ color }}>
+                    <div className="w-1 h-1 rounded-full shrink-0" style={{ background: color, boxShadow: `0 0 4px ${color}` }} />
+                    {label}
+                  </div>
+                ))}
+              </div>
+              <Link href="/build">
+                <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                  className="px-8 py-3 font-black text-black text-sm uppercase tracking-wider relative overflow-hidden group"
+                  style={{ background: "linear-gradient(135deg,#00ff41,#00cc33)", clipPath: "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))", boxShadow: "0 0 20px rgba(0,255,65,0.25)" }}>
+                  <span className="relative z-10">PC Yapılandırıcıyı Aç</span>
+                  <div className="absolute inset-0 bg-white/0 group-hover:bg-white/10 transition-colors" />
+                </motion.button>
+              </Link>
+            </div>
+            <div className="flex-shrink-0">
+              <div className="relative w-64 h-48 border border-primary/20" style={{ clipPath: "polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))" }}>
+                <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 50%,rgba(0,255,65,0.08),transparent 70%)" }} />
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-5">
+                  <div className="grid grid-cols-2 gap-2 w-full">
+                    {[
+                      { label: "CPU", val: "Ryzen 9 7950X3D", color: "#ef4444" },
+                      { label: "GPU", val: "RTX 4090 24GB", color: "#00aaff" },
+                      { label: "RAM", val: "64GB DDR5-6000", color: "#a78bfa" },
+                      { label: "SSD", val: "2TB NVMe Gen5", color: "#f59e0b" },
+                    ].map(({ label, val, color }) => (
+                      <div key={label} className="border border-white/6 px-2.5 py-2 bg-black/60" style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
+                        <div className="text-[7px] font-mono uppercase" style={{ color }}>{label}</div>
+                        <div className="text-[8px] font-black text-white/70 truncate">{val}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="w-full flex items-center justify-between border-t border-white/6 pt-2">
+                    <div className="text-[7px] font-mono text-white/25">Performans</div>
+                    <div className="flex-1 mx-2 h-1 bg-white/5 relative overflow-hidden" style={{ clipPath: "polygon(0 0,calc(100% - 2px) 0,100% 2px,100% 100%,2px 100%,0 calc(100% - 2px))" }}>
+                      <motion.div initial={{ width: 0 }} whileInView={{ width: "97%" }} transition={{ duration: 1.5, ease: "easeOut" }} className="h-full" style={{ background: "linear-gradient(90deg,#00ff41,#00aaff)" }} />
+                    </div>
+                    <div className="text-[8px] font-black font-mono text-primary">97/100</div>
+                  </div>
+                </div>
+                <div className="absolute top-2 right-2 text-[7px] font-mono text-primary/40 uppercase tracking-wider">/// ÖRNEK</div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -1159,6 +1441,57 @@ export function Home() {
         </div>
       </section>
 
+      {/* ── Live Community Activity ── */}
+      <section className="py-8 border-t border-white/6 bg-[#070707]">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="flex items-center gap-2">
+              <div className="relative w-2 h-2">
+                <div className="absolute inset-0 bg-primary rounded-full animate-ping opacity-60" />
+                <div className="w-2 h-2 bg-primary rounded-full relative" />
+              </div>
+              <span className="text-[8px] font-mono font-black text-primary/60 uppercase tracking-widest">CANLI AKTİVİTE</span>
+            </div>
+            <div className="flex-1 h-px bg-white/5" />
+            <span className="text-[8px] font-mono text-white/15">Son 15 dakika</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
+            {[
+              { icon: "🛒", user: "Mehmet K.", city: "İstanbul", action: "sepete ekledi", product: "RTX 4090 24GB", time: "12 sn önce", color: "#00ff41" },
+              { icon: "💳", user: "Ayşe T.", city: "Ankara", action: "satın aldı", product: "Ryzen 9 7950X3D", time: "1 dk önce", color: "#3b82f6" },
+              { icon: "⭐", user: "Caner B.", city: "İzmir", action: "5 yıldız verdi", product: "ASUS ROG Swift 360Hz", time: "2 dk önce", color: "#f59e0b" },
+              { icon: "❤️", user: "Selin D.", city: "Bursa", action: "favoriye ekledi", product: "Corsair DDR5 64GB", time: "3 dk önce", color: "#ec4899" },
+              { icon: "🛒", user: "Kemal Y.", city: "Antalya", action: "sepete ekledi", product: "Hazır Gaming Sistem", time: "4 dk önce", color: "#00ff41" },
+              { icon: "💳", user: "Derya M.", city: "Konya", action: "satın aldı", product: "Noctua NH-D15", time: "5 dk önce", color: "#3b82f6" },
+              { icon: "🔔", user: "Taner S.", city: "Adana", action: "fiyat alarmı kurdu", product: "Samsung 990 Pro 2TB", time: "7 dk önce", color: "#a78bfa" },
+              { icon: "💳", user: "Özge K.", city: "İstanbul", action: "satın aldı", product: "RTX 4080 Super", time: "9 dk önce", color: "#3b82f6" },
+            ].map((a, i) => (
+              <motion.div key={i} initial={{ opacity: 0, x: -8 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}
+                className="flex items-center gap-3 px-3 py-2.5 border border-white/6 bg-[#0a0a0a] hover:border-white/12 transition-colors"
+                style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+                <span className="text-lg shrink-0">{a.icon}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[9px] font-black text-white/60">{a.user}</span>
+                    <span className="text-[8px] text-white/25 font-mono">{a.city}</span>
+                  </div>
+                  <div className="text-[8px] text-white/35 truncate">
+                    <span style={{ color: a.color }}>{a.action}</span>: {a.product}
+                  </div>
+                </div>
+                <span className="text-[7px] font-mono text-white/15 shrink-0">{a.time}</span>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Featured Customer Reviews ── */}
+      <FeaturedReviews />
+
+      {/* ── Bundle Deals ── */}
+      <BundleDeals />
+
       {/* ── Newsletter CTA ── */}
       <section className="py-10 border-y border-white/6 bg-[#080808] relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none"
@@ -1241,6 +1574,12 @@ export function Home() {
           </div>
         </section>
       )}
+
+      {/* Recently Sold live ticker */}
+      <RecentlySoldTicker />
+
+      {/* Canlı Alışveriş Bildirimi */}
+      <LiveShoppingPopup />
     </div>
   );
 }

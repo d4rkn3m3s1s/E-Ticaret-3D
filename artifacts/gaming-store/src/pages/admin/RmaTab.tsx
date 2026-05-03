@@ -79,6 +79,43 @@ export function RmaTab({ toast, api }: { toast: any; api: any }) {
         </div>
       </div>
 
+      {/* Pipeline Funnel */}
+      {requests.length > 0 && (() => {
+        const stages = Object.entries(STATUS_MAP).map(([key, { label, color }]) => ({
+          key, label, color, count: requests.filter(r => r.status === key).length
+        }));
+        const maxCount = Math.max(...stages.map(s => s.count), 1);
+        return (
+          <div className="border border-white/6 p-4" style={{ clipPath: clip(8) }}>
+            <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest mb-4">/// İADE DURUM HUNİSİ</div>
+            <div className="flex items-stretch gap-1">
+              {stages.map(({ key, label, color, count }, i) => (
+                <div key={key} className="flex-1 flex flex-col items-center gap-1.5">
+                  <div className="w-full flex items-end justify-center" style={{ height: 60 }}>
+                    <div className="w-full transition-all duration-500 flex items-end justify-center pb-1"
+                      style={{ height: `${Math.max(Math.round((count / maxCount) * 56), count > 0 ? 8 : 4)}px`, background: `${color}25`, border: `1px solid ${color}40` }}>
+                      {count > 0 && <span className="text-[8px] font-black font-mono" style={{ color }}>{count}</span>}
+                    </div>
+                  </div>
+                  <div className="text-[6px] font-mono text-center leading-tight" style={{ color: count > 0 ? color : "rgba(255,255,255,0.2)" }}>{label}</div>
+                  {i < stages.length - 1 && (
+                    <div className="absolute" style={{ display: "none" }} />
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center justify-between text-[8px] font-mono">
+              <span className="text-white/20">Toplam: <span className="text-white/50 font-black">{requests.length} talep</span></span>
+              <span className="text-primary/40">
+                Çözüm oranı: <span className="text-primary font-black">
+                  {requests.length > 0 ? Math.round((requests.filter(r => r.status === "resolved").length / requests.length) * 100) : 0}%
+                </span>
+              </span>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Stats */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
         {Object.entries(STATUS_MAP).map(([key, { label, color }]) => {

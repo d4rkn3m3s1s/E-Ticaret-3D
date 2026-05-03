@@ -179,8 +179,53 @@ export function Returns() {
         )}
       </AnimatePresence>
 
+      {/* ── İade Süreci Akış Şeması ── */}
+      <div className="mt-8 border border-white/6 p-5" style={{ clipPath: "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))" }}>
+        <div className="text-[8px] font-mono text-white/25 uppercase tracking-widest mb-5">/// İADE SÜRECİ</div>
+        <div className="relative">
+          <div className="absolute top-5 left-[calc(10%-6px)] right-[calc(10%-6px)] h-px" style={{ background: "linear-gradient(90deg,rgba(0,255,65,0.3),rgba(59,130,246,0.3),rgba(245,158,11,0.3),rgba(167,139,250,0.3),rgba(0,255,65,0.3))" }} />
+          <div className="grid grid-cols-5 gap-1 relative z-10">
+            {[
+              { step: 1, label: "Başvuru", desc: "Formu doldur", color: "#00ff41", icon: "📋" },
+              { step: 2, label: "Onay",    desc: "1-2 iş günü", color: "#3b82f6", icon: "✅" },
+              { step: 3, label: "Kargo",   desc: "Etiketi al",  color: "#f59e0b", icon: "📦" },
+              { step: 4, label: "İnceleme",desc: "3-5 gün",    color: "#a78bfa", icon: "🔍" },
+              { step: 5, label: "Çözüm",   desc: "İade/Değişim",color: "#00ff41",icon: "🎉" },
+            ].map(({ step, label, desc, color, icon }) => (
+              <div key={step} className="flex flex-col items-center text-center gap-2">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center text-lg border-2 bg-[#0a0a0a]"
+                  style={{ borderColor: `${color}50`, boxShadow: `0 0 10px ${color}20` }}>
+                  {icon}
+                </div>
+                <div>
+                  <div className="text-[9px] font-black font-mono" style={{ color }}>{label}</div>
+                  <div className="text-[7px] text-white/25 mt-0.5">{desc}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* SSS kısa */}
+        <div className="mt-5 pt-4 border-t border-white/6 space-y-2">
+          <div className="text-[8px] font-mono text-white/20 uppercase tracking-widest mb-3">/// SIK SORULAN SORULAR</div>
+          {[
+            { q: "Ürün açılmışsa iade olur mu?", a: "Arıza/yanlış ürün durumunda açılmış ürün iade edilebilir. Fikir değişikliği için orijinal ambalaj gerekli." },
+            { q: "Kargo ücretini ben mi ödüyorum?", a: "Hayır. Onaylanan iade taleplerinde kargo etiketi tarafımızdan sağlanır, ücret alınmaz." },
+            { q: "Para iademim ne zaman gelir?", a: "Ürün kontrolü tamamlandıktan sonra 3-5 iş günü içinde ödeme yönteminize yansıtılır." },
+          ].map(({ q, a }) => (
+            <details key={q} className="group border border-white/6 bg-white/2" style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+              <summary className="flex items-center justify-between px-3 py-2 cursor-pointer text-[9px] font-black font-mono text-white/50 group-open:text-primary/70 transition-colors list-none select-none">
+                {q}
+                <span className="text-white/20 group-open:rotate-180 transition-transform text-xs">▼</span>
+              </summary>
+              <div className="px-3 pb-3 text-[9px] text-white/35 font-mono leading-relaxed">{a}</div>
+            </details>
+          ))}
+        </div>
+      </div>
+
       {/* Info cards */}
-      <div className="grid grid-cols-2 gap-3 mt-8">
+      <div className="grid grid-cols-2 gap-3 mt-4">
         {[
           { icon: RotateCcw, title: "14 Gün İade", desc: "Ürünü açmamış olmanız yeterli", color: "#00ff41" },
           { icon: Package, title: "Hızlı İşlem", desc: "3-5 iş günü içinde çözüm", color: "#3b82f6" },

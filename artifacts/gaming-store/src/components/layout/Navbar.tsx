@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
+import { useWishlist } from "@/hooks/useWishlist";
 
 const FALLBACK_IMAGE = "/images/placeholder.png";
 
@@ -76,6 +77,7 @@ const popularConfigs = [
 export function Navbar() {
   const sessionId = getSessionId();
   const { data: cart } = useGetCart({ sessionId });
+  const { count: wishlistCount } = useWishlist();
   const [megaOpen, setMegaOpen] = useState(false);
   const [location] = useLocation();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -151,6 +153,7 @@ export function Navbar() {
             { label: "Kategoriler", href: "/categories", accent: false },
             { label: "Markalar", href: "/brands", accent: false },
             { label: "Fırsatlar", href: "/deals", accent: false },
+            { label: "⚡ Flash", href: "/flash-sales", accent: true },
             { label: "Blog", href: "/blog", accent: false },
             { label: "⚙ PC Kur", href: "/build", accent: true },
           ].map((item) => (
@@ -179,7 +182,7 @@ export function Navbar() {
               onFocus={() => setSearchOpen(true)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && searchQuery.trim()) {
-                  window.location.href = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/products?search=${encodeURIComponent(searchQuery.trim())}`;
+                  window.location.href = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/search?q=${encodeURIComponent(searchQuery.trim())}`;
                   setSearchOpen(false);
                 }
                 if (e.key === "Escape") setSearchOpen(false);
@@ -196,6 +199,53 @@ export function Navbar() {
 
           {/* Dropdown */}
           <AnimatePresence>
+            {searchOpen && searchQuery.length < 2 && (
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.12 }}
+                className="absolute top-full left-0 right-0 mt-1 z-50 border border-white/10 bg-[#0d0d0d] overflow-hidden"
+                style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))", boxShadow: "0 16px 48px rgba(0,0,0,0.9)" }}
+              >
+                <div className="h-[1px] bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
+                <div className="px-3 py-2 border-b border-white/5">
+                  <span className="text-[8px] font-mono font-black text-white/20 uppercase tracking-widest">Popüler Aramalar</span>
+                </div>
+                <div className="p-2.5 flex flex-wrap gap-1.5">
+                  {[
+                    { label: "RTX 4090", icon: "⚡" },
+                    { label: "Ryzen 9", icon: "💻" },
+                    { label: "DDR5 RAM", icon: "💾" },
+                    { label: "Gaming Monitör", icon: "🖥" },
+                    { label: "Mekanik Klavye", icon: "⌨" },
+                    { label: "AIO Soğutma", icon: "❄" },
+                  ].map(({ label, icon }) => (
+                    <button key={label} onClick={() => { setSearchQuery(label); setSearchOpen(true); }}
+                      className="flex items-center gap-1.5 px-2.5 py-1 text-[9px] font-mono border border-white/8 hover:border-primary/30 hover:bg-primary/5 text-white/40 hover:text-primary transition-all"
+                      style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                      {icon} {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="px-3 py-2 border-t border-white/5">
+                  <span className="text-[8px] font-mono text-white/15">Hızlı kategoriler:</span>
+                  <div className="flex gap-2 mt-1.5 flex-wrap">
+                    {[
+                      { label: "GPU", href: "/products?category=gpu" },
+                      { label: "CPU", href: "/products?category=cpu" },
+                      { label: "RAM", href: "/products?category=ram" },
+                      { label: "SSD", href: "/products?category=ssd" },
+                      { label: "Monitör", href: "/products?category=monitor" },
+                    ].map(({ label, href }) => (
+                      <Link key={label} href={href} onClick={() => setSearchOpen(false)}>
+                        <span className="text-[8px] font-mono text-primary/40 hover:text-primary transition-colors cursor-pointer">{label} →</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            )}
             {searchOpen && searchQuery.length >= 2 && (
               <motion.div
                 initial={{ opacity: 0, y: -6 }}
@@ -252,12 +302,12 @@ export function Navbar() {
                         );
                       })}
                     </div>
-                    <Link href={`/products?search=${encodeURIComponent(searchQuery)}`}>
+                    <Link href={`/search?q=${encodeURIComponent(searchQuery)}`}>
                       <div className="flex items-center justify-center gap-1.5 px-3 py-2.5 border-t border-white/6 hover:bg-white/4 cursor-pointer transition-colors"
                         onClick={() => setSearchOpen(false)}>
                         <Search className="h-3 w-3 text-primary/50" />
                         <span className="text-[10px] font-mono font-black text-primary/70">
-                          Tüm sonuçları gör →
+                          Gelişmiş Arama →
                         </span>
                       </div>
                     </Link>
@@ -279,9 +329,16 @@ export function Navbar() {
 
         {/* Wishlist */}
         <Link href="/wishlist">
-          <button className="flex items-center gap-1.5 px-2.5 py-1.5 border border-white/10 hover:border-secondary/50 transition-all"
-            style={{ clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))" }}>
-            <Heart className="h-4 w-4 text-white/40 hover:text-secondary transition-colors" />
+          <button className="relative flex items-center gap-1.5 px-2.5 py-1.5 border transition-all"
+            style={{
+              clipPath: "polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))",
+              borderColor: wishlistCount > 0 ? "rgba(236,72,153,0.5)" : "rgba(255,255,255,0.10)",
+              background: wishlistCount > 0 ? "rgba(236,72,153,0.06)" : "transparent",
+            }}>
+            <Heart className="h-4 w-4 transition-colors" style={{ color: wishlistCount > 0 ? "rgb(236,72,153)" : "rgba(255,255,255,0.4)" }} />
+            {wishlistCount > 0 && (
+              <span className="text-xs font-mono font-black" style={{ color: "rgb(236,72,153)" }}>{wishlistCount}</span>
+            )}
           </button>
         </Link>
 

@@ -9,6 +9,45 @@ import {
 import { useGetPopularProducts } from "@workspace/api-client-react";
 import { ProductCard } from "@/components/ProductCard";
 
+function ReferralBox({ orderId }: { orderId: string }) {
+  const refCode = "TEKDEN" + orderId.slice(-6);
+  const [refCopied, setRefCopied] = useState(false);
+  const copyRef = () => {
+    navigator.clipboard.writeText(refCode);
+    setRefCopied(true);
+    setTimeout(() => setRefCopied(false), 2000);
+  };
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.65 }}
+      className="mb-6 border border-amber-500/20 bg-[#0d0a03] overflow-hidden"
+      style={{ clipPath: "polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))" }}
+    >
+      <div className="h-[1px] bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
+      <div className="px-5 py-3 border-b border-amber-500/10 flex items-center gap-2">
+        <Star className="h-3.5 w-3.5 text-amber-400/70" />
+        <span className="text-[9px] font-mono font-black text-amber-400/60 uppercase tracking-widest">Arkadaşını Davet Et — İkiniz de Kazanın!</span>
+      </div>
+      <div className="p-4">
+        <p className="text-[10px] text-white/35 mb-3">Bu kodu arkadaşına gönder. İlk alışverişinde <span className="text-amber-400 font-black">%5 indirim</span> kazansın, sen de <span className="text-primary font-black">100₺ bonus</span> kazan!</p>
+        <div className="flex items-center gap-2">
+          <div className="flex-1 px-3 py-2 bg-black/40 border border-amber-500/20 font-mono font-black text-sm text-amber-300 tracking-widest text-center"
+            style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))" }}>
+            {refCode}
+          </div>
+          <button onClick={copyRef}
+            className="flex items-center gap-1.5 px-4 py-2 border transition-all font-mono font-black text-[9px] uppercase tracking-widest"
+            style={{ clipPath: "polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))", background: refCopied ? "rgba(245,158,11,0.15)" : "transparent", borderColor: refCopied ? "rgba(245,158,11,0.5)" : "rgba(245,158,11,0.25)", color: refCopied ? "#f59e0b" : "rgba(245,158,11,0.6)" }}>
+            {refCopied ? <><Check className="h-3 w-3" /> Kopyalandı!</> : <><Copy className="h-3 w-3" /> Kopyala</>}
+          </button>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 function ShareButton() {
   const [copied, setCopied] = useState(false);
   const share = () => {
@@ -276,6 +315,9 @@ export function OrderSuccess() {
           <ShareButton />
         </div>
       </motion.div>
+
+      {/* Referral Code */}
+      <ReferralBox orderId={orderId} />
 
       {/* Satisfaction gauge */}
       <motion.div
