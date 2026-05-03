@@ -15,7 +15,7 @@ const ACCENT_MAP: Record<string, { bg: string; border: string; accent: string }>
 
 const FALLBACK = [
   { id: "f1", title: "Flaş İndirimler", subtitle: "Bugün Yakala", badge: "⚡", ctaHref: "/products?sort=discount", accentColor: "#f97316" },
-  { id: "f2", title: "Hazır Sistemler", subtitle: "Kutu Aç, Oyna", badge: "🖥️", ctaHref: "/products?category=hazir-sistemler", accentColor: "#00ff41" },
+  { id: "f2", title: "Hazır Sistemler", subtitle: "Kutu Aç, Oyna", badge: "🖥️", ctaHref: "/products?category=hazir-sistem", accentColor: "#00ff41" },
   { id: "f3", title: "Kurumsal Teklif", subtitle: "Toplu Alım Avantajı", badge: "🏢", ctaHref: "/products?category=kurumsal", accentColor: "#3b82f6" },
 ];
 

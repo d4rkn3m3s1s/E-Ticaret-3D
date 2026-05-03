@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "wouter";
 import { useListProducts } from "@workspace/api-client-react";
+import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Tag, Zap, Clock, ShoppingCart, Star, ChevronRight, Flame, TrendingDown,
@@ -109,8 +110,8 @@ const DEAL_OF_DAY = {
 };
 
 const FEATURED_DEALS = [
-  { id: 1, badge: "FLASH FIRSAT", badgeColor: "#ff2200", title: "RTX 4090 ile 4K Domin", sub: "Sınırlı süre — Yalnızca 3 adet kaldı!", discount: 15, totalSeconds: 9 * 3600 + 42 * 60 + 16, productCategory: "ekran-kartlari", score: 98 },
-  { id: 2, badge: "BUNDLE DEAL", badgeColor: "#00aaff", title: "CPU + Anakart Kombo", sub: "AMD Ryzen + B650 anakart birlikte alın, %8 ekstra kazan", discount: 8, totalSeconds: 24 * 3600, productCategory: "islemciler", score: 74 },
+  { id: 1, badge: "FLASH FIRSAT", badgeColor: "#ff2200", title: "RTX 4090 ile 4K Domin", sub: "Sınırlı süre — Yalnızca 3 adet kaldı!", discount: 15, totalSeconds: 9 * 3600 + 42 * 60 + 16, productCategory: "gpu", score: 98 },
+  { id: 2, badge: "BUNDLE DEAL", badgeColor: "#00aaff", title: "CPU + Anakart Kombo", sub: "AMD Ryzen + B650 anakart birlikte alın, %8 ekstra kazan", discount: 8, totalSeconds: 24 * 3600, productCategory: "cpu", score: 74 },
   { id: 3, badge: "SEZON SONU", badgeColor: "#ff9900", title: "RAM & Depolama Temizlik", sub: "Stok bitene kadar — DDR5 setlerde büyük indirim", discount: 20, totalSeconds: 48 * 3600, productCategory: "ram", score: 87 },
 ];
 
@@ -189,6 +190,7 @@ function DealAlarmBanner() {
 }
 
 export function Deals() {
+  const { toast } = useToast();
   const [activeCategory, setActiveCategory] = useState("all");
   const [progress, setProgress] = useState(0);
   const [soldCount, setSoldCount] = useState(DEAL_OF_DAY.soldToday);
@@ -318,7 +320,7 @@ export function Deals() {
               </div>
             </div>
 
-            <Link href="/products?category=ekran-kartlari">
+            <Link href="/products?category=gpu">
               <button className="w-full md:w-auto flex items-center justify-center gap-2 px-8 py-3 font-black text-sm uppercase tracking-widest text-white transition-all hover:opacity-90"
                 style={{ background: "linear-gradient(135deg, #ff2200, #ff6600)", clipPath: clip(8), boxShadow: "0 0 24px rgba(255,34,0,0.25)" }}>
                 <ShoppingCart className="h-4 w-4" /> Hemen Al <ArrowRight className="h-4 w-4" />
@@ -609,9 +611,9 @@ export function Deals() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {[
-            { title: "RTX 5090 Serisi", sub: "NVIDIA'nın yeni nesil amiral gemisi", date: "Q1 2025", color: "#00ff41", badge: "LANSMAN" },
-            { title: "Ryzen 9 9950X3D", sub: "AMD'nin 3D V-Cache teknolojisi ile", date: "Q2 2025", color: "#ef4444", badge: "YAKINDA" },
-            { title: "DDR6 Kitleri", sub: "Bir sonraki nesil bellek teknolojisi", date: "Q3 2025", color: "#a78bfa", badge: "GELİYOR" },
+            { title: "RTX 5090 Serisi", sub: "NVIDIA'nın yeni nesil amiral gemisi", date: "Q3 2026", color: "#00ff41", badge: "LANSMAN" },
+            { title: "Ryzen 9 9950X3D", sub: "AMD'nin 3D V-Cache teknolojisi ile", date: "Q4 2026", color: "#ef4444", badge: "YAKINDA" },
+            { title: "DDR6 Kitleri", sub: "Bir sonraki nesil bellek teknolojisi", date: "Q1 2027", color: "#a78bfa", badge: "GELİYOR" },
           ].map((item) => (
             <div key={item.title} className="relative p-4 border border-white/8 bg-[#0a0a0a] overflow-hidden"
               style={{ clipPath: clip(10) }}>
@@ -624,7 +626,9 @@ export function Deals() {
               <div className="text-[10px] text-white/30 mb-3">{item.sub}</div>
               <div className="flex items-center justify-between">
                 <div className="text-[9px] font-mono" style={{ color: item.color }}>{item.date}</div>
-                <button className="text-[8px] font-mono text-white/25 hover:text-white/50 border border-white/8 hover:border-white/20 px-2 py-0.5 transition-all"
+                <button
+                  onClick={() => toast({ title: "Bildirim Kaydedildi!", description: `${item.title} çıkışında sizi haberdar edeceğiz.` })}
+                  className="text-[8px] font-mono text-white/25 hover:text-white/50 border border-white/8 hover:border-white/20 px-2 py-0.5 transition-all"
                   style={{ clipPath: clip(3) }}>
                   Bildirim Al →
                 </button>

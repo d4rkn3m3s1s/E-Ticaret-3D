@@ -50,10 +50,10 @@ export function ProductDetail() {
   });
 
   const { data: relatedProducts } = useListProducts({
-    category: product?.categoryName ? product.categoryName.toLowerCase().replace(/ /g, '-') : undefined,
+    category: product?.categorySlug ?? undefined,
     limit: 4
   } as any, {
-    query: { enabled: !!product?.categoryName } as any
+    query: { enabled: !!product?.categorySlug } as any
   });
 
   const [quantity, setQuantity] = useState(1);
@@ -144,7 +144,7 @@ export function ProductDetail() {
         <ChevronRight className="h-2.5 w-2.5" />
         <Link href="/products" className="hover:text-primary transition-colors">Ürünler</Link>
         <ChevronRight className="h-2.5 w-2.5" />
-        <Link href={`/products?category=${product.categoryId}`} className="hover:text-primary transition-colors">
+        <Link href={`/products?category=${product.categorySlug ?? product.categoryId}`} className="hover:text-primary transition-colors">
           {product.categoryName}
         </Link>
         <ChevronRight className="h-2.5 w-2.5" />
@@ -227,6 +227,26 @@ export function ProductDetail() {
             <div className="font-black font-mono" style={{ fontSize: "2.5rem", color: "#00ff41", textShadow: "0 0 20px rgba(0,255,65,0.5), 0 0 40px rgba(0,255,65,0.2)" }}>
               {product.price.toLocaleString("tr-TR")} ₺
             </div>
+
+            {/* Taksit seçenekleri */}
+            {product.price >= 1000 && (
+              <div className="mt-2">
+                <div className="text-[8px] font-mono text-white/30 uppercase tracking-widest mb-1.5">💳 Taksit Seçenekleri</div>
+                <div className="flex gap-1.5 flex-wrap">
+                  {[3, 6, 9, 12].map(months => (
+                    <div key={months}
+                      className="flex flex-col items-center px-2.5 py-1.5 border border-white/10 bg-black/30 hover:border-primary/30 transition-colors cursor-default"
+                      style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                      <span className="text-[8px] font-mono text-white/30">{months} Ay</span>
+                      <span className="font-mono font-black text-xs" style={{ color: "#00ff41" }}>
+                        {Math.ceil(product.price / months).toLocaleString("tr-TR")} ₺
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="text-[7px] font-mono text-white/20 mt-1">*Faizsiz taksit — Bonus, Axess, World kart</div>
+              </div>
+            )}
 
             {/* Stock status */}
             <div className="flex items-center gap-2 mt-2">
@@ -541,7 +561,22 @@ export function ProductDetail() {
                       <span className="text-primary/70 ml-2 font-black">-{bundleSaving.toLocaleString("tr-TR")} ₺ tasarruf</span>
                     </div>
                   </div>
-                  <button className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white bg-secondary/80 hover:bg-secondary transition-colors w-full sm:w-auto"
+                  <button
+                    onClick={() => {
+                      const sessionId = getSessionId();
+                      addToCartMutation.mutate({ data: { sessionId, productId: product.id, quantity: 1 } });
+                      addToCartMutation.mutate(
+                        { data: { sessionId, productId: bundleProduct.id, quantity: 1 } },
+                        {
+                          onSuccess: () => {
+                            queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
+                            toast({ title: "Bundle Sepete Eklendi!", description: `${product.name} + ${bundleProduct.name} → %5 indirim uygulandı.` });
+                          },
+                        }
+                      );
+                    }}
+                    disabled={addToCartMutation.isPending}
+                    className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white bg-secondary/80 hover:bg-secondary disabled:opacity-50 transition-colors w-full sm:w-auto"
                     style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
                     Bundle Sepete Ekle
                   </button>

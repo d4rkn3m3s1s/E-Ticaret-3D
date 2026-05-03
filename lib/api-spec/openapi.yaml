@@ -370,6 +370,9 @@ components:
           type: integer
         categoryName:
           type: string
+        categorySlug:
+          type: string
+          nullable: true
         brand:
           type: string
         rating:

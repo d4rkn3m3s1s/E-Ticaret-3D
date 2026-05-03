@@ -165,7 +165,7 @@ export function Cart() {
             <Link href="/build">
               <button className="px-8 py-3 text-xs font-black uppercase tracking-widest text-primary/70 border border-primary/25 hover:border-primary/50 hover:text-primary transition-colors"
                 style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}>
-                PC Yapilandirici
+                PC Yapılandırıcı
               </button>
             </Link>
           </div>

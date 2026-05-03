@@ -26,6 +26,7 @@ export interface Product {
   images?: string[];
   categoryId: number;
   categoryName: string;
+  categorySlug?: string | null;
   brand: string;
   rating: number;
   reviewCount: number;

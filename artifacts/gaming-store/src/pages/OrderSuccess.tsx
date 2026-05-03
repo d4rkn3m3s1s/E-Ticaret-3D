@@ -45,6 +45,9 @@ export function OrderSuccess() {
   const [orderId] = useState(generateOrderId);
   const [copied, setCopied] = useState(false);
   const [count, setCount] = useState(0);
+  const [rating, setRating] = useState(0);
+  const [ratingHover, setRatingHover] = useState(0);
+  const [ratingDone, setRatingDone] = useState(false);
   const { data: popular } = useGetPopularProducts();
 
   useEffect(() => {
@@ -213,13 +216,26 @@ export function OrderSuccess() {
           <div className="p-4 border border-white/8 bg-[#0a0a0a] text-center"
             style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
             <div className="text-[9px] font-mono text-white/25 uppercase tracking-widest mb-3">Deneyiminizi Puanlayın</div>
-            <div className="flex justify-center gap-1.5">
-              {[1, 2, 3, 4, 5].map(s => (
-                <button key={s} className="hover:scale-125 transition-transform">
-                  <Star className="h-5 w-5 text-white/15 hover:text-amber-400 hover:fill-amber-400 transition-colors" />
-                </button>
-              ))}
-            </div>
+            {ratingDone ? (
+              <div className="text-xs font-mono text-primary/70">✓ Değerlendirmeniz alındı, teşekkürler!</div>
+            ) : (
+              <div className="flex justify-center gap-1.5">
+                {[1, 2, 3, 4, 5].map(s => {
+                  const active = s <= (ratingHover || rating);
+                  return (
+                    <button
+                      key={s}
+                      onClick={() => { setRating(s); setRatingDone(true); }}
+                      onMouseEnter={() => setRatingHover(s)}
+                      onMouseLeave={() => setRatingHover(0)}
+                      className="hover:scale-125 transition-transform"
+                    >
+                      <Star className={`h-5 w-5 transition-colors ${active ? "text-amber-400 fill-amber-400" : "text-white/15"}`} />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Actions */}

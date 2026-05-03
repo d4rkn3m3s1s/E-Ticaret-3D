@@ -25,6 +25,7 @@ const buildProductSelect = () =>
       images: productsTable.images,
       categoryId: productsTable.categoryId,
       categoryName: categoriesTable.name,
+      categorySlug: categoriesTable.slug,
       brand: productsTable.brand,
       rating: productsTable.rating,
       reviewCount: productsTable.reviewCount,

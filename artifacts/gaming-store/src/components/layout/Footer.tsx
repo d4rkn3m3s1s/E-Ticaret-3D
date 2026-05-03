@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Monitor, Twitter, Youtube, Twitch, Github, Send, Zap, Shield, Award } from "lucide-react";
+import { Monitor, Twitter, Youtube, Twitch, Instagram, Send, Zap, Shield, Award, Phone, Mail, MapPin } from "lucide-react";
 
 export function Footer() {
   const [email, setEmail] = useState("");
@@ -104,7 +104,7 @@ export function Footer() {
                 { icon: Twitter, label: "Twitter" },
                 { icon: Youtube, label: "YouTube" },
                 { icon: Twitch, label: "Twitch" },
-                { icon: Github, label: "GitHub" },
+                { icon: Instagram, label: "Instagram" },
               ].map(({ icon: Icon, label }) => (
                 <a key={label} href="#"
                   className="w-8 h-8 flex items-center justify-center border border-white/8 text-white/25 hover:text-primary hover:border-primary/40 transition-all"
@@ -122,8 +122,9 @@ export function Footer() {
               links: [
                 { label: "Tüm Ürünler", href: "/products" },
                 { label: "Kategoriler", href: "/categories" },
-                { label: "Hazır Sistemler", href: "/products?category=hazir-sistemler" },
+                { label: "Hazır Sistemler", href: "/products?category=hazir-sistem" },
                 { label: "Yeni Gelenler", href: "/products?newArrival=true" },
+                { label: "🔥 Fırsatlar", href: "/deals" },
                 { label: "⚙ PC Yapılandırıcı", href: "/build" },
                 { label: "♥ Favorilerim", href: "/wishlist" },
               ],
@@ -163,6 +164,27 @@ export function Footer() {
               </ul>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Contact strip */}
+      <div className="border-t border-white/5 py-4">
+        <div className="container mx-auto px-4">
+          <div className="flex flex-col md:flex-row items-center justify-center gap-6 mb-4 text-[10px] font-mono text-white/30">
+            {[
+              { icon: Phone, text: "0850 123 45 67", sub: "7/24 Destek Hattı" },
+              { icon: Mail, text: "destek@tekdengaming.com", sub: "E-posta Desteği" },
+              { icon: MapPin, text: "İstanbul, Türkiye", sub: "Merkez Depo" },
+            ].map(({ icon: Icon, text, sub }) => (
+              <div key={text} className="flex items-center gap-2">
+                <Icon className="h-3 w-3 text-primary/40 shrink-0" />
+                <div>
+                  <div className="text-white/50 font-black">{text}</div>
+                  <div className="text-[8px] text-white/20">{sub}</div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

@@ -136,7 +136,6 @@ export function Products() {
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [visibleCount, setVisibleCount] = useState(12);
-  const [headerVariant, setHeaderVariant] = useState<"hierarchy" | "interaction" | "accessibility">("interaction");
   const [compareIds, setCompareIds] = useState<number[]>([]);
   const [priceAlertEmail, setPriceAlertEmail] = useState("");
   const [priceAlertProduct, setPriceAlertProduct] = useState<string>("");
@@ -310,7 +309,7 @@ export function Products() {
           { label: "⚡ RTX 4090", filter: () => { clearAll(); setSearch("RTX 4090"); } },
           { label: "🔥 Ryzen 9", filter: () => { clearAll(); setSearch("Ryzen 9"); } },
           { label: "💾 DDR5 RAM", filter: () => { clearAll(); setSearch("DDR5"); } },
-          { label: "🖥 Hazır PC", filter: () => { clearAll(); setCategory("hazir-sistemler"); } },
+          { label: "🖥 Hazır PC", filter: () => { clearAll(); setCategory("hazir-sistem"); } },
           { label: "❄ Soğutma", filter: () => { clearAll(); setCategory("sogutma"); } },
           { label: "🎮 Yeni Gelenler", filter: () => { clearAll(); setNewArrival(true); } },
           { label: "✅ Stokta Var", filter: () => setInStockOnly(v => !v), active: inStockOnly },
@@ -586,135 +585,6 @@ export function Products() {
             </div>
           </div>
 
-      <div className="sticky top-16 z-20 mb-4 bg-background/95 backdrop-blur-sm py-2 -mx-4 px-4 border-y border-white/6">
-        <div className="flex flex-wrap items-center gap-2 mb-3">
-          <span className="text-[8px] font-mono text-white/25 uppercase tracking-widest">Varyasyon:</span>
-          {[
-            { key: "hierarchy", label: "1. Hiyerarşi" },
-            { key: "interaction", label: "2. Etkileşim" },
-            { key: "accessibility", label: "3. Erişilebilirlik" },
-          ].map(({ key, label }) => (
-            <button
-              key={key}
-              onClick={() => setHeaderVariant(key as typeof headerVariant)}
-              className="px-2 py-1 text-[9px] font-mono border transition-colors"
-              style={{
-                clipPath: clip(4),
-                borderColor: headerVariant === key ? "rgba(0,255,65,0.45)" : "rgba(255,255,255,0.1)",
-                color: headerVariant === key ? "#00ff41" : "rgba(255,255,255,0.35)",
-                background: headerVariant === key ? "rgba(0,255,65,0.08)" : "transparent",
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {headerVariant === "hierarchy" && (
-          <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr_0.8fr] gap-3">
-            <div className="border border-white/8 bg-[#0a0a0a] p-4" style={{ clipPath: clip(8) }}>
-              <div className="text-[8px] font-mono text-primary/40 uppercase tracking-widest mb-2">/// ANA ODAK</div>
-              <div className="text-sm font-black text-white mb-2">Arama ve kategori seçimi</div>
-              <div className="flex flex-wrap gap-1.5">
-                {["RTX 4090", "Ryzen 9", "DDR5", "Hazır PC"].map((q) => (
-                  <button key={q} onClick={() => setSearch(q)} className="px-2 py-1 text-[9px] font-mono border border-white/8 text-white/35 hover:text-primary hover:border-primary/30 transition-colors" style={{ clipPath: clip(4) }}>
-                    {q}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="border border-white/8 bg-[#0a0a0a] p-4" style={{ clipPath: clip(8) }}>
-              <div className="text-[8px] font-mono text-secondary/50 uppercase tracking-widest mb-2">/// İKİNCİL</div>
-              <div className="text-sm font-black text-white mb-2">Fiyat alarmı</div>
-              <div className="flex gap-2">
-                <input value={priceAlertEmail} onChange={(e) => setPriceAlertEmail(e.target.value)} placeholder="e-posta"
-                  className="flex-1 px-3 py-2 text-xs bg-white/4 border border-white/10 text-white/70 placeholder:text-white/20 outline-none" />
-                <button onClick={savePriceAlert} className="px-3 py-2 text-[9px] font-black uppercase tracking-widest text-black bg-primary flex items-center gap-1">
-                  <Bell className="h-3 w-3" /> Kaydet
-                </button>
-              </div>
-            </div>
-            <div className="border border-white/8 bg-[#0a0a0a] p-4" style={{ clipPath: clip(8) }}>
-              <div className="text-[8px] font-mono text-white/40 uppercase tracking-widest mb-2">/// DESTEK</div>
-              <div className="flex gap-2 flex-wrap">
-                <Link href="/wishlist"><span className="px-2 py-1 text-[9px] font-mono border border-white/8 text-white/35">Favoriler</span></Link>
-                <Link href="/compare"><span className="px-2 py-1 text-[9px] font-mono border border-white/8 text-white/35">Karşılaştır</span></Link>
-                <Link href="/order-tracking"><span className="px-2 py-1 text-[9px] font-mono border border-white/8 text-white/35">Sipariş Takip</span></Link>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {headerVariant === "interaction" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <div className="border border-white/8 bg-[#0a0a0a] p-3" style={{ clipPath: clip(8) }}>
-              <div className="text-[8px] font-mono text-primary/40 uppercase tracking-widest mb-1">/// HIZLI FİLTRE</div>
-              <div className="flex flex-wrap gap-1.5">
-                {["RTX 4090", "Ryzen 9", "DDR5", "Hazır PC"].map((q) => (
-                  <button key={q} onClick={() => setSearch(q)} className="px-2 py-1 text-[9px] font-mono border border-white/8 text-white/35 hover:text-primary hover:border-primary/30 transition-colors" style={{ clipPath: clip(4) }}>
-                    {q}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="border border-white/8 bg-[#0a0a0a] p-3" style={{ clipPath: clip(8) }}>
-              <div className="text-[8px] font-mono text-secondary/50 uppercase tracking-widest mb-1">/// FİYAT ALARMI</div>
-              <div className="flex gap-2">
-                <input value={priceAlertEmail} onChange={(e) => setPriceAlertEmail(e.target.value)} placeholder="e-posta"
-                  className="flex-1 px-3 py-2 text-xs bg-white/4 border border-white/10 text-white/70 placeholder:text-white/20 outline-none" />
-                <button onClick={savePriceAlert} className="px-3 py-2 text-[9px] font-black uppercase tracking-widest text-black bg-primary flex items-center gap-1">
-                  <Bell className="h-3 w-3" /> Kaydet
-                </button>
-              </div>
-            </div>
-            <div className="border border-white/8 bg-[#0a0a0a] p-3" style={{ clipPath: clip(8) }}>
-              <div className="text-[8px] font-mono text-white/40 uppercase tracking-widest mb-1">/// HIZLI EYLEM</div>
-              <div className="flex gap-2 flex-wrap">
-                <Link href="/wishlist"><span className="px-2 py-1 text-[9px] font-mono border border-white/8 text-white/35">Favoriler</span></Link>
-                <Link href="/compare"><span className="px-2 py-1 text-[9px] font-mono border border-white/8 text-white/35">Karşılaştır</span></Link>
-                <Link href="/order-tracking"><span className="px-2 py-1 text-[9px] font-mono border border-white/8 text-white/35">Sipariş Takip</span></Link>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {headerVariant === "accessibility" && (
-          <div className="grid grid-cols-1 gap-3">
-            <div className="border border-white/8 bg-[#0a0a0a] p-4" style={{ clipPath: clip(8) }}>
-              <div className="text-[9px] font-mono text-white/35 uppercase tracking-widest mb-2">/// ARAMA</div>
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Ürün, marka, model ara..."
-                aria-label="Ürün ara"
-                className="w-full px-4 py-3 text-sm bg-white/5 border border-white/15 text-white placeholder:text-white/30 outline-none"
-              />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              <div className="border border-white/8 bg-[#0a0a0a] p-4" style={{ clipPath: clip(8) }}>
-                <div className="text-[9px] font-mono text-white/35 uppercase tracking-widest mb-2">/// FİYAT ALARMI</div>
-                <div className="flex gap-2">
-                  <input value={priceAlertEmail} onChange={(e) => setPriceAlertEmail(e.target.value)} placeholder="e-posta adresi"
-                    className="flex-1 px-4 py-3 text-sm bg-white/5 border border-white/15 text-white placeholder:text-white/30 outline-none" />
-                </div>
-              </div>
-              <div className="border border-white/8 bg-[#0a0a0a] p-4" style={{ clipPath: clip(8) }}>
-                <div className="text-[9px] font-mono text-white/35 uppercase tracking-widest mb-2">/// KISAYOLLAR</div>
-                <div className="flex gap-2 flex-wrap">
-                  <Link href="/wishlist"><span className="px-3 py-2 text-[10px] font-mono border border-white/15 text-white/60">Favoriler</span></Link>
-                  <Link href="/compare"><span className="px-3 py-2 text-[10px] font-mono border border-white/15 text-white/60">Karşılaştır</span></Link>
-                </div>
-              </div>
-              <div className="border border-white/8 bg-[#0a0a0a] p-4" style={{ clipPath: clip(8) }}>
-                <div className="text-[9px] font-mono text-white/35 uppercase tracking-widest mb-2">/// SİPARİŞ TAKİP</div>
-                <Link href="/order-tracking">
-                  <span className="inline-flex px-3 py-2 text-[10px] font-mono border border-white/15 text-white/60">Sipariş Durumu</span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
         </aside>
 
         {/* ── Product grid ── */}
@@ -884,7 +754,7 @@ export function Products() {
                     transition={{ delay: idx * 0.02 }}
                     className="grid grid-cols-12 gap-2 items-center p-3 border border-white/8 bg-[#0d0d0d] hover:border-primary/40 transition-colors group cursor-pointer"
                     style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))" }}
-                    onClick={() => window.location.href = `/products/${product.id}`}
+                    onClick={() => { const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? ""; window.location.href = `${BASE}/products/${product.id}`; }}
                   >
                     {/* Product */}
                     <div className="col-span-6 flex items-center gap-3">
@@ -968,10 +838,12 @@ export function Products() {
               <div className="flex items-center gap-2">
                 <span className="text-[8px] font-mono text-white/25">{compareIds.length}/3</span>
                 {compareIds.length >= 2 && (
-                  <button className="px-3 py-1.5 text-[9px] font-black font-mono uppercase bg-primary/90 text-black hover:bg-primary transition-colors"
-                    style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
-                    Karşılaştır
-                  </button>
+                  <Link href="/compare">
+                    <button className="px-3 py-1.5 text-[9px] font-black font-mono uppercase bg-primary/90 text-black hover:bg-primary transition-colors"
+                      style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                      Karşılaştır
+                    </button>
+                  </Link>
                 )}
                 <button onClick={() => setCompareIds([])} className="p-1 text-white/20 hover:text-red-400 transition-colors">
                   <Trash2 className="h-3.5 w-3.5" />

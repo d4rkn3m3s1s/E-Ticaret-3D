@@ -224,6 +224,14 @@ export function ProductCard({ product }: ProductCardProps) {
                   >
                     {product.price.toLocaleString("tr-TR")} ₺
                   </span>
+                  {product.price >= 1000 && (
+                    <span className="text-[8px] font-mono text-white/30 mt-0.5">
+                      12x{" "}
+                      <span style={{ color: "rgba(0,255,65,0.55)" }}>
+                        {Math.ceil(product.price / 12).toLocaleString("tr-TR")} ₺
+                      </span>
+                    </span>
+                  )}
                 </div>
 
                 <button

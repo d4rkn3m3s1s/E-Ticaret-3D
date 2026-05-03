@@ -16,35 +16,37 @@ const menuSections = [
   {
     heading: "İŞLEM & PERFORMANS",
     items: [
-      { label: "İşlemci", sub: "Ryzen 9000 & Intel 14. nesil", icon: Cpu, href: "/products?category=islemciler" },
-      { label: "Ekran Kartı", sub: "RTX 50, RX 9000 serisi", icon: Zap, href: "/products?category=ekran-kartlari", badge: "HOT" },
-      { label: "Anakart", sub: "AM5, LGA1700 platformları", icon: Box, href: "/products?category=anakartlar" },
+      { label: "İşlemci", sub: "Ryzen 9000 & Intel 14. nesil", icon: Cpu, href: "/products?category=cpu" },
+      { label: "Ekran Kartı", sub: "RTX 50, RX 9000 serisi", icon: Zap, href: "/products?category=gpu", badge: "HOT" },
+      { label: "Anakart", sub: "AM5, LGA1700 platformları", icon: Box, href: "/products?category=anakart" },
       { label: "Bellek (RAM)", sub: "DDR5 6400MHz+", icon: Monitor, href: "/products?category=ram" },
     ],
   },
   {
     heading: "DEPOLAMA & GÜÇ",
     items: [
-      { label: "SSD / NVMe", sub: "PCIe 4.0 & 5.0 hızları", icon: HardDrive, href: "/products" },
-      { label: "Güç Kaynağı", sub: "80+ Gold / Platinum", icon: Zap, href: "/products" },
+      { label: "SSD / NVMe", sub: "PCIe 4.0 & 5.0 hızları", icon: HardDrive, href: "/products?category=ssd" },
+      { label: "Güç Kaynağı", sub: "80+ Gold / Platinum", icon: Zap, href: "/products?category=psu" },
       { label: "Soğutma", sub: "AIO & hava soğutma", icon: Wind, href: "/products?category=sogutma" },
-      { label: "Kasa", sub: "Full / Mid-tower, ITX", icon: Box, href: "/products" },
+      { label: "Kasa & Soğutma", sub: "Full / Mid-tower, ITX", icon: Box, href: "/products?category=kasa" },
     ],
   },
   {
     heading: "OYUNCU EKİPMANI",
     items: [
-      { label: "Klavye", sub: "Mekanik & düşük profil", icon: Keyboard, href: "/products" },
-      { label: "Mouse", sub: "Yüksek DPI, 8000Hz polling", icon: Mouse, href: "/products" },
-      { label: "Kulaklık", sub: "7.1 surround, ANC", icon: Headphones, href: "/products" },
+      { label: "Gaming Klavye", sub: "Mekanik & düşük profil", icon: Keyboard, href: "/products?category=klavye" },
+      { label: "Gaming Mouse", sub: "Yüksek DPI, 8000Hz polling", icon: Mouse, href: "/products?category=mouse" },
+      { label: "Kulaklık", sub: "7.1 surround, ANC", icon: Headphones, href: "/products?category=kulaklik" },
+      { label: "Mousepad", sub: "Büyük format & RGB", icon: Package, href: "/products?category=mousepad" },
     ],
   },
   {
-    heading: "EKRAN & AĞ",
+    heading: "EKRAN & ÇEVRE BİRİMLERİ",
     items: [
-      { label: "Monitör", sub: "QD-OLED, 360Hz+", icon: MonitorPlay, href: "/products" },
-      { label: "Network", sub: "WiFi 7, 10GbE", icon: Wifi, href: "/products" },
-      { label: "OEM Paketler", sub: "Kurumsal toplu alım", icon: Package, href: "/products" },
+      { label: "Monitör", sub: "QD-OLED, 360Hz+", icon: MonitorPlay, href: "/products?category=monitor" },
+      { label: "Webcam & Yayın", sub: "1080p & 4K streaming", icon: Wifi, href: "/products?category=webcam" },
+      { label: "Kontrolcü", sub: "Xbox, PlayStation tarzı", icon: Package, href: "/products?category=kontrolcu" },
+      { label: "Gaming Sandalye", sub: "Ergonomik & konforlu", icon: Star, href: "/products?category=sandalye" },
     ],
   },
   {
@@ -66,9 +68,9 @@ const menuSections = [
 ];
 
 const popularConfigs = [
-  { label: "1080p / 144Hz", sub: "Rekabetçi başlangıç", href: "/products?category=hazir-sistemler" },
-  { label: "1440p / 240Hz", sub: "Yüksek FPS rekabetçi", href: "/products?category=hazir-sistemler" },
-  { label: "4K Ultra", sub: "Amiral gemisi", href: "/products?category=hazir-sistemler" },
+  { label: "1080p / 144Hz", sub: "Rekabetçi başlangıç", href: "/products?category=hazir-sistem" },
+  { label: "1440p / 240Hz", sub: "Yüksek FPS rekabetçi", href: "/products?category=hazir-sistem" },
+  { label: "4K Ultra", sub: "Amiral gemisi", href: "/products?category=hazir-sistem" },
 ];
 
 export function Navbar() {
@@ -144,7 +146,7 @@ export function Navbar() {
           </button>
 
           {[
-            { label: "Hazır PC", href: "/products?category=hazir-sistemler", accent: false },
+            { label: "Hazır PC", href: "/products?category=hazir-sistem", accent: false },
             { label: "Yeni", href: "/products?newArrival=true", accent: false },
             { label: "Kategoriler", href: "/categories", accent: false },
             { label: "Markalar", href: "/brands", accent: false },
@@ -353,7 +355,7 @@ export function Navbar() {
                 {[
                   { label: "Anasayfa", href: "/" },
                   { label: "Tüm Ürünler", href: "/products" },
-                  { label: "Hazır PC", href: "/products?category=hazir-sistemler" },
+                  { label: "Hazır PC", href: "/products?category=hazir-sistem" },
                   { label: "Yeni Gelenler", href: "/products?newArrival=true" },
                   { label: "Kategoriler", href: "/categories" },
                   { label: "Fırsatlar", href: "/deals" },
@@ -446,7 +448,7 @@ export function Navbar() {
                     <div className="absolute top-0 right-0 w-[10px] h-[10px] border-t-[1px] border-r-[1px] border-secondary/60" />
                     <p className="font-mono font-black text-xs text-secondary uppercase tracking-widest mb-1">▣ Hazır Sistemler</p>
                     <p className="text-xs text-white/40 leading-relaxed mb-3">Test edilmiş · Dengeli · Garantili PC'ler.</p>
-                    <Link href="/products?category=hazir-sistemler">
+                    <Link href="/products?category=hazir-sistem">
                       <button className="w-full py-1.5 text-[10px] font-black uppercase tracking-widest text-white bg-secondary/80 hover:bg-secondary transition-colors"
                         style={{ clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))" }}>
                         İncele →

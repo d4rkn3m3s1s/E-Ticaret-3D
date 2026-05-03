@@ -8,7 +8,12 @@ import {
   useGetStoreSummary,
   useListCategories,
   useGetProduct,
+  useAddToCart,
+  getGetCartQueryKey,
 } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { getSessionId } from "@/lib/cart-session";
 import { ProductCard } from "@/components/ProductCard";
 import { HeroBanner } from "@/components/HeroBanner";
 import { FlashDeal } from "@/components/FlashDeal";
@@ -288,6 +293,181 @@ const brandLogos = [
   { name: "Gigabyte", color: "text-blue-500" },
 ];
 
+function DealOfTheDay() {
+  const { data: featured } = useGetFeaturedProducts();
+  const addToCartMutation = useAddToCart();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [secs, setSecs] = useState(() => {
+    const now = new Date();
+    const end = new Date(now);
+    end.setHours(23, 59, 59, 0);
+    return Math.max(0, Math.floor((end.getTime() - now.getTime()) / 1000));
+  });
+  useEffect(() => {
+    const id = setInterval(() => setSecs(s => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const h = Math.floor(secs / 3600).toString().padStart(2, "0");
+  const m = Math.floor((secs % 3600) / 60).toString().padStart(2, "0");
+  const s = (secs % 60).toString().padStart(2, "0");
+
+  const deals = (featured ?? []).filter(p => p.originalPrice && p.originalPrice > p.price).slice(0, 3);
+  if (!deals.length) return null;
+  const main = deals[0];
+  const discount = main.originalPrice
+    ? Math.round(((main.originalPrice - main.price) / main.originalPrice) * 100) : 0;
+  const taksit = Math.round(main.price / 12);
+
+  const handleAddMainToCart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const sessionId = getSessionId();
+    addToCartMutation.mutate(
+      { data: { sessionId, productId: main.id, quantity: 1 } },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
+          toast({ title: "Sepete Eklendi", description: `${main.name} sepete eklendi.` });
+        },
+      }
+    );
+  };
+
+  return (
+    <section className="py-10 container mx-auto px-4">
+      <div className="flex items-center gap-3 mb-6">
+        <span className="w-1 h-6 bg-amber-500 rounded-full" />
+        <h2 className="text-2xl font-mono font-black tracking-tight">GÜNÜN FIRSATI</h2>
+        <span className="text-[9px] font-mono font-black px-2 py-0.5 text-black bg-amber-500 animate-pulse"
+          style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+          BUGÜNE ÖZEL
+        </span>
+        <div className="ml-auto flex items-center gap-1.5">
+          <Clock className="h-3 w-3 text-amber-500/60 shrink-0" />
+          {[{ v: h, l: "SA" }, { v: m, l: "DK" }, { v: s, l: "SN" }].map((u, i) => (
+            <span key={i} className="flex items-end gap-0.5">
+              <span className="flex flex-col items-center">
+                <span className="font-mono font-black text-base leading-none px-2 py-1 bg-black/60 border border-amber-500/30 text-amber-400"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 3px) 0,100% 3px,100% 100%,3px 100%,0 calc(100% - 3px))", minWidth: "2rem", textAlign: "center" }}>{u.v}</span>
+                <span className="text-[7px] font-mono text-white/25 mt-0.5">{u.l}</span>
+              </span>
+              {i < 2 && <span className="text-amber-500/40 font-black text-sm mb-3">:</span>}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr_1fr] gap-4">
+        {/* Main deal */}
+        <Link href={`/products/${main.id}`}>
+          <motion.div whileHover={{ scale: 1.005 }} transition={{ duration: 0.2 }}
+            className="relative overflow-hidden border border-amber-500/30 hover:border-amber-500/60 transition-colors cursor-pointer"
+            style={{ clipPath: "polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))", background: "linear-gradient(135deg,#0d0a00 0%,#0a0a0a 60%,#080808 100%)" }}>
+            <div className="absolute inset-0 pointer-events-none"
+              style={{ backgroundImage: "linear-gradient(rgba(245,158,11,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(245,158,11,0.02) 1px,transparent 1px)", backgroundSize: "24px 24px" }} />
+            <div className="absolute top-0 inset-x-0 h-px" style={{ background: "linear-gradient(90deg,transparent,rgba(245,158,11,0.5),transparent)" }} />
+            <div className="absolute -right-16 -top-16 w-48 h-48 rounded-full bg-amber-500/6 blur-3xl pointer-events-none" />
+            <div className="flex flex-col md:flex-row items-center gap-6 p-6 md:p-8 relative">
+              <div className="relative shrink-0">
+                <div className="absolute -top-2 -right-2 z-10 bg-amber-500 text-black font-mono font-black text-sm px-2 py-1"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                  %{discount}
+                </div>
+                <div className="w-36 h-36 md:w-48 md:h-48 flex items-center justify-center bg-black/40 border border-white/8"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))" }}>
+                  <img src={main.imageUrl} alt={main.name} className="max-w-full max-h-full object-contain p-3" />
+                </div>
+              </div>
+              <div className="flex-1 min-w-0 text-center md:text-left">
+                <div className="text-[9px] font-mono text-amber-400/60 uppercase tracking-widest mb-1">{main.brand} — GÜNÜN FIRSATI</div>
+                <h3 className="font-black text-xl text-white leading-snug mb-3"
+                  style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>{main.name}</h3>
+                <div className="flex items-end gap-3 justify-center md:justify-start mb-2">
+                  <span className="font-mono font-black text-3xl text-amber-400" style={{ textShadow: "0 0 20px rgba(245,158,11,0.4)" }}>
+                    {main.price.toLocaleString("tr-TR")} ₺
+                  </span>
+                  {main.originalPrice && (
+                    <span className="text-sm font-mono text-white/30 line-through mb-1">
+                      {main.originalPrice.toLocaleString("tr-TR")} ₺
+                    </span>
+                  )}
+                </div>
+                <div className="text-[10px] font-mono text-white/40 mb-4">
+                  veya <span className="text-amber-300/70 font-black">12 × {taksit.toLocaleString("tr-TR")} ₺</span> taksit
+                </div>
+                <div className="flex flex-wrap gap-2 justify-center md:justify-start">
+                  <span className="flex items-center gap-1 text-[9px] font-mono px-2.5 py-1 border border-amber-500/25 text-amber-400/70"
+                    style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                    ✓ Ücretsiz Kargo
+                  </span>
+                  <span className="flex items-center gap-1 text-[9px] font-mono px-2.5 py-1 border border-amber-500/25 text-amber-400/70"
+                    style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                    ✓ 2 Yıl Garanti
+                  </span>
+                  <span className="flex items-center gap-1 text-[9px] font-mono px-2.5 py-1 border border-amber-500/25 text-amber-400/70"
+                    style={{ clipPath: "polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))" }}>
+                    ✓ Kolay İade
+                  </span>
+                </div>
+              </div>
+              <div className="shrink-0 flex flex-col gap-2">
+                <button
+                  onClick={handleAddMainToCart}
+                  disabled={addToCartMutation.isPending}
+                  className="px-6 py-3 font-black text-sm uppercase tracking-widest text-black bg-amber-500 hover:bg-amber-400 disabled:opacity-60 transition-colors"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))", boxShadow: "0 0 20px rgba(245,158,11,0.3)" }}>
+                  {addToCartMutation.isPending ? "Ekleniyor..." : "Sepete Ekle"}
+                </button>
+                <Link href={`/products/${main.id}`} onClick={(e) => e.stopPropagation()}>
+                  <button className="w-full px-6 py-2.5 font-black text-[10px] uppercase tracking-widest border border-amber-500/30 text-amber-400/70 hover:border-amber-500/60 hover:text-amber-400 transition-colors"
+                    style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
+                    İncele →
+                  </button>
+                </Link>
+              </div>
+            </div>
+          </motion.div>
+        </Link>
+        {/* Side deals */}
+        <div className="flex flex-col gap-4">
+          {deals.slice(1, 3).map(p => {
+            const d = p.originalPrice ? Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100) : 0;
+            return (
+              <Link key={p.id} href={`/products/${p.id}`}>
+                <motion.div whileHover={{ scale: 1.02 }} transition={{ duration: 0.15 }}
+                  className="relative flex items-center gap-3 p-4 border border-white/8 hover:border-amber-500/30 transition-colors cursor-pointer bg-[#0a0a0a]"
+                  style={{ clipPath: "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))" }}>
+                  <div className="absolute top-2 left-2 bg-amber-500/20 text-amber-400 font-mono font-black text-[9px] px-1.5 py-0.5 border border-amber-500/30"
+                    style={{ clipPath: "polygon(0 0,calc(100% - 3px) 0,100% 3px,100% 100%,3px 100%,0 calc(100% - 3px))" }}>%{d}</div>
+                  <div className="w-16 h-16 flex items-center justify-center bg-black/40 shrink-0">
+                    <img src={p.imageUrl} alt={p.name} className="max-w-full max-h-full object-contain p-1" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[8px] font-mono text-white/30 uppercase">{p.brand}</div>
+                    <div className="text-xs font-bold text-white/70 line-clamp-2 leading-snug mt-0.5"
+                      style={{ fontFamily: "'Barlow Condensed',sans-serif" }}>{p.name}</div>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="font-mono font-black text-sm text-amber-400">{p.price.toLocaleString("tr-TR")} ₺</span>
+                      {p.originalPrice && <span className="text-[9px] font-mono text-white/25 line-through">{p.originalPrice.toLocaleString("tr-TR")} ₺</span>}
+                    </div>
+                  </div>
+                  <ArrowRight className="h-3.5 w-3.5 text-amber-500/40 shrink-0" />
+                </motion.div>
+              </Link>
+            );
+          })}
+          <Link href="/deals">
+            <div className="flex items-center justify-center gap-2 py-3 border border-dashed border-white/8 hover:border-amber-500/30 transition-colors text-[10px] font-mono text-white/30 hover:text-amber-400/70 cursor-pointer"
+              style={{ clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+              Tüm Fırsatları Gör <ArrowRight className="h-3 w-3" />
+            </div>
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 const DEFAULT_TICKER = [
   { label: "RTX 4090 — Son 3 Adet", value: "54.999 ₺", color: "rgba(0,255,65,0.7)" },
   { label: "Ryzen 9 7950X3D — Stokta", value: "24.999 ₺", color: "rgba(255,255,255,0.4)" },
@@ -528,6 +708,9 @@ export function Home() {
         </div>
       </section>
 
+      {/* ── Deal of the Day ── */}
+      <DealOfTheDay />
+
       {/* ── Flash Deal Strip ── */}
       <section className="border-y border-secondary/20 bg-[#0a0606] overflow-hidden relative">
         <div className="absolute inset-0 pointer-events-none"
@@ -668,7 +851,7 @@ export function Home() {
               Test edilmiş · Dengeli · Garantili — Fişe tak, oyna.
             </p>
           </div>
-          <Link href="/products?category=hazir-sistemler">
+          <Link href="/products?category=hazir-sistem">
             <Button variant="ghost" className="text-primary hover:text-primary hover:bg-primary/10 text-xs">
               Tümünü Gör <ArrowRight className="ml-1 h-3.5 w-3.5" />
             </Button>

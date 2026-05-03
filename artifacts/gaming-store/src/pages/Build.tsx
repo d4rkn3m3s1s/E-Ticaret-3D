@@ -25,12 +25,12 @@ interface BuildStep {
 }
 
 const STEPS: BuildStep[] = [
-  { id: "cpu",  label: "İşlemci",     icon: Cpu,       category: "islemciler",    required: true,  tip: "Oyun performansının kalbi. Ryzen 7 / i7 ile başlayın.", color: "#00ff41", wattage: 125 },
-  { id: "gpu",  label: "Ekran Kartı", icon: Zap,       category: "ekran-kartlari",required: true,  tip: "FPS'in %70'ini belirler. RTX 4070 çoğu oyun için ideal.", color: "#ff2200", wattage: 200 },
-  { id: "mb",   label: "Anakart",     icon: Layers,    category: "anakartlar",    required: true,  tip: "CPU soketiyle uyumlu olmasına dikkat edin.", color: "#00aaff", wattage: 50 },
-  { id: "ram",  label: "RAM",         icon: Box,       category: "ram",           required: true,  tip: "Gaming için 32GB DDR5 önerilir.", color: "#aa00ff", wattage: 10 },
-  { id: "ssd",  label: "Depolama",    icon: HardDrive, category: "",              required: true,  tip: "NVMe SSD, yükleme sürelerini dramatik şekilde düşürür.", color: "#ffaa00", wattage: 10 },
-  { id: "cool", label: "Soğutma",     icon: Wind,      category: "sogutma",       required: false, tip: "240mm AIO, yüksek performanslı CPU'lar için şarttır.", color: "#00ffaa", wattage: 15 },
+  { id: "cpu",  label: "İşlemci",     icon: Cpu,       category: "cpu",       required: true,  tip: "Oyun performansının kalbi. Ryzen 7 / i7 ile başlayın.", color: "#00ff41", wattage: 125 },
+  { id: "gpu",  label: "Ekran Kartı", icon: Zap,       category: "gpu",       required: true,  tip: "FPS'in %70'ini belirler. RTX 4070 çoğu oyun için ideal.", color: "#ff2200", wattage: 200 },
+  { id: "mb",   label: "Anakart",     icon: Layers,    category: "anakart",   required: true,  tip: "CPU soketiyle uyumlu olmasına dikkat edin.", color: "#00aaff", wattage: 50 },
+  { id: "ram",  label: "RAM",         icon: Box,       category: "ram",       required: true,  tip: "Gaming için 32GB DDR5 önerilir.", color: "#aa00ff", wattage: 10 },
+  { id: "ssd",  label: "Depolama",    icon: HardDrive, category: "ssd",       required: true,  tip: "NVMe SSD, yükleme sürelerini dramatik şekilde düşürür.", color: "#ffaa00", wattage: 10 },
+  { id: "cool", label: "Soğutma",     icon: Wind,      category: "sogutma",   required: false, tip: "240mm AIO, yüksek performanslı CPU'lar için şarttır.", color: "#00ffaa", wattage: 15 },
 ];
 
 const BUILD_TIPS: Record<string, string[]> = {
@@ -675,12 +675,12 @@ export function Build() {
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-[8px] font-mono text-white/25 uppercase tracking-widest">Build Tamamlanma</span>
                   <span className="ml-auto text-[8px] font-mono font-black" style={{ color: "#00ff41" }}>
-                    {Math.round((Object.values(selections).filter(Boolean).length / 8) * 100)}%
+                    {Math.round((Object.values(selections).filter(Boolean).length / STEPS.length) * 100)}%
                   </span>
                 </div>
                 <div className="h-0.5 bg-white/5 overflow-hidden mb-2">
                   <div className="h-full transition-all duration-500" style={{
-                    width: `${Math.round((Object.values(selections).filter(Boolean).length / 8) * 100)}%`,
+                    width: `${Math.round((Object.values(selections).filter(Boolean).length / STEPS.length) * 100)}%`,
                     background: "linear-gradient(90deg,#00ff41,#00d4ff)"
                   }} />
                 </div>

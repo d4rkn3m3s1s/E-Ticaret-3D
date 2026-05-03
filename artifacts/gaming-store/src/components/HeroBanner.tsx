@@ -71,7 +71,7 @@ const slides = [
     highlight: "OYNA",
     sub: "Test edilmiş, dengeli ve garantili gaming sistemleri. Kur, aç, oyuna başla.",
     cta: "Hazır Sistemleri İncele",
-    ctaHref: "/products?category=hazir-sistemler",
+    ctaHref: "/products?category=hazir-sistem",
     gradient: "from-orange-600/20 via-background to-background",
     accentColor: "#f97316",
     shadowColor: "rgba(249,115,22,0.15)",

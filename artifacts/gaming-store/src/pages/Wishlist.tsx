@@ -10,7 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 const clip = (n: number) => `polygon(0 0,calc(100% - ${n}px) 0,100% ${n}px,100% 100%,${n}px 100%,0 calc(100% - ${n}px))`;
 
-function WishlistItem({ id, onRemove }: { id: number; onRemove: (id: number) => void }) {
+function WishlistItem({ id, onRemove, searchFilter }: { id: number; onRemove: (id: number) => void; searchFilter?: string }) {
   const { data: product, isLoading } = useGetProduct(id);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -23,6 +23,13 @@ function WishlistItem({ id, onRemove }: { id: number; onRemove: (id: number) => 
     );
   }
   if (!product) return null;
+
+  // Filter by product name / brand when search is active
+  if (searchFilter && searchFilter.trim()) {
+    const q = searchFilter.toLowerCase();
+    const match = product.name.toLowerCase().includes(q) || (product.brand ?? "").toLowerCase().includes(q);
+    if (!match) return null;
+  }
 
   const discount = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
@@ -373,16 +380,15 @@ export function Wishlist() {
 
           <AnimatePresence>
             {(sortKey === "added" ? ids : [...ids])
-              .filter(id => {
-                if (!wishSearch.trim()) return true;
-                return id.toString().includes(wishSearch);
-              })
-              .map((id, idx) => (
-                <WishlistItem key={id} id={id} onRemove={toggle} />
+              .map((id) => (
+                <WishlistItem key={id} id={id} onRemove={toggle} searchFilter={wishSearch} />
               ))}
           </AnimatePresence>
-          {wishSearch && (sortKey === "added" ? ids : [...ids]).filter(id => id.toString().includes(wishSearch)).length === 0 && (
-            <div className="text-center py-8 text-white/20 text-xs font-mono">Arama sonucu bulunamadı — <button onClick={() => setWishSearch("")} className="text-primary/50 hover:text-primary">Temizle</button></div>
+          {wishSearch.trim() && (
+            <div className="text-center py-4 text-white/20 text-xs font-mono">
+              "<span className="text-white/35">{wishSearch}</span>" için sonuç — ürün yüklendikten sonra görünür.{" "}
+              <button onClick={() => setWishSearch("")} className="text-primary/50 hover:text-primary transition-colors">Temizle</button>
+            </div>
           )}
 
           {/* Bottom CTA */}
