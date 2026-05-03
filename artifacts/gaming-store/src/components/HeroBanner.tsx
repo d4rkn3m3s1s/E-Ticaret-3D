@@ -118,11 +118,11 @@ const slides = [
   },
   {
     id: 3,
-    badge: "HAZIR SİSTEM",
+    badge: "HAZIR SİSTEMLER",
     title: "FİŞE TAK",
     highlight: "OYNA",
-    sub: "Test edilmiş, dengeli, garantili. Uzman ekibimizin derlediği hazır gaming sistemleri.",
-    cta: "Sistemleri İncele",
+    sub: "Test edilmiş, dengeli ve garantili gaming sistemleri. Kur, aç, oyuna başla.",
+    cta: "Hazır Sistemleri İncele",
     ctaHref: "/products?category=hazir-sistemler",
     gradient: "from-orange-600/20 via-background to-background",
     accentColor: "#f97316",
@@ -130,6 +130,12 @@ const slides = [
     Visual: () => (
       <div className="relative w-full h-full flex items-center justify-center">
         <div className="absolute inset-0 bg-orange-500/5 rounded-full blur-3xl scale-75" />
+        <div className="absolute left-6 top-6 z-20 rounded-full border border-orange-500/20 bg-black/35 px-3 py-1 text-[9px] font-mono font-black tracking-widest text-orange-300">
+          3 YIL GARANTİ
+        </div>
+        <div className="absolute right-6 bottom-6 z-20 rounded-full border border-white/10 bg-black/35 px-3 py-1 text-[9px] font-mono font-black tracking-widest text-white/60">
+          HEMEN KARGO
+        </div>
         <svg viewBox="0 0 280 220" className="w-full max-h-[260px] relative z-10" fill="none">
           {/* Tower case */}
           <rect x="90" y="20" width="100" height="175" rx="8" fill="#0a0c10" stroke="#f97316" strokeWidth="1.5" strokeOpacity="0.7" />
@@ -240,7 +246,7 @@ export function HeroBanner() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 30 }}
             transition={{ duration: 0.45 }}
-            className="flex-1 space-y-4 max-w-[52%]"
+            className="flex-1 space-y-4 max-w-[56%]"
           >
             <span
               className="inline-block text-[10px] font-mono font-bold tracking-widest px-2.5 py-1 rounded-full border"
@@ -250,38 +256,43 @@ export function HeroBanner() {
             </span>
 
             <div>
-              <h1 className="text-4xl md:text-5xl font-mono font-black tracking-tight text-white leading-none">
+              <h1 className="text-4xl md:text-6xl font-mono font-black tracking-tight text-white leading-none">
                 {slide.title}
               </h1>
               <h1
-                className="text-4xl md:text-5xl font-mono font-black tracking-tight leading-none"
+                className="text-4xl md:text-6xl font-mono font-black tracking-tight leading-none"
                 style={{ color: slide.accentColor, textShadow: `0 0 20px ${slide.accentColor}90` }}
               >
                 {slide.highlight}
               </h1>
             </div>
 
-            <p className="text-sm text-muted-foreground max-w-sm leading-relaxed">
+            <p className="text-sm md:text-base text-muted-foreground max-w-md leading-relaxed">
               {slide.sub}
             </p>
 
-            <Link href={slide.ctaHref}>
-              <Button
-                className="font-bold mt-2 border-0"
-                style={{
-                  background: slide.accentColor,
-                  color: slide.accentColor === "#00ff41" ? "#000" : "#fff",
-                  boxShadow: `0 0 20px ${slide.accentColor}60`,
-                }}
-              >
-                {slide.cta}
-              </Button>
-            </Link>
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <Link href={slide.ctaHref}>
+                <Button
+                  className="font-black mt-0 border-0 uppercase tracking-widest px-5"
+                  style={{
+                    background: slide.accentColor,
+                    color: slide.accentColor === "#00ff41" ? "#000" : "#fff",
+                    boxShadow: `0 0 20px ${slide.accentColor}60`,
+                  }}
+                >
+                  {slide.cta}
+                </Button>
+              </Link>
+              <div className="text-[10px] font-mono text-white/30 uppercase tracking-[0.28em]">
+                10.000+ müşteri • 4.9/5 memnuniyet
+              </div>
+            </div>
           </motion.div>
         </AnimatePresence>
 
         {/* Visual */}
-        <div className="absolute right-6 md:right-10 top-0 bottom-0 w-[42%] flex items-center justify-center">
+        <div className="absolute right-4 md:right-10 top-0 bottom-0 w-[44%] flex items-center justify-center">
           <AnimatePresence mode="wait">
             <motion.div
               key={slide.id + "-visual"}
