@@ -75,39 +75,50 @@ export function ReviewsTab({ toast }: { toast: any }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await fetch(`${BASE}/api/admin/products`, { headers: { "X-Admin-Token": localStorage.getItem("tg_admin_token") ?? "" } });
+      // Fetch real reviews from DB
+      const params = new URLSearchParams();
+      if (ratingFilter !== "all") params.set("rating", ratingFilter);
+      if (statusFilter !== "all") params.set("status", statusFilter);
+      const r = await fetch(`${BASE}/api/admin/reviews?${params}`, { headers: { "X-Admin-Token": localStorage.getItem("tg_admin_token") ?? "" } });
       if (r.ok) {
         const data = await r.json();
-        const prods: Product[] = data.map((p: any) => ({ id: p.id, name: p.name, rating: p.rating, reviewCount: p.reviewCount }));
-        setProducts(prods);
-        const all = prods.flatMap(p => generateReviews(p.id, p.name, Math.min(p.reviewCount, 4)));
-        setReviews(all);
+        setReviews(data);
+      }
+      // Also load products for context
+      const rp = await fetch(`${BASE}/api/admin/products`, { headers: { "X-Admin-Token": localStorage.getItem("tg_admin_token") ?? "" } });
+      if (rp.ok) {
+        const data = await rp.json();
+        setProducts(data.map((p: any) => ({ id: p.id, name: p.name, rating: p.rating, reviewCount: p.reviewCount })));
       }
     } finally { setLoading(false); }
-  }, []);
+  }, [ratingFilter, statusFilter]);
 
   useEffect(() => { load(); }, [load]);
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
+    await fetch(`${BASE}/api/admin/reviews/${id}`, { method: "DELETE", headers: { "X-Admin-Token": localStorage.getItem("tg_admin_token") ?? "" } });
     setDeleted(d => new Set([...d, id]));
     toast({ title: "✓ Yorum silindi" });
   };
 
-  const handleToggleStatus = (id: string) => {
-    setReviews(prev => prev.map(r => r.id === id ? { ...r, status: r.status === "approved" ? "pending" : "approved" } : r));
+  const handleToggleStatus = async (id: string) => {
+    const review = reviews.find(r => r.id === Number(id) || r.id === id);
+    const newStatus = review?.status === "approved" ? "pending" : "approved";
+    await fetch(`${BASE}/api/admin/reviews/${id}/status`, { method: "PATCH", headers: { "Content-Type": "application/json", "X-Admin-Token": localStorage.getItem("tg_admin_token") ?? "" }, body: JSON.stringify({ status: newStatus }) });
+    setReviews(prev => prev.map(r => (r.id === id || r.id === Number(id)) ? { ...r, status: newStatus } : r));
     toast({ title: "✓ Yorum durumu güncellendi" });
   };
 
   const visible = reviews.filter(r =>
-    !deleted.has(r.id) &&
+    !deleted.has(String(r.id)) &&
     (ratingFilter === "all" || String(r.rating) === ratingFilter) &&
     (statusFilter === "all" || r.status === statusFilter) &&
-    (!search || r.reviewer.toLowerCase().includes(search.toLowerCase()) || r.title.toLowerCase().includes(search.toLowerCase()) || r.productName.toLowerCase().includes(search.toLowerCase()))
+    (!search || r.reviewer.toLowerCase().includes(search.toLowerCase()) || r.title.toLowerCase().includes(search.toLowerCase()) || (r.productName ?? "").toLowerCase().includes(search.toLowerCase()))
   );
 
   const avgRating = reviews.length ? (reviews.reduce((s,r) => s + r.rating, 0) / reviews.length).toFixed(1) : "0.0";
-  const approvedCount = reviews.filter(r => r.status === "approved" && !deleted.has(r.id)).length;
-  const pendingCount = reviews.filter(r => r.status === "pending" && !deleted.has(r.id)).length;
+  const approvedCount = reviews.filter(r => r.status === "approved" && !deleted.has(String(r.id))).length;
+  const pendingCount = reviews.filter(r => r.status === "pending" && !deleted.has(String(r.id))).length;
 
   return (
     <div className="space-y-5">
@@ -232,7 +243,7 @@ export function ReviewsTab({ toast }: { toast: any }) {
             <span className="text-[8px] font-mono text-primary/50 uppercase tracking-widest">/// PUAN DAĞILIMI</span>
           </div>
           {[5,4,3,2,1].map(stars => {
-            const count = reviews.filter(r => r.rating === stars && !deleted.has(r.id)).length;
+            const count = reviews.filter(r => r.rating === stars && !deleted.has(String(r.id))).length;
             const pct = reviews.length ? (count / reviews.length) * 100 : 0;
             const color = stars >= 4 ? "#00ff41" : stars === 3 ? "#ffc800" : "#ef4444";
             return (

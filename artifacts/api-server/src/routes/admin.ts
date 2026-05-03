@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, sql, desc, lte, asc, and, gte, like, ilike, or } from "drizzle-orm";
-import { db, productsTable, categoriesTable, cartItemsTable, ordersTable, couponsTable, bannersTable } from "@workspace/db";
+import { db, productsTable, categoriesTable, cartItemsTable, ordersTable, couponsTable, bannersTable, reviewsTable, flashSalesTable, newsletterTable } from "@workspace/db";
 
 const router: IRouter = Router();
 
@@ -739,17 +739,34 @@ router.get("/order-tracking/:id", async (req, res): Promise<void> => {
 });
 
 // ── GET /admin/banners ────────────────────────────────────────────────────────
-router.get("/admin/banners", async (_req, res): Promise<void> => {
-  const banners = await db.select().from(bannersTable).orderBy(asc(bannersTable.sortOrder), desc(bannersTable.createdAt));
-  res.json(banners);
+router.get("/admin/banners", async (req, res): Promise<void> => {
+  const { type } = req.query as any;
+  const rows = type
+    ? await db.select().from(bannersTable).where(eq(bannersTable.bannerType, type)).orderBy(asc(bannersTable.sortOrder), desc(bannersTable.createdAt))
+    : await db.select().from(bannersTable).orderBy(asc(bannersTable.sortOrder), desc(bannersTable.createdAt));
+  res.json(rows);
 });
+
+// Seed default hero & campaign banners
+async function seedBanners() {
+  const existing = await db.select().from(bannersTable).limit(1);
+  if (existing.length > 0) return;
+  await db.insert(bannersTable).values([
+    { bannerType: "hero", title: "GÜCÜNÜ HİSSET", subtitle: "RTX 4090 ile 4K'da limitlerini aş. Yeni nesil oyun deneyimi.", badge: "YENİ NESİL", badgeColor: "#00ff41", ctaText: "Ekran Kartlarını Gör", ctaHref: "/products?category=ekran-kartlari", accentColor: "#00ff41", active: true, sortOrder: 1 },
+    { bannerType: "hero", title: "FİŞE TAK OYNA", subtitle: "Test edilmiş, dengeli, garantili hazır gaming sistemleri.", badge: "HAZIR SİSTEM", badgeColor: "#f97316", ctaText: "Sistemleri İncele", ctaHref: "/products?ready=true", accentColor: "#f97316", active: true, sortOrder: 2 },
+    { bannerType: "campaign", title: "En İyi Kampanyalar", subtitle: "Tek Noktada", badge: "🏆", badgeColor: "#3b82f6", ctaText: "İncele", ctaHref: "/products?featured=true", accentColor: "#3b82f6", active: true, sortOrder: 1 },
+    { bannerType: "campaign", title: "GeForce RTX 50 Serisi", subtitle: "Geleceğe Hazır Ol", badge: "🎮", badgeColor: "#00ff41", ctaText: "İncele", ctaHref: "/products?category=ekran-kartlari", accentColor: "#00ff41", active: true, sortOrder: 2 },
+    { bannerType: "campaign", title: "Ryzen 9000 Serisi", subtitle: "Zen 5 Devrimde", badge: "⚡", badgeColor: "#f97316", ctaText: "İncele", ctaHref: "/products?category=islemciler", accentColor: "#f97316", active: true, sortOrder: 3 },
+  ]);
+}
+seedBanners().catch(() => {});
 
 // ── POST /admin/banners ───────────────────────────────────────────────────────
 router.post("/admin/banners", async (req, res): Promise<void> => {
-  const { title, subtitle, badge, badgeColor, ctaText, ctaHref, accentColor, active, sortOrder } = req.body;
+  const { bannerType, title, subtitle, badge, badgeColor, ctaText, ctaHref, accentColor, active, sortOrder } = req.body;
   if (!title) { res.status(400).json({ error: "Başlık gerekli" }); return; }
   const [banner] = await db.insert(bannersTable).values({
-    title, subtitle, badge, badgeColor: badgeColor ?? "#ff2200",
+    bannerType: bannerType ?? "hero", title, subtitle, badge, badgeColor: badgeColor ?? "#ff2200",
     ctaText, ctaHref, accentColor: accentColor ?? "#00ff41",
     active: active !== false, sortOrder: Number(sortOrder) || 0,
   }).returning();
@@ -760,8 +777,8 @@ router.post("/admin/banners", async (req, res): Promise<void> => {
 router.put("/admin/banners/:id", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id, 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
-  const { title, subtitle, badge, badgeColor, ctaText, ctaHref, accentColor, active, sortOrder } = req.body;
-  const [banner] = await db.update(bannersTable).set({ title, subtitle, badge, badgeColor, ctaText, ctaHref, accentColor, active, sortOrder: Number(sortOrder) || 0 }).where(eq(bannersTable.id, id)).returning();
+  const { bannerType, title, subtitle, badge, badgeColor, ctaText, ctaHref, accentColor, active, sortOrder } = req.body;
+  const [banner] = await db.update(bannersTable).set({ bannerType, title, subtitle, badge, badgeColor, ctaText, ctaHref, accentColor, active, sortOrder: Number(sortOrder) || 0 }).where(eq(bannersTable.id, id)).returning();
   if (!banner) { res.status(404).json({ error: "Not found" }); return; }
   res.json(banner);
 });
@@ -800,6 +817,176 @@ router.get("/coupons/public", async (_req, res): Promise<void> => {
     description: c.description, usageCount: c.usageCount, maxUsage: c.maxUsage,
     minCartAmount: c.minCartAmount,
   })));
+});
+
+// ── REVIEWS ───────────────────────────────────────────────────────────────────
+
+router.get("/admin/reviews", async (req, res): Promise<void> => {
+  const { productId, status, rating } = req.query as any;
+  const conditions: any[] = [];
+  if (productId) conditions.push(eq(reviewsTable.productId, parseInt(productId)));
+  if (status && status !== "all") conditions.push(eq(reviewsTable.status, status));
+  if (rating && rating !== "all") conditions.push(eq(reviewsTable.rating, parseFloat(rating)));
+  const rows = conditions.length > 0
+    ? await db.select().from(reviewsTable).where(and(...conditions)).orderBy(desc(reviewsTable.createdAt)).limit(200)
+    : await db.select().from(reviewsTable).orderBy(desc(reviewsTable.createdAt)).limit(200);
+  // join product name
+  const products = await db.select({ id: productsTable.id, name: productsTable.name }).from(productsTable);
+  const productMap = Object.fromEntries(products.map(p => [p.id, p.name]));
+  res.json(rows.map(r => ({ ...r, productName: productMap[r.productId] ?? "Bilinmiyor" })));
+});
+
+router.post("/admin/reviews", async (req, res): Promise<void> => {
+  const { productId, reviewer, email, rating, title, body, verified, status, avatarColor } = req.body;
+  if (!productId || !reviewer || !title) { res.status(400).json({ error: "Eksik alan" }); return; }
+  const [row] = await db.insert(reviewsTable).values({
+    productId: parseInt(productId), reviewer, email, rating: parseFloat(rating) || 5,
+    title, body, verified: !!verified, status: status ?? "pending",
+    avatarColor: avatarColor ?? "#00ff41",
+  }).returning();
+  // update product rating
+  const allReviews = await db.select().from(reviewsTable).where(and(eq(reviewsTable.productId, row.productId), eq(reviewsTable.status, "approved")));
+  if (allReviews.length > 0) {
+    const avg = allReviews.reduce((s, r) => s + r.rating, 0) / allReviews.length;
+    await db.update(productsTable).set({ rating: Math.round(avg * 10) / 10, reviewCount: allReviews.length }).where(eq(productsTable.id, row.productId));
+  }
+  res.status(201).json(row);
+});
+
+router.patch("/admin/reviews/:id/status", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const { status } = req.body;
+  const [row] = await db.update(reviewsTable).set({ status }).where(eq(reviewsTable.id, id)).returning();
+  if (!row) { res.status(404).json({ error: "Not found" }); return; }
+  // recalc product rating
+  const approved = await db.select().from(reviewsTable).where(and(eq(reviewsTable.productId, row.productId), eq(reviewsTable.status, "approved")));
+  if (approved.length > 0) {
+    const avg = approved.reduce((s, r) => s + r.rating, 0) / approved.length;
+    await db.update(productsTable).set({ rating: Math.round(avg * 10) / 10, reviewCount: approved.length }).where(eq(productsTable.id, row.productId));
+  }
+  res.json(row);
+});
+
+router.delete("/admin/reviews/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const [deleted] = await db.delete(reviewsTable).where(eq(reviewsTable.id, id)).returning();
+  if (!deleted) { res.status(404).json({ error: "Not found" }); return; }
+  res.sendStatus(204);
+});
+
+// Public: get reviews for a product
+router.get("/reviews/:productId", async (req, res): Promise<void> => {
+  const productId = parseInt(req.params.productId, 10);
+  const rows = await db.select().from(reviewsTable)
+    .where(and(eq(reviewsTable.productId, productId), eq(reviewsTable.status, "approved")))
+    .orderBy(desc(reviewsTable.createdAt)).limit(50);
+  res.json(rows);
+});
+
+// ── FLASH SALES ───────────────────────────────────────────────────────────────
+
+async function seedFlashSales() {
+  const existing = await db.select().from(flashSalesTable).limit(1);
+  if (existing.length > 0) return;
+  const featuredProducts = await db.select().from(productsTable).where(eq(productsTable.featured, true)).limit(3);
+  for (const p of featuredProducts) {
+    const starts = new Date();
+    const ends = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await db.insert(flashSalesTable).values({
+      productId: p.id, label: "FLASH FIRSAT", discountPercent: 15,
+      durationHours: 24, targetStock: 100, soldCount: Math.floor(Math.random() * 50),
+      active: true, startsAt: starts, endsAt: ends,
+    });
+  }
+}
+seedFlashSales().catch(() => {});
+
+router.get("/admin/flash-sales", async (_req, res): Promise<void> => {
+  const rows = await db.select().from(flashSalesTable).orderBy(desc(flashSalesTable.createdAt));
+  const products = await db.select({ id: productsTable.id, name: productsTable.name, price: productsTable.price, imageUrl: productsTable.imageUrl }).from(productsTable);
+  const pm = Object.fromEntries(products.map(p => [p.id, p]));
+  res.json(rows.map(r => ({ ...r, product: pm[r.productId] ?? null })));
+});
+
+router.post("/admin/flash-sales", async (req, res): Promise<void> => {
+  const { productId, label, discountPercent, durationHours, targetStock, active } = req.body;
+  if (!productId) { res.status(400).json({ error: "productId gerekli" }); return; }
+  const starts = new Date();
+  const ends = new Date(Date.now() + (parseFloat(durationHours) || 24) * 60 * 60 * 1000);
+  const [row] = await db.insert(flashSalesTable).values({
+    productId: parseInt(productId), label: label ?? "FLASH FIRSAT",
+    discountPercent: parseFloat(discountPercent) || 10,
+    durationHours: parseFloat(durationHours) || 24,
+    targetStock: parseInt(targetStock) || 100,
+    soldCount: 0, active: active !== false, startsAt: starts, endsAt: ends,
+  }).returning();
+  res.status(201).json(row);
+});
+
+router.patch("/admin/flash-sales/:id/toggle", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const [existing] = await db.select().from(flashSalesTable).where(eq(flashSalesTable.id, id)).limit(1);
+  if (!existing) { res.status(404).json({ error: "Not found" }); return; }
+  const [row] = await db.update(flashSalesTable).set({ active: !existing.active }).where(eq(flashSalesTable.id, id)).returning();
+  res.json(row);
+});
+
+router.delete("/admin/flash-sales/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  await db.delete(flashSalesTable).where(eq(flashSalesTable.id, id));
+  res.sendStatus(204);
+});
+
+// Public flash sales
+router.get("/flash-sales", async (_req, res): Promise<void> => {
+  const now = new Date();
+  const rows = await db.select().from(flashSalesTable)
+    .where(and(eq(flashSalesTable.active, true), lte(flashSalesTable.startsAt, now)))
+    .orderBy(asc(flashSalesTable.endsAt)).limit(5);
+  const products = await db.select().from(productsTable);
+  const pm = Object.fromEntries(products.map(p => [p.id, p]));
+  res.json(rows.map(r => ({ ...r, product: pm[r.productId] ?? null })));
+});
+
+// ── NEWSLETTER ────────────────────────────────────────────────────────────────
+
+router.get("/admin/newsletter", async (req, res): Promise<void> => {
+  const rows = await db.select().from(newsletterTable).orderBy(desc(newsletterTable.createdAt));
+  res.json(rows);
+});
+
+router.delete("/admin/newsletter/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  await db.delete(newsletterTable).where(eq(newsletterTable.id, id));
+  res.sendStatus(204);
+});
+
+router.patch("/admin/newsletter/:id/toggle", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const [existing] = await db.select().from(newsletterTable).where(eq(newsletterTable.id, id)).limit(1);
+  if (!existing) { res.status(404).json({ error: "Not found" }); return; }
+  const [row] = await db.update(newsletterTable).set({ active: !existing.active }).where(eq(newsletterTable.id, id)).returning();
+  res.json(row);
+});
+
+// Public subscribe
+router.post("/newsletter/subscribe", async (req, res): Promise<void> => {
+  const { email, source } = req.body;
+  if (!email) { res.status(400).json({ error: "E-posta gerekli" }); return; }
+  const existing = await db.select().from(newsletterTable).where(eq(newsletterTable.email, email.toLowerCase())).limit(1);
+  if (existing.length > 0) { res.json({ ok: true, alreadySubscribed: true }); return; }
+  await db.insert(newsletterTable).values({ email: email.toLowerCase(), source: source ?? "home", active: true });
+  res.status(201).json({ ok: true });
+});
+
+// ── UPDATE banners route to include bannerType ────────────────────────────────
+
+router.get("/banners/:type", async (req, res): Promise<void> => {
+  const type = req.params.type;
+  const rows = await db.select().from(bannersTable)
+    .where(and(eq(bannersTable.active, true), eq(bannersTable.bannerType, type)))
+    .orderBy(asc(bannersTable.sortOrder));
+  res.json(rows);
 });
 
 export default router;

@@ -175,15 +175,44 @@ const slides = [
   },
 ];
 
+const BASE_URL = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+
 export function HeroBanner() {
   const [current, setCurrent] = useState(0);
+  const [apiSlides, setApiSlides] = useState<typeof slides | null>(null);
 
   useEffect(() => {
-    const t = setInterval(() => setCurrent((c) => (c + 1) % slides.length), 5500);
-    return () => clearInterval(t);
+    fetch(`${BASE_URL}/api/banners/hero`)
+      .then(r => r.ok ? r.json() : [])
+      .then((data: any[]) => {
+        if (!Array.isArray(data) || data.length === 0) return;
+        // Map DB banners to local slide format using first N hardcoded visuals as fallback
+        const mapped = data.slice(0, slides.length).map((b, i) => ({
+          ...slides[i % slides.length],
+          id: b.id,
+          badge: b.badge ?? slides[i % slides.length].badge,
+          title: b.title.split(" ").slice(0, -1).join(" ") || slides[i % slides.length].title,
+          highlight: b.title.split(" ").slice(-1)[0] || slides[i % slides.length].highlight,
+          sub: b.subtitle ?? slides[i % slides.length].sub,
+          cta: b.ctaText ?? slides[i % slides.length].cta,
+          ctaHref: b.ctaHref ?? slides[i % slides.length].ctaHref,
+          accentColor: b.accentColor ?? slides[i % slides.length].accentColor,
+          gradient: `from-[${b.accentColor ?? slides[i % slides.length].accentColor}]/20 via-background to-background`,
+          shadowColor: `${b.accentColor ?? slides[i % slides.length].accentColor}26`,
+        }));
+        setApiSlides(mapped);
+      })
+      .catch(() => {});
   }, []);
 
-  const slide = slides[current];
+  const displaySlides = apiSlides ?? slides;
+
+  useEffect(() => {
+    const t = setInterval(() => setCurrent((c) => (c + 1) % displaySlides.length), 5500);
+    return () => clearInterval(t);
+  }, [displaySlides.length]);
+
+  const slide = displaySlides[current] ?? displaySlides[0];
 
   return (
     <div className="relative rounded-xl overflow-hidden bg-card border border-border/40 h-[320px] md:h-[360px] group">
@@ -270,13 +299,13 @@ export function HeroBanner() {
 
       {/* Prev / Next */}
       <button
-        onClick={() => setCurrent((c) => (c - 1 + slides.length) % slides.length)}
+        onClick={() => setCurrent((c) => (c - 1 + displaySlides.length) % displaySlides.length)}
         className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-8 h-8 rounded-full bg-black/50 border border-white/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
       >
         <ChevronLeft className="h-4 w-4 text-white" />
       </button>
       <button
-        onClick={() => setCurrent((c) => (c + 1) % slides.length)}
+        onClick={() => setCurrent((c) => (c + 1) % displaySlides.length)}
         className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-8 h-8 rounded-full bg-black/50 border border-white/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
       >
         <ChevronRight className="h-4 w-4 text-white" />
@@ -284,14 +313,14 @@ export function HeroBanner() {
 
       {/* Dots */}
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex gap-2">
-        {slides.map((s, i) => (
+        {displaySlides.map((s, i) => (
           <button
             key={i}
             onClick={() => setCurrent(i)}
             className={`h-1.5 rounded-full transition-all duration-300`}
             style={{
               width: i === current ? "24px" : "6px",
-              background: i === current ? slides[i].accentColor : "rgba(255,255,255,0.25)",
+              background: i === current ? displaySlides[i].accentColor : "rgba(255,255,255,0.25)",
             }}
           />
         ))}

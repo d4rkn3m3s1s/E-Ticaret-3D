@@ -21,6 +21,7 @@ import {
   CheckSquare, Square, Truck, Clock, Ban,
   Percent, Hash, ToggleLeft, ToggleRight, LogOut, Lock, Key,
   Bell, FileDown, Layers, MapPin, Phone, Receipt, ChevronRight, ExternalLink, Settings2, Copy,
+  Mail, Flame,
 } from "lucide-react";
 import { AdminLogin, getAdminToken, clearAdminToken, ADMIN_TOKEN_KEY } from "./AdminLogin";
 import { CustomersTab } from "./admin/CustomersTab";
@@ -29,6 +30,8 @@ import { CargoTab } from "./admin/CargoTab";
 import { BulkPriceModalComp } from "./admin/BulkPriceModalComp";
 import { InvoiceModal } from "./admin/InvoiceModal";
 import { ReviewsTab } from "./admin/ReviewsTab";
+import { FlashSalesTab } from "./admin/FlashSalesTab";
+import { NewsletterTab } from "./admin/NewsletterTab";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 const fmt = (n: number) => n.toLocaleString("tr-TR");
@@ -413,11 +416,13 @@ const NAV_GROUPS = [
     { id: "categories", label: "Kategoriler", icon: LayoutGrid },
     { id: "coupons", label: "Kuponlar", icon: Ticket },
     { id: "banners", label: "Bannerlar", icon: Layers },
+    { id: "flashsales", label: "Flash Satışlar", icon: Flame },
     { id: "stock", label: "Stok Yönetimi", icon: Boxes },
     { id: "reviews", label: "Yorumlar", icon: Star },
   ]},
   { group: "Satış & CRM", items: [
     { id: "customers", label: "Müşteriler", icon: Users },
+    { id: "newsletter", label: "Newsletter", icon: Mail },
     { id: "quotes", label: "PC Teklif", icon: Tag },
     { id: "cargo", label: "Kargo", icon: Truck },
   ]},
@@ -1275,7 +1280,7 @@ function AdminPanel() {
               <div className="space-y-5">
                 <div className="flex items-center justify-between">
                   <div><div className="text-[8px] text-primary/50 uppercase tracking-[0.3em]">/// GÖRSEL YÖNETİMİ</div><h1 className="font-black text-2xl tracking-wider">BANNERLAR</h1></div>
-                  <Btn onClick={() => setBannerForm({ title: "", subtitle: "", badge: "", badgeColor: "#ff2200", ctaText: "İncele", ctaHref: "/products", accentColor: "#00ff41", sortOrder: 0, active: true })}><Plus className="h-3 w-3 inline mr-1" />Yeni Banner</Btn>
+                  <Btn onClick={() => setBannerForm({ bannerType: "hero", title: "", subtitle: "", badge: "", badgeColor: "#ff2200", ctaText: "İncele", ctaHref: "/products", accentColor: "#00ff41", sortOrder: 0, active: true })}><Plus className="h-3 w-3 inline mr-1" />Yeni Banner</Btn>
                 </div>
 
                 {/* Banner Form */}
@@ -1283,6 +1288,14 @@ function AdminPanel() {
                   <div className="border border-primary/20 bg-primary/3 p-5 space-y-4" style={{ clipPath: clip(12) }}>
                     <div className="text-[9px] font-mono text-primary/50 uppercase tracking-widest mb-2">{bannerForm.id ? "/// BANNER DÜZENLE" : "/// YENİ BANNER"}</div>
                     <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1 col-span-2">
+                        <label className="text-[9px] font-mono text-white/30 uppercase">Banner Tipi</label>
+                        <select value={bannerForm.bannerType ?? "hero"} onChange={e => setBannerForm((b: any) => ({ ...b, bannerType: e.target.value }))} className="w-full px-3 py-2 text-xs bg-[#0a0a0a] border border-white/10 text-white/70 outline-none focus:border-primary/40" style={{ clipPath: clip(4) }}>
+                          <option value="hero">Hero Slider (Ana sayfa slayt)</option>
+                          <option value="campaign">Kampanya Kartı (Ana sayfa 3'lü)</option>
+                          <option value="promo">Promosyon (Diğer)</option>
+                        </select>
+                      </div>
                       <div className="space-y-1">
                         <label className="text-[9px] font-mono text-white/30 uppercase">Başlık *</label>
                         <input value={bannerForm.title} onChange={e => setBannerForm((b: any) => ({ ...b, title: e.target.value }))} className="w-full px-3 py-2 text-xs bg-[#0a0a0a] border border-white/10 text-white/70 outline-none focus:border-primary/40" style={{ clipPath: clip(4) }} placeholder="Büyük Yaz İndirimi" />
@@ -1417,6 +1430,12 @@ function AdminPanel() {
 
             {/* ═══ YORUMLAR ═══ */}
             {tab === "reviews" && <ReviewsTab toast={toast} />}
+
+            {/* ═══ FLASH SATIŞLAR ═══ */}
+            {tab === "flashsales" && <FlashSalesTab toast={toast} products={adminProducts} api={api} />}
+
+            {/* ═══ NEWSLETTER ═══ */}
+            {tab === "newsletter" && <NewsletterTab toast={toast} api={api} />}
 
             {/* ═══ PC TEKLİF ═══ */}
             {tab === "quotes" && <QuoteBuilderTab toast={toast} />}

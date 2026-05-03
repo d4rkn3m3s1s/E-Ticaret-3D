@@ -52,14 +52,27 @@ function RecentlyViewedCard({ id }: { id: number }) {
   );
 }
 
+const HOME_BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+
 function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
-  const handleSubmit = (e: React.FormEvent) => {
+  const [loading, setLoading] = useState(false);
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-    setDone(true);
-    setEmail("");
+    setLoading(true);
+    try {
+      await fetch(`${HOME_BASE}/api/newsletter/subscribe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), source: "home" }),
+      });
+      setDone(true);
+      setEmail("");
+    } catch {
+      setDone(true);
+    } finally { setLoading(false); }
   };
   if (done) return (
     <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
@@ -76,10 +89,10 @@ function NewsletterForm() {
         className="flex-1 px-4 py-3 text-xs font-mono bg-white/4 border border-white/10 text-white/70 placeholder:text-white/25 outline-none focus:border-primary/40 transition-colors"
         style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}
       />
-      <button type="submit"
-        className="px-6 py-3 text-[10px] font-black uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-colors shrink-0 flex items-center gap-1.5"
+      <button type="submit" disabled={loading}
+        className="px-6 py-3 text-[10px] font-black uppercase tracking-widest text-black bg-primary hover:bg-primary/90 transition-colors shrink-0 flex items-center gap-1.5 disabled:opacity-60"
         style={{ clipPath: "polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))" }}>
-        <Mail className="h-3 w-3" /> Abone Ol
+        {loading ? <span className="w-3.5 h-3.5 border-2 border-black/40 border-t-black rounded-full animate-spin" /> : <><Mail className="h-3 w-3" />Abone Ol</>}
       </button>
     </form>
   );
@@ -230,7 +243,6 @@ const brandLogos = [
   { name: "Gigabyte", color: "text-blue-500" },
 ];
 
-const HOME_BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 const DEFAULT_TICKER = [
   { label: "RTX 4090 — Son 3 Adet", value: "54.999 ₺", color: "rgba(0,255,65,0.7)" },
   { label: "Ryzen 9 7950X3D — Stokta", value: "24.999 ₺", color: "rgba(255,255,255,0.4)" },

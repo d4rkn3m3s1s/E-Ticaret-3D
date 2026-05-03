@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const bannersTable = pgTable("banners", {
   id: serial("id").primaryKey(),
+  bannerType: text("banner_type").notNull().default("hero"),
   title: text("title").notNull(),
   subtitle: text("subtitle"),
   badge: text("badge"),

@@ -6,3 +6,6 @@ export * from "./quotes";
 export * from "./orders";
 export * from "./coupons";
 export * from "./banners";
+export * from "./reviews";
+export * from "./flashSales";
+export * from "./newsletter";

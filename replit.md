@@ -19,51 +19,76 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 ## Artifacts
 
 ### Gaming Store (`artifacts/gaming-store`) — preview path: `/`
-Dark-themed Turkish gaming e-commerce store (Tekden Gaming). Brand: #00ff41 neon green, Orbitron headings, clip-path angular corners. Features:
-- Homepage with animated CSS hero (neon green/red gaming aesthetic), featured products, categories, new arrivals, ready systems
-- Product listing page with sidebar filters (category, dual-handle PriceRangeSlider, brand checkboxes, sort). PriceRangeSlider is a CSS-only dual-thumb component with preset buttons.
-- Product detail page with 3-tab UI (TEKNİK ÖZELLİKLER / YORUMLAR / KARGO & GARANTİ), Framer Motion animated tab indicator, sticky ATC bar, price alert modal, shipping countdown, wishlist, compare, bundle offer, recently viewed
+Dark-themed Turkish gaming e-commerce store (Tekden Gaming). Brand: #00ff41 neon green, Orbitron headings, clip-path angular corners.
+
+**Storefront Pages:**
+- Homepage: animated CSS hero slider (real DB banners), featured products, categories, new arrivals, ready systems, campaign banners (real DB), newsletter subscribe form (saves to DB)
+- Product listing page with sidebar filters (category, dual-handle PriceRangeSlider, brand checkboxes, sort)
+- Product detail page with 3-tab UI (TEKNİK / YORUMLAR / KARGO), sticky ATC bar, price alert modal, wishlist, compare, recently viewed
 - Categories page
-- Cart page with session-based cart (localStorage UUID)
-- Order tracking page
-- Admin panel (`/admin`) — full enterprise system:
-  - Dashboard with KPI metrics and revenue chart
-  - Orders tab with detail modal, status update, InvoiceModal (print/PDF-style fatura)
-  - Products tab with CRUD
-  - Customers tab with profile modal (KPI cards, credit bar, order history)
-  - Analytics tab
-  - Notifications system (bell icon, mark read, live polling)
-  - Export orders as CSV
-- Framer Motion animations throughout
+- Cart + Checkout page (session-based UUID cart)
+- Order tracking page (`/order-tracking`)
+- Deals page (real coupons from DB)
+
+**Admin Panel (`/admin`) — Enterprise System:**
+- Dashboard with KPI metrics, revenue chart, live order feed
+- Analytics tab with charts
+- Orders tab with detail modal, status update, InvoiceModal (PDF-style)
+- Products tab with full CRUD (create, edit, delete, bulk price update)
+- Categories tab with CRUD
+- Coupons tab with full CRUD (real DB)
+- **Banners tab** — CRUD with bannerType (hero/campaign/promo) selector; seeds hero+campaign banners on first run
+- **Flash Sales tab** — create/toggle/delete time-limited flash deals with countdown timers (real DB `flash_sales` table)
+- Stock management tab
+- **Reviews tab** — real DB reviews (approve/reject/delete, filters by rating/status/product)
+- Customers tab (real DB)
+- **Newsletter tab** — subscriber list with CSV export, toggle active/inactive (real DB `newsletter` table)
+- Quotes (PC teklif builder)
+- Cargo tab (shipment tracking)
+- Settings tab (in-memory store config, announcements drive homepage ticker)
+- Security tab
+- System tab
 
 ### API Server (`artifacts/api-server`) — preview path: `/api`
 Express 5 REST API backed by PostgreSQL.
+
+## Database Schema
+
+- `categories` — product categories
+- `products` — gaming hardware (id, name, slug, price, originalPrice, imageUrl, categoryId, brand, rating, reviewCount, stock, featured, newArrival, isReadySystem, specs jsonb)
+- `cart_items` — shopping cart (sessionId, productId, quantity)
+- `customers` — B2B + B2C customer profiles (credit, balance, orders)
+- `quotes` — PC quote builder saved quotes
+- `orders` — customer orders (id TG-XXXXXX, items jsonb, status, coupon, shipping)
+- `coupons` — discount coupons (code, type fixed/percent, minCartAmount, maxUsage, usageCount)
+- `banners` — hero + campaign banners (bannerType: hero/campaign/promo, title, subtitle, badge, accentColor, ctaHref)
+- `reviews` — product reviews (productId, reviewer, rating, title, body, verified, status pending/approved)
+- `flash_sales` — time-limited flash sales (productId, discountPercent, durationHours, startsAt, endsAt, soldCount, targetStock)
+- `newsletter` — email subscribers (email unique, source, active)
+
+## Public API Endpoints
+
+- `GET /api/categories` — list categories with product counts
+- `GET /api/products` — list products (filters: category, featured, search, minPrice, maxPrice, sort, brand)
+- `GET /api/products/:id` — product detail
+- `GET /api/cart`, `POST /api/cart`, `DELETE /api/cart/:itemId` — cart CRUD
+- `POST /api/orders` — create order
+- `GET /api/order-tracking/:id` — public order tracking
+- `GET /api/banners/:type` — banners by type (hero, campaign)
+- `GET /api/flash-sales` — active flash sales
+- `GET /api/coupons/public` — active coupon codes for storefront
+- `POST /api/coupons/validate` — validate a coupon code
+- `GET /api/settings` — public store settings (announcements, store info)
+- `GET /api/reviews/:productId` — approved reviews for a product
+- `POST /api/newsletter/subscribe` — subscribe to newsletter
+
+## Admin Token
+
+Default token: `tekden2024admin` — stored in localStorage as `tg_admin_token`
 
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
-
-## Database Schema
-
-- `categories` — product categories (id, name, slug, description, imageUrl)
-- `products` — gaming hardware products (id, name, slug, price, originalPrice, imageUrl, categoryId, brand, rating, reviewCount, stock, featured, newArrival, isReadySystem, specs jsonb)
-- `cart_items` — shopping cart items (id, sessionId, productId, quantity)
-
-## API Endpoints
-
-- `GET /api/categories` — list categories with product counts
-- `GET/POST /api/products` — list/create products (filters: category, featured, newArrival, search, minPrice, maxPrice, sort)
-- `GET/PUT/DELETE /api/products/:id` — product CRUD
-- `GET/POST /api/cart` — get/add to cart (session-based)
-- `DELETE /api/cart/:itemId` — remove cart item
-- `GET /api/store/summary` — store stats
-- `GET /api/store/featured` — featured products
-- `GET /api/store/new-arrivals` — new arrivals
-- `GET /api/store/popular` — popular products
-- `GET /api/store/ready-systems` — pre-built gaming PCs
-
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks from OpenAPI spec
+- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only, uses `drizzle-kit push --force`)
